@@ -283,6 +283,24 @@ public class Synth {
         sweep(b, 0, 0.22, 350, 1500, 0.25, 0.5, 0);
         m.put("dash", pcm(b, 0.3));
 
+        b = buf(0.95);
+        tone(b, 0, 0.42, 1320, 0.5, 0.75, 3);
+        tone(b, at(0.46), 0.45, 1320, 0.5, 0.55, 3);
+        m.put("sonar", pcm(b, 0.28));
+
+        b = buf(0.55);
+        notes(b, new int[]{76, 79, 83, 88, 91, 96}, 0.06, 0.14, 0.5, 0.8, 1);
+        m.put("levelup", pcm(b, 0.28));
+
+        b = buf(0.75);
+        noiseBurst(b, 0, 0.75, 1, 0.45, 0.02, 2);
+        sweep(b, 0, 0.55, 150, 32, 0.5, 0.9, 3);
+        m.put("mineboom", pcm(b, 0.65));
+
+        b = buf(0.5);
+        notes(b, new int[]{72, 76, 79, 84}, 0.07, 0.14, 0.5, 0.8, 3);
+        m.put("revive", pcm(b, 0.3));
+
         return m;
     }
 }

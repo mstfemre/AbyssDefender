@@ -16,12 +16,16 @@ public class GalaxyDefender extends JFrame {
     HangarPanel hangar;
     ChapterPanel chapters;
     GamePanel game;
+    DuelPanel duel;
     int shipIndex = 0;
+    int ship2Index = 1;
+    int playerCount = 1;
     String screen = "menu";
     KeyCombo combo;
 
     public GalaxyDefender() {
-        setTitle("Galaxy Defender");
+        Progress.getUnlocked();
+        setTitle(Theme.windowTitle());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setResizable(false);
         Sound.init();
@@ -30,10 +34,12 @@ public class GalaxyDefender extends JFrame {
         hangar = new HangarPanel(this);
         chapters = new ChapterPanel(this);
         game = new GamePanel(this);
+        duel = new DuelPanel(this);
         root.add(menu, "menu");
         root.add(hangar, "hangar");
         root.add(chapters, "chapters");
         root.add(game, "game");
+        root.add(duel, "duel");
         add(root);
         combo = new KeyCombo(this);
 
@@ -41,41 +47,61 @@ public class GalaxyDefender extends JFrame {
         setLocationRelativeTo(null);
         setVisible(true);
         menu.timer.start();
+        menu.requestFocusInWindow();
         Sound.music("menu");
     }
 
-    public void openChapters(int difficulty) {
+    public void refreshThemeTitle() {
+        setTitle(Theme.windowTitle());
+    }
+
+    public void openChapters(int difficulty, int players) {
+        this.playerCount = players;
         menu.timer.stop();
         hangar.timer.stop();
-        chapters.open(difficulty);
+        duel.stop();
+        chapters.open(difficulty, players);
         Sound.music("menu");
         screen = "chapters";
         cards.show(root, "chapters");
         chapters.requestFocusInWindow();
     }
 
-    public void openHangar(int mode, int difficulty, int chapter) {
+    public void openHangar(int mode, int difficulty, int chapter, int players) {
+        this.playerCount = players;
         menu.timer.stop();
         chapters.timer.stop();
-        hangar.open(mode, difficulty, shipIndex, chapter);
+        duel.stop();
+        int effPlayers = mode == DuelPanel.DUEL_MODE ? 2 : players;
+        hangar.open(mode, difficulty, shipIndex, ship2Index, effPlayers, chapter);
         Sound.music("menu");
         screen = "hangar";
         cards.show(root, "hangar");
         hangar.requestFocusInWindow();
     }
 
-    public void startGame(int mode, int difficulty, int ship, int chapter) {
-        shipIndex = ship;
+    public void startGame(int mode, int difficulty, int s1, int s2, int players, int chapter) {
+        shipIndex = s1;
+        ship2Index = s2;
         Sound.play("launch");
         hangar.timer.stop();
+        if (mode == DuelPanel.DUEL_MODE) {
+            screen = "duel";
+            cards.show(root, "duel");
+            duel.start(s1, s2);
+            duel.requestFocusInWindow();
+            return;
+        }
+        playerCount = players;
         screen = "game";
         cards.show(root, "game");
-        game.start(mode, difficulty, ship, chapter);
+        game.start(mode, difficulty, s1, s2, players, chapter);
         game.requestFocusInWindow();
     }
 
     public void showMenu() {
         game.stop();
+        duel.stop();
         hangar.timer.stop();
         chapters.timer.stop();
         menu.refresh();

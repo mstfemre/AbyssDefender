@@ -78,7 +78,7 @@ public class KeyCombo implements KeyEventDispatcher {
 
     boolean inGame() {
         GamePanel g = frame.game;
-        return frame.screen.equals("game") && g.player != null && !g.gameOver && !g.chapterClear && !g.paused;
+        return frame.screen.equals("game") && g.hasPlayers() && !g.gameOver && !g.chapterClear && !g.paused && !g.levelUpActive;
     }
 
     void toggleGuard() {
@@ -95,10 +95,15 @@ public class KeyCombo implements KeyEventDispatcher {
         if (!inGame()) {
             return;
         }
-        frame.game.lives = 6;
-        frame.game.barrier = true;
+        for (Player p : frame.game.players) {
+            p.downed = false;
+            p.reviveProgress = 0;
+            p.hp = p.maxHp;
+            p.displayHp = p.maxHp;
+            p.hitShieldCharges = 3;
+        }
         used = true;
-        show("FULL LIVES");
+        show("FULL HP & 3-HIT SHIELD");
     }
 
     void skip() {
@@ -117,26 +122,33 @@ public class KeyCombo implements KeyEventDispatcher {
         }
         frame.game.megaBomb();
         used = true;
-        show("MEGA BOMB");
+        show(Theme.pick("PULSE BOMB", "DEPTH BLAST"));
     }
 
     void boost() {
         if (!inGame()) {
             return;
         }
-        GamePanel g = frame.game;
-        g.twinTime = 600;
-        g.rapidTime = 600;
-        g.barrier = true;
-        g.player.cooldownTimer = 0;
+        for (Player p : frame.game.players) {
+            p.multiShotTime = 600;
+            p.fastBulletTime = 600;
+            p.speedBootTime = 600;
+            p.halfShieldTime = 600;
+            p.hitShieldCharges = 3;
+            p.magnetTime = 600;
+            p.eCooldown = 0;
+            p.qCooldown = 0;
+        }
         used = true;
-        show("ALL POWER-UPS");
+        show("ALL POWER-UPS STACKED");
     }
 
     void unlockAll() {
         Progress.unlock(5);
+        Progress.unlockFifthShip();
         frame.chapters.unlocked = Progress.getUnlocked();
-        show("ALL CHAPTERS UNLOCKED");
+        frame.repaint();
+        show("ALL CHAPTERS & 5TH SHIP UNLOCKED");
     }
 
     static void show(String s) {

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Abyss Defender / Galaxy Defender</title>
+    <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: radial-gradient(circle at top, #0a3d62 0%, #030b1a 75%);
+            color: #d8f3ff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+            gap: 12px;
+        }
+        h1 {
+            font-size: 22px;
+            letter-spacing: 2px;
+            color: #7ee8ff;
+            text-shadow: 0 2px 10px rgba(80, 220, 255, 0.4);
+        }
+        #game-wrap {
+            position: relative;
+            width: 656px;
+            height: 758px;
+            background: #050a18;
+            border: 2px solid #3ec6e0;
+            border-radius: 10px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #status {
+            position: absolute;
+            color: #8be9fd;
+            font-size: 14px;
+            text-align: center;
+            line-height: 1.6;
+            pointer-events: none;
+        }
+        .controls {
+            max-width: 656px;
+            font-size: 12px;
+            color: #a8c7e0;
+            background: rgba(8, 20, 46, 0.8);
+            border: 1px solid rgba(90, 200, 255, 0.35);
+            border-radius: 8px;
+            padding: 10px 14px;
+            text-align: center;
+            line-height: 1.6;
+        }
+        .controls b { color: #ffd470; }
+    </style>
+</head>
+<body>
+    <h1>ABYSS DEFENDER &bull; GALAXY DEFENDER</h1>
+    <div id="game-wrap">
+        <div id="status">Java WebAssembly (CheerpJ) yukleniyor...<br/>Ilk acilis 10-20 sn surebilir, sonrasinda oyunun icine tiklayin.</div>
+    </div>
+    <div class="controls">
+        <b>1P / P1:</b> WASD Hareket &bull; SPACE / F Ates &bull; E &amp; Q Yetenekler<br/>
+        <b>2P (P2):</b> OK TUSLARI Hareket &bull; ENTER / J Ates &bull; K &amp; L Yetenekler<br/>
+        <b>Kisayollar:</b> [T] Tema &bull; [C] 1P/2P &bull; [B] Auto-Fire &bull; [M] Ses &bull; [ESC] Duraklat
+    </div>
+
+    <script type="module">
+        const wrap = document.getElementById("game-wrap");
+        const status = document.getElementById("status");
+        try {
+            await cheerpjInit();
+            cheerpjCreateDisplay(656, 758, wrap);
+            const dir = window.location.pathname.replace(/\/[^/]*$/, "");
+            status.style.display = "none";
+            await cheerpjRunJar("/app" + dir + "/AbyssDefender.jar", "--web");
+        } catch (err) {
+            status.innerHTML = "Yukleme hatasi: " + err.message + "<br/>Sayfayi HTTP sunucusu veya GitHub Pages uzerinden acin.";
+        }
+    </script>
+</body>
+</html>

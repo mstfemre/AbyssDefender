@@ -11,35 +11,49 @@ public class Alien {
 
     double x, y, homeX, homeY;
     double diveSpeed = 4;
-    int type, points, hp, flash, state;
+    int type, points, hp, maxHp, flash, state;
     boolean minion = false;
     boolean dead = false;
 
     public Alien(double x, double y, int type) {
+        this(x, y, type, 1.0);
+    }
+
+    public Alien(double x, double y, int type, double hpMult) {
         this.x = x;
         this.y = y;
         homeX = x;
         homeY = y;
         this.type = type;
-        hp = 1;
+        int baseHp = 14;
         if (type == 0) {
             points = 30;
+            baseHp = 16;
         } else if (type == 1) {
             points = 20;
+            baseHp = 14;
         } else if (type == 2) {
-            points = 10;
+            points = 12;
+            baseHp = 12;
         } else if (type == 3) {
             points = 40;
+            baseHp = 18;
         } else if (type == 4) {
-            points = 60;
-            hp = 3;
-        } else {
+            points = 65;
+            baseHp = 46;
+        } else if (type == 5) {
             points = 50;
+            baseHp = 22;
+        } else {
+            points = 55;
+            baseHp = 26;
         }
+        hp = Math.max(6, (int) Math.round(baseHp * hpMult));
+        maxHp = hp;
     }
 
-    public boolean hit() {
-        hp--;
+    public boolean hit(int dmg) {
+        hp -= dmg;
         flash = 5;
         return hp <= 0;
     }
@@ -54,12 +68,7 @@ public class Alien {
         } else if (state == 1) {
             y += diveSpeed * f;
             double vx = (targetX - x - WIDTH / 2) * 0.03;
-            if (vx > 3) {
-                vx = 3;
-            }
-            if (vx < -3) {
-                vx = -3;
-            }
+            vx = Math.max(-3, Math.min(3, vx));
             x += (vx + Math.sin(y / 25.0) * 1.5) * f;
             if (y > GalaxyDefender.H + 30) {
                 if (minion) {
@@ -84,19 +93,19 @@ public class Alien {
     }
 
     public void draw(Graphics2D g, int frame) {
-        int bob = 0;
-        if (state == 0 && (frame / 20) % 2 == 0) {
-            bob = 2;
-        }
-        g.drawImage(Sprites.ufo[type][(frame / 15) % 2], (int) x, (int) y + bob, null);
+        int bob = (state == 0 && (frame / 20) % 2 == 0) ? 2 : 0;
+        g.drawImage(Sprites.getEnemy(type, (frame / 15) % 2), (int) x, (int) y + bob, null);
         if (flash > 0) {
-            g.drawImage(Sprites.ufoWhite[type], (int) x, (int) y + bob, null);
+            g.drawImage(Sprites.getEnemyWhite(type), (int) x, (int) y + bob, null);
         }
-        if (type == 4 && hp < 3) {
+        if (hp < maxHp) {
+            int bw = 24;
+            int bx = (int) x + (WIDTH - bw) / 2;
+            int by = (int) y + bob - 6;
+            g.setColor(new Color(20, 20, 40, 180));
+            g.fillRect(bx, by, bw, 3);
             g.setColor(new Color(255, 90, 90));
-            for (int i = 0; i < hp; i++) {
-                g.fillRect((int) x + 10 + i * 8, (int) y + bob - 5, 5, 3);
-            }
+            g.fillRect(bx, by, Math.max(2, bw * hp / maxHp), 3);
         }
     }
 }

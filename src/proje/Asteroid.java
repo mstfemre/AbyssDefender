@@ -13,6 +13,7 @@ public class Asteroid {
     double x, y, vx, vy;
     int size;
     int px;
+    int hp;
     BufferedImage img;
 
     public Asteroid(int size, double x, double y, double vx, double vy) {
@@ -23,12 +24,24 @@ public class Asteroid {
         this.vy = vy;
         if (size == 0) {
             px = 24;
+            hp = 10;
         } else if (size == 1) {
             px = 39;
+            hp = 18;
         } else {
             px = 63;
+            hp = 28;
         }
         img = makeImage();
+    }
+
+    public int contactDamage() {
+        return 12 + size * 9;
+    }
+
+    public boolean hit(int dmg) {
+        hp -= dmg;
+        return hp <= 0;
     }
 
     BufferedImage makeImage() {
@@ -36,11 +49,26 @@ public class Asteroid {
         BufferedImage im = new BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = im.createGraphics();
 
+        boolean ocean = Theme.isOcean();
         int r, gr, b;
-        if (rnd.nextBoolean()) {
-            r = 125; gr = 88; b = 60;
+        if (ocean) {
+            if (rnd.nextBoolean()) {
+                r = 68;
+                gr = 112;
+                b = 118;
+            } else {
+                r = 82;
+                gr = 102;
+                b = 92;
+            }
+        } else if (rnd.nextBoolean()) {
+            r = 125;
+            gr = 88;
+            b = 60;
         } else {
-            r = 118; gr = 112; b = 108;
+            r = 118;
+            gr = 112;
+            b = 108;
         }
 
         double a1 = rnd.nextDouble() * 6.28;
@@ -69,11 +97,16 @@ public class Asteroid {
                 if (dist > edge - 1.2) {
                     light -= 0.35;
                 }
+                boolean mossSpot = false;
                 for (int i = 0; i < 3; i++) {
                     double ex = xx - cx[i];
                     double ey = yy - cy[i];
                     if (ex * ex + ey * ey < cr[i] * cr[i]) {
-                        light -= 0.3;
+                        if (ocean) {
+                            mossSpot = true;
+                        } else {
+                            light -= 0.3;
+                        }
                     }
                 }
                 if (rnd.nextInt(9) == 0) {
@@ -85,7 +118,15 @@ public class Asteroid {
                 if (light > 1.4) {
                     light = 1.4;
                 }
-                g.setColor(new Color(clamp(r * light), clamp(gr * light), clamp(b * light)));
+                if (ocean && mossSpot) {
+                    if ((xx + yy) % 3 == 0) {
+                        g.setColor(new Color(clamp(220 * light), clamp(105 * light), clamp(135 * light)));
+                    } else {
+                        g.setColor(new Color(clamp(45 * light), clamp(165 * light), clamp(120 * light)));
+                    }
+                } else {
+                    g.setColor(new Color(clamp(r * light), clamp(gr * light), clamp(b * light)));
+                }
                 g.fillRect(xx * 3, yy * 3, 3, 3);
             }
         }

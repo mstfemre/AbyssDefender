@@ -31,6 +31,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
     Starfield stars = new Starfield();
     Timer timer = new Timer(16, this);
     int difficulty;
+    int playerCount = 1;
     int selected = 0;
     int hover = -1;
     int tick = 0;
@@ -61,18 +62,20 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         backButton.addActionListener(this);
         add(backButton);
 
-        nextButton = new PixelButton("SELECT SHIP >", 17, new Color(255, 200, 60));
+        nextButton = new PixelButton("SELECT SUB >", 17, new Color(255, 200, 60));
         nextButton.setBounds(420, 622, 190, 50);
         nextButton.addActionListener(this);
         add(nextButton);
     }
 
-    public void open(int d) {
+    public void open(int d, int players) {
         difficulty = d;
+        playerCount = players;
         unlocked = Progress.getUnlocked();
         if (selected >= unlocked) {
             selected = Math.min(unlocked, 4) - 1;
         }
+        nextButton.setText(Theme.pick("SELECT SHIP >", "SELECT SUB >"));
         tick = 0;
         timer.start();
     }
@@ -99,7 +102,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         } else if (e.getSource() == backButton) {
             frame.showMenu();
         } else if (e.getSource() == nextButton) {
-            frame.openHangar(GamePanel.CLASSIC, difficulty, selected);
+            frame.openHangar(GamePanel.CLASSIC, difficulty, selected, playerCount);
         }
     }
 
@@ -110,7 +113,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         } else if (k == KeyEvent.VK_DOWN || k == KeyEvent.VK_S) {
             select(selected + 1);
         } else if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE) {
-            frame.openHangar(GamePanel.CLASSIC, difficulty, selected);
+            frame.openHangar(GamePanel.CLASSIC, difficulty, selected, playerCount);
         } else if (k == KeyEvent.VK_ESCAPE) {
             frame.showMenu();
         } else if (k == KeyEvent.VK_M) {
@@ -128,7 +131,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         for (int i = 0; i < 4; i++) {
             if (cards[i].contains(e.getPoint()) && isOpen(i)) {
                 if (i == selected && e.getClickCount() >= 2) {
-                    frame.openHangar(GamePanel.CLASSIC, difficulty, selected);
+                    frame.openHangar(GamePanel.CLASSIC, difficulty, selected, playerCount);
                 } else {
                     select(i);
                 }
@@ -177,47 +180,43 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         stars.draw(g2);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
+        String heading = Theme.pick("SELECT CHAPTER", "SELECT DEPTH ZONE");
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 34));
-        g2.setColor(new Color(30, 20, 90));
-        center(g2, "SELECT CHAPTER", 65);
+        g2.setColor(new Color(20, 25, 75));
+        center(g2, heading, 65);
         g2.setPaint(new GradientPaint(0, 35, new Color(255, 235, 120), 0, 62, new Color(255, 130, 40)));
-        center(g2, "SELECT CHAPTER", 62);
+        center(g2, heading, 62);
 
-        String diffName;
-        if (difficulty == 0) {
-            diffName = "EASY";
-        } else if (difficulty == 1) {
-            diffName = "NORMAL";
-        } else {
-            diffName = "HARD";
-        }
+        String diffName = difficulty == 0 ? "EASY" : (difficulty == 1 ? "NORMAL" : (difficulty == 2 ? "HARD" : "INSANE"));
+        String pTag = playerCount == 2 ? "2P CO-OP" : "1P SOLO";
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
         g2.setColor(gray);
-        center(g2, "CLASSIC CAMPAIGN  -  " + diffName, 90);
+        center(g2, "CAMPAIGN (" + pTag + ")  -  " + diffName, 90);
 
         int bob = (int) (Math.sin(tick / 20.0) * 4);
 
         for (int i = 0; i < 4; i++) {
             Chapter c = Chapter.ALL[i];
+            Color cc = c.getColor();
             Rectangle r = cards[i];
             boolean open = isOpen(i);
             boolean cleared = i + 1 < unlocked;
             Polygon p = PixelButton.chamfer(r.x, r.y, r.width, r.height, 14);
 
             if (i == selected) {
-                g2.setColor(alpha(c.color, 50));
+                g2.setColor(alpha(cc, 50));
             } else if (i == hover && open) {
                 g2.setColor(new Color(255, 255, 255, 22));
             } else {
-                g2.setColor(new Color(10, 12, 36, 210));
+                g2.setColor(new Color(10, 14, 36, 210));
             }
             g2.fillPolygon(p);
             if (i == selected) {
                 g2.setStroke(new BasicStroke(3));
-                g2.setColor(c.color);
+                g2.setColor(cc);
             } else if (open) {
                 g2.setStroke(new BasicStroke(2));
-                g2.setColor(c.color.darker());
+                g2.setColor(cc.darker());
             } else {
                 g2.setStroke(new BasicStroke(2));
                 g2.setColor(new Color(50, 55, 80));
@@ -226,25 +225,17 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
             g2.setStroke(new BasicStroke(1));
 
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 40));
-            if (open) {
-                g2.setColor(c.color);
-            } else {
-                g2.setColor(new Color(60, 65, 95));
-            }
+            g2.setColor(open ? cc : new Color(60, 65, 95));
             g2.drawString("0" + (i + 1), r.x + 22, r.y + 68);
 
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 22));
-            if (open) {
-                g2.setColor(Color.WHITE);
-            } else {
-                g2.setColor(dim);
-            }
-            g2.drawString(c.title, r.x + 110, r.y + 38);
+            g2.setColor(open ? Color.WHITE : dim);
+            g2.drawString(c.getTitle(), r.x + 110, r.y + 38);
 
             g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-            g2.setColor(gray);
             if (open) {
-                g2.drawString(c.story, r.x + 110, r.y + 60);
+                g2.setColor(gray);
+                g2.drawString(c.getStory(), r.x + 110, r.y + 60);
             } else {
                 g2.setColor(dim);
                 g2.drawString("Clear chapter " + i + " to unlock", r.x + 110, r.y + 60);
@@ -253,41 +244,23 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
             if (open) {
                 g2.setColor(new Color(255, 110, 90));
-                g2.drawString("BOSS: " + c.bossName, r.x + 110, r.y + 86);
+                g2.drawString("BOSS: " + c.getBossName(), r.x + 110, r.y + 86);
             } else {
                 g2.setColor(dim);
                 g2.drawString("BOSS: ???", r.x + 110, r.y + 86);
             }
 
-            String tag = "";
-            Color tagColor = gray;
-            if (cleared) {
-                tag = "CLEARED";
-                tagColor = new Color(255, 210, 70);
-            } else if (!open) {
-                tag = "LOCKED";
-                tagColor = dim;
-            } else {
-                tag = "NEW";
-                tagColor = new Color(120, 255, 140);
-            }
+            String tag = cleared ? "CLEARED" : (!open ? "LOCKED" : "NEW");
+            Color tagColor = cleared ? new Color(255, 210, 70) : (!open ? dim : new Color(120, 255, 140));
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
             g2.setColor(tagColor);
             FontMetrics fm = g2.getFontMetrics();
             g2.drawString(tag, r.x + r.width - 18 - fm.stringWidth(tag), r.y + 22);
 
-            BufferedImage img;
-            if (open) {
-                img = Sprites.boss[c.bossType];
-            } else {
-                img = Sprites.bossWhite[c.bossType];
-            }
+            BufferedImage img = open ? Sprites.getBoss(c.bossType) : Sprites.getBossWhite(c.bossType);
             int tw = img.getWidth() * 6 / 10;
             int th = img.getHeight() * 6 / 10;
-            int ty = r.y + (r.height - th) / 2 + 10;
-            if (i == selected) {
-                ty = ty + bob;
-            }
+            int ty = r.y + (r.height - th) / 2 + 10 + (i == selected ? bob : 0);
             Composite old = g2.getComposite();
             if (!open) {
                 g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.12f));

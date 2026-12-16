@@ -17,7 +17,8 @@ public class Starfield {
     int[] shade = new int[count];
     Random rnd = new Random();
     BufferedImage nebula;
-    int tick = 0;
+    Ocean ocean = new Ocean();
+    public int tick = 0;
 
     public Starfield() {
         int w = GalaxyDefender.W;
@@ -41,6 +42,7 @@ public class Starfield {
 
     public void setTheme(Color tint) {
         nebula = makeNebula(GalaxyDefender.W, GalaxyDefender.H, tint);
+        ocean.setTheme(tint);
     }
 
     BufferedImage makeNebula(int w, int h, Color tint) {
@@ -76,6 +78,10 @@ public class Starfield {
 
     public void update(double factor) {
         tick++;
+        if (Theme.isOcean()) {
+            ocean.update(factor);
+            return;
+        }
         for (int i = 0; i < count; i++) {
             y[i] += speed[i] * factor;
             if (y[i] > GalaxyDefender.H) {
@@ -86,6 +92,10 @@ public class Starfield {
     }
 
     public void draw(Graphics2D g) {
+        if (Theme.isOcean()) {
+            ocean.draw(g);
+            return;
+        }
         g.drawImage(nebula, 0, 0, null);
         for (int i = 0; i < count; i++) {
             int s = shade[i];
