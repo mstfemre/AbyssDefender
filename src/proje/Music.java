@@ -6,6 +6,8 @@ public class Music {
 
     static final int SR = Sound.SR;
     static HashMap<String, short[]> tracks = new HashMap<String, short[]>();
+    static ThreadLocal<Boolean> ocean = new ThreadLocal<Boolean>();
+    static java.util.HashSet<String> loading = new java.util.HashSet<String>();
     static String[] ORDER = {"menu", "battle0", "boss", "endless", "clear", "gameover", "battle1", "battle2", "battle3", "victory"};
 
     static String[] MENU_CH = {"Am", "F", "C", "G", "Am", "F", "G", "E"};
@@ -72,6 +74,34 @@ public class Music {
 
     static synchronized void put(String k, short[] d) {
         tracks.put(k, d);
+    }
+
+    static boolean hasTrack(String key) {
+        for (String name : ORDER) {
+            if (name.equals(key)) return true;
+        }
+        return false;
+    }
+
+    static synchronized void request(final String key) {
+        if (tracks.containsKey(key) || loading.contains(key)) return;
+        loading.add(key);
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                ocean.set(Boolean.TRUE);
+                short[] d = make(key.substring(2));
+                put(key, d);
+                synchronized (Music.class) { loading.remove(key); }
+                Sound.trackReady(key);
+            }
+        }, "ocean-music-loader");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
+    static boolean isOceanRender() {
+        return Boolean.TRUE.equals(ocean.get());
     }
 
     public static void preload() {
@@ -155,7 +185,7 @@ public class Music {
                 ff = f * (1 + 0.006 * Math.sin(2 * Math.PI * 5.5 * t));
             }
             ph += ff / SR;
-            b[start + i] += (float) (Synth.square(ph, duty) * env * vol);
+            b[start + i] += (float) ((isOceanRender() ? Math.sin(ph * 2 * Math.PI) : Synth.square(ph, duty)) * env * vol);
         }
     }
 
@@ -176,7 +206,7 @@ public class Music {
         for (int i = 0; i < dur && start + i < b.length; i++) {
             double env = 1.0 - (double) i / dur;
             ph += f / SR;
-            b[start + i] += (float) (Synth.square(ph, 0.125) * env * vol);
+            b[start + i] += (float) ((isOceanRender() ? Synth.tri(ph) : Synth.square(ph, 0.125)) * env * vol);
         }
     }
 
@@ -214,7 +244,8 @@ public class Music {
     }
 
     static short[] render(String[] chords, String lead, int bpm, int tr, double duty, int drums, int bassStyle, int passes) {
-        double step = SR * 60.0 / bpm / 4;
+        boolean sea = isOceanRender();
+        double step = SR * 60.0 / (sea ? bpm * 0.78 : bpm) / 4;
         int bars = chords.length;
         int spp = bars * 16;
         int len = (int) (spp * passes * step);
@@ -253,7 +284,7 @@ public class Music {
             for (int b = 0; b < bars; b++) {
                 int pc = ((rootOf(chords[b]) + tr) % 12 + 12) % 12;
                 boolean minor = chords[b].endsWith("m");
-                int bn = 40 + ((pc - 4 + 12) % 12);
+                int bn = 40 + ((pc - 4 + 12) % 12) - (sea ? 12 : 0);
                 int an = 64 + ((pc - 4 + 12) % 12);
                 int bs = (int) ((p * spp + b * 16) * step);
                 if (bassStyle == 0) {
@@ -281,7 +312,7 @@ public class Music {
                 for (int s = 0; s < 16; s++) {
                     arpNote(out, bs + (int) (s * step), (int) (step * 0.8), Synth.freq(an + ch[s % 4]), 0.045);
                 }
-                if (drums != 2) {
+                if (drums != 2 && !sea) {
                     for (int s = 0; s < 16; s++) {
                         int ss = bs + (int) (s * step);
                         if (drums == 0) {
@@ -312,6 +343,15 @@ public class Music {
             }
         }
 
+        if (sea) {
+            for (int p = 0; p < passes; p++) {
+                for (int b = 0; b < bars; b += 4) {
+                    Synth.tone(out, (int) ((p * spp + b * 16) * step), 1.4, 1250, 0.5, 0.09, 3);
+                }
+            }
+            int delay = (int) (SR * 0.32);
+            for (int i = delay; i < out.length; i++) out[i] += out[i - delay] * 0.2f;
+        }
         float peak = 0.01f;
         for (int i = 0; i < out.length; i++) {
             out[i] += lb[i];

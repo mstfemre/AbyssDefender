@@ -230,7 +230,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
 
         String title;
         if (mode == DuelPanel.DUEL_MODE) {
-            title = "1v1 DUEL - PICK VESSELS";
+            title = Theme.pick("1v1 DUEL - PICK VESSELS", "1v1 SUB DUEL - PICK SUBS");
         } else if (playerCount == 2) {
             title = Theme.pick("CO-OP HANGAR (P1 & P2)", "CO-OP DOCKYARD (P1 & P2)");
         } else {
@@ -243,7 +243,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         center(g2, title, 320, 53);
 
         String diffName = difficulty == 0 ? "EASY" : (difficulty == 1 ? "NORMAL" : (difficulty == 2 ? "HARD" : "INSANE"));
-        String modeName = mode == DuelPanel.DUEL_MODE ? "BEST OF 3 ROUNDS ARENA"
+        String modeName = mode == DuelPanel.DUEL_MODE ? Theme.pick("BEST OF 3 ROUNDS ARENA", "BEST OF 3 ROUNDS TRENCH")
                 : (mode == GamePanel.CLASSIC
                 ? ("CHAPTER " + (chapter + 1) + ": " + Chapter.ALL[chapter].getTitle() + "  -  " + diffName)
                 : (Theme.pick("ENDLESS ASTEROIDS", "ENDLESS ABYSS") + "  -  " + diffName));

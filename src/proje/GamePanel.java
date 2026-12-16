@@ -1998,7 +1998,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
         Sound.play("hurt");
         p.hp = Math.max(0, p.hp - dmg);
-        String dmgLabel = dmg >= 900 ? "LASER LETHAL!" : ("-" + dmg + " HP");
+        String dmgLabel = dmg >= 900 ? Theme.pick("LASER LETHAL!", "TORPEDO HIT!") : ("-" + dmg + " HP");
         popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 10, dmgLabel, red));
         explosions.add(new Explosion(p.x + Player.WIDTH / 2, p.y + Player.HEIGHT / 2, 24, null));
         p.invincible = 68;
@@ -2486,7 +2486,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                     g.drawLine(pos + thick / 2, 0, pos + thick / 2, H);
                     g.setStroke(new BasicStroke(1));
                     g.setFont(tinyFont);
-                    text(g, "! LASER !", pos - 28, H - 150, new Color(255, 110, 110));
+                    text(g, Theme.pick("! LASER !", "! SONAR BEAM !"), pos - 28, H - 150, new Color(255, 110, 110));
                 } else {
                     g.fillRect(0, pos - thick / 2, W, thick);
                     g.setStroke(new BasicStroke(2));
@@ -2495,7 +2495,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                     g.drawLine(0, pos + thick / 2, W, pos + thick / 2);
                     g.setStroke(new BasicStroke(1));
                     g.setFont(tinyFont);
-                    center(g, "!!! DANGER: GIANT LASER !!!", pos + 4, new Color(255, 120, 120));
+                    center(g, Theme.pick("!!! DANGER: GIANT LASER !!!", "!!! DANGER: SONAR BEAM !!!"), pos + 4, new Color(255, 120, 120));
                 }
             } else if (act > 0) {
                 if (vert) {
@@ -2926,7 +2926,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     void drawGameOver(Graphics2D g) {
         drawCard(g, red);
         g.setFont(bigFont);
-        center(g, "GAME OVER", 226, red);
+        center(g, Theme.pick("GAME OVER", "SUB LOST"), 226, red);
         g.setFont(smallFont);
         center(g, overReason, 256, new Color(200, 200, 230));
         g.setFont(hudFont);
@@ -2950,13 +2950,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (victory) {
             drawCard(g, gold);
             g.setFont(bigFont);
-            center(g, "VICTORY!", 226, gold);
+            center(g, Theme.pick("VICTORY!", "ABYSS SECURED!"), 226, gold);
             g.setFont(smallFont);
             center(g, Theme.pick("GALAXY SAFE! DREADNOUGHT UNLOCKED!", "OCEAN SAFE! LEVIATHAN UNLOCKED!"), 256, Color.WHITE);
         } else {
             drawCard(g, chap.getColor());
             g.setFont(clearFont);
-            center(g, "CHAPTER " + (chapter + 1) + " CLEAR", 224, chap.getColor());
+            center(g, Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1) + " CLEAR", 224, chap.getColor());
             g.setFont(smallFont);
             center(g, chap.getBossName() + " DEFEATED", 256, Color.WHITE);
         }

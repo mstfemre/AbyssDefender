@@ -62,6 +62,10 @@ public class Sound implements Runnable {
         if (engine == null || !engine.ok || muted) {
             return;
         }
+        String variant = "o_" + name;
+        if (Theme.isOcean() && sfx.containsKey(variant)) {
+            name = variant;
+        }
         short[] d = sfx.get(name);
         if (d == null) {
             return;
@@ -76,10 +80,17 @@ public class Sound implements Runnable {
     }
 
     static boolean isLoop(String k) {
+        if (k.startsWith("o_")) {
+            k = k.substring(2);
+        }
         return !(k.equals("clear") || k.equals("gameover") || k.equals("victory"));
     }
 
     public static synchronized void music(String key) {
+        if (key != null && Theme.isOcean() && Music.hasTrack(key)) {
+            key = "o_" + key;
+            Music.request(key);
+        }
         wanted = key;
         if (engine == null) {
             return;

@@ -109,6 +109,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
 
     void toggleTheme() {
         Theme.toggle();
+        Sound.music("menu");
         Sound.play("move");
         updateToggleLabels();
     }
