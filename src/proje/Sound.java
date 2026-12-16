@@ -87,8 +87,10 @@ public class Sound implements Runnable {
     }
 
     public static synchronized void music(String key) {
-        if (key != null && Theme.isOcean() && Music.hasTrack(key)) {
-            key = "o_" + key;
+        if (key != null && Music.hasTrack(key)) {
+            if (Theme.isOcean()) {
+                key = "o_" + key;
+            }
             Music.request(key);
         }
         wanted = key;
@@ -138,14 +140,14 @@ public class Sound implements Runnable {
         try {
             AudioFormat f = new AudioFormat(SR, 16, 1, true, false);
             line = AudioSystem.getSourceDataLine(f);
-            line.open(f, 4096);
+            line.open(f, GalaxyDefender.WEB ? 8192 : 4096);
             line.start();
         } catch (Exception e) {
             ok = false;
             System.out.println("Ses cihazi acilamadi");
             return;
         }
-        int n = 256;
+        int n = GalaxyDefender.WEB ? 512 : 256;
         float[] mix = new float[n];
         byte[] out = new byte[n * 2];
         while (true) {

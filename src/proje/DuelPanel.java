@@ -169,10 +169,33 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         p2.fire = GamePanel.autoFire || isKeyDown(KeyEvent.VK_ENTER) || isKeyDown(KeyEvent.VK_NUMPAD0) || isKeyDown(KeyEvent.VK_J);
     }
 
+    long lastStep = 0;
+    double stepAcc = 0;
+
+    void runSteps() {
+        long now = System.nanoTime();
+        if (lastStep == 0 || now - lastStep > 250000000L) {
+            lastStep = now - 16666667L;
+        }
+        stepAcc += (now - lastStep) / 16666667.0;
+        lastStep = now;
+        int steps = 0;
+        while (stepAcc >= 1 && steps < 4) {
+            update();
+            stepAcc -= 1;
+            steps++;
+        }
+        if (stepAcc > 1) {
+            stepAcc = 0;
+        }
+        if (steps > 0) {
+            repaint();
+        }
+    }
+
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == timer) {
-            update();
-            repaint();
+            runSteps();
         } else if (e.getSource() == rematchButton) {
             start(s1Idx, s2Idx);
         } else if (e.getSource() == menuButton || e.getSource() == quitButton) {

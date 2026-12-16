@@ -88,8 +88,9 @@ public class Music {
         loading.add(key);
         Thread t = new Thread(new Runnable() {
             public void run() {
-                ocean.set(Boolean.TRUE);
-                short[] d = make(key.substring(2));
+                boolean o = key.startsWith("o_");
+                ocean.set(o ? Boolean.TRUE : Boolean.FALSE);
+                short[] d = make(o ? key.substring(2) : key);
                 put(key, d);
                 synchronized (Music.class) { loading.remove(key); }
                 Sound.trackReady(key);
@@ -104,13 +105,43 @@ public class Music {
         return Boolean.TRUE.equals(ocean.get());
     }
 
+    static long lastBreath = 0;
+
+    static void breathe() {
+        if (GalaxyDefender.WEB) {
+            long now = System.nanoTime();
+            if (now - lastBreath > 3000000L) {
+                try {
+                    Thread.sleep(2);
+                } catch (InterruptedException e) {
+                }
+                lastBreath = System.nanoTime();
+            }
+        }
+    }
+
     public static void preload() {
         Thread t = new Thread(new Runnable() {
             public void run() {
-                for (int i = 0; i < ORDER.length; i++) {
-                    short[] d = make(ORDER[i]);
-                    put(ORDER[i], d);
-                    Sound.trackReady(ORDER[i]);
+                boolean sea = Theme.isOcean();
+                for (int pass = 0; pass < (GalaxyDefender.WEB ? 1 : 2); pass++) {
+                    boolean o = (pass == 0) == sea;
+                    ocean.set(o ? Boolean.TRUE : Boolean.FALSE);
+                    for (int i = 0; i < ORDER.length; i++) {
+                        String key = o ? "o_" + ORDER[i] : ORDER[i];
+                        synchronized (Music.class) {
+                            if (tracks.containsKey(key) || loading.contains(key)) {
+                                continue;
+                            }
+                            loading.add(key);
+                        }
+                        short[] d = make(ORDER[i]);
+                        put(key, d);
+                        synchronized (Music.class) {
+                            loading.remove(key);
+                        }
+                        Sound.trackReady(key);
+                    }
                 }
             }
         }, "music-loader");
@@ -166,6 +197,7 @@ public class Music {
     }
 
     static void leadNote(float[] b, int start, int dur, double f, double duty, double vol, boolean vibrato) {
+        breathe();
         double ph = 0;
         int rel = (int) (SR * 0.02);
         int att = (int) (SR * 0.004);
@@ -190,6 +222,7 @@ public class Music {
     }
 
     static void triNote(float[] b, int start, int dur, double f, double vol) {
+        breathe();
         double ph = 0;
         for (int i = 0; i < dur && start + i < b.length; i++) {
             double env = 1.0;
@@ -202,6 +235,7 @@ public class Music {
     }
 
     static void arpNote(float[] b, int start, int dur, double f, double vol) {
+        breathe();
         double ph = 0;
         for (int i = 0; i < dur && start + i < b.length; i++) {
             double env = 1.0 - (double) i / dur;
@@ -211,6 +245,7 @@ public class Music {
     }
 
     static void kick(float[] b, int start, double vol) {
+        breathe();
         int n = (int) (SR * 0.14);
         double ph = 0;
         for (int i = 0; i < n && start + i < b.length; i++) {
@@ -222,6 +257,7 @@ public class Music {
     }
 
     static void snare(float[] b, int start, double vol) {
+        breathe();
         int n = (int) (SR * 0.13);
         double ph = 0;
         for (int i = 0; i < n && start + i < b.length; i++) {
@@ -233,6 +269,7 @@ public class Music {
     }
 
     static void hat(float[] b, int start, double vol) {
+        breathe();
         int n = (int) (SR * 0.03);
         double prev = 0;
         for (int i = 0; i < n && start + i < b.length; i++) {
@@ -259,6 +296,9 @@ public class Music {
 
         for (int p = 0; p < passes; p++) {
             for (int i = 0; i < tok.length; i++) {
+                if (i % 4 == 0) {
+                    breathe();
+                }
                 if (tok[i].equals("-") || tok[i].equals(".")) {
                     continue;
                 }
@@ -282,6 +322,7 @@ public class Music {
 
         for (int p = 0; p < passes; p++) {
             for (int b = 0; b < bars; b++) {
+                breathe();
                 int pc = ((rootOf(chords[b]) + tr) % 12 + 12) % 12;
                 boolean minor = chords[b].endsWith("m");
                 int bn = 40 + ((pc - 4 + 12) % 12) - (sea ? 12 : 0);
@@ -354,6 +395,9 @@ public class Music {
         }
         float peak = 0.01f;
         for (int i = 0; i < out.length; i++) {
+            if ((i & 4095) == 0) {
+                breathe();
+            }
             out[i] += lb[i];
             if (Math.abs(out[i]) > peak) {
                 peak = Math.abs(out[i]);
@@ -362,6 +406,9 @@ public class Music {
         short[] s = new short[out.length];
         double norm = Math.tanh(1.3);
         for (int i = 0; i < out.length; i++) {
+            if ((i & 4095) == 0) {
+                breathe();
+            }
             double v = out[i] * (0.85 / peak);
             s[i] = (short) (Math.tanh(v * 1.3) / norm * 30000);
         }

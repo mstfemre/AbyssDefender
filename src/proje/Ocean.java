@@ -40,7 +40,7 @@ public class Ocean {
     int front = 0;
     int strip = 0;
     int stripTick = 0;
-    static final int STRIPS = 4;
+    static final int STRIPS = GalaxyDefender.WEB ? 8 : 4;
     BufferedImage[] bubbleImg = new BufferedImage[8];
     BufferedImage[][] fishImg = new BufferedImage[2][24];
 

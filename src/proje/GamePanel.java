@@ -358,6 +358,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             showBanner(Theme.pick("SURVIVE!", "DIVE DEEP!"), "", 100);
             Sound.music("endless");
         }
+        lastStep = 0;
+        stepAcc = 0;
         gameTimer.start();
     }
 
@@ -445,10 +447,33 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         return Math.max(260, d);
     }
 
+    long lastStep = 0;
+    double stepAcc = 0;
+
+    void runSteps() {
+        long now = System.nanoTime();
+        if (lastStep == 0 || now - lastStep > 250000000L) {
+            lastStep = now - 16666667L;
+        }
+        stepAcc += (now - lastStep) / 16666667.0;
+        lastStep = now;
+        int steps = 0;
+        while (stepAcc >= 1 && steps < 4) {
+            update();
+            stepAcc -= 1;
+            steps++;
+        }
+        if (stepAcc > 1) {
+            stepAcc = 0;
+        }
+        if (steps > 0) {
+            repaint();
+        }
+    }
+
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == gameTimer) {
-            update();
-            repaint();
+            runSteps();
         } else if (e.getSource() == alienShootTimer) {
             alienShoot();
         } else if (e.getSource() == speedTimer) {
