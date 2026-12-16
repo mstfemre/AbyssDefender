@@ -1,86 +1,638 @@
 <!doctype html>
 <html lang="tr">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Abyss Defender / Galaxy Defender</title>
-    <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Abyss Defender — Tarayıcıda Oyna</title>
+    <meta name="description" content="Abyss Defender'da denizaltını seç, derin denizlere dal ve düşman dalgalarını tek başına ya da bir arkadaşınla savuştur. Java Swing ile yazılmış piksel-art arcade nişancı.">
+    <meta property="og:title" content="Abyss Defender — Tarayıcıda Oyna">
+    <meta property="og:description" content="Derin denizde tek başına ya da iki oyuncuyla mücadele et. Piksel-art arcade nişancı Abyss Defender'ı tarayıcında oyna.">
+    <meta name="theme-color" content="#041628">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23041628' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ffbf47' d='M1 6h2v2h1V6h3V3h3v1H8v2h5v1h2v4h-2v1H4v-2H3v2H1z'/%3E%3Cpath fill='%23064a64' d='M9 7h4v3H9z'/%3E%3Cpath fill='%237cfff0' d='M10 7h2v2h-2zM3 3h2v2H3z'/%3E%3C/svg%3E">
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            background: radial-gradient(circle at top, #0a3d62 0%, #030b1a 75%);
-            color: #d8f3ff;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 16px;
-            gap: 12px;
+        :root {
+            color-scheme: dark;
+            --aqua: #56f2de;
+            --ice: #ddfaff;
+            --muted: #9bbdd0;
+            --gold: #ffcc6b;
+            --line: #1c4359;
+            --game-width: 640px;
+            --game-height: 740px;
+            --scale: 1;
+            --column: min(100% - 32px, max(664px, var(--game-width) + 16px));
+            background: #030c1d;
+            color: var(--ice);
+            font: 14px/1.5 ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Consolas, monospace;
         }
-        h1 {
-            font-size: 22px;
-            letter-spacing: 2px;
-            color: #7ee8ff;
-            text-shadow: 0 2px 10px rgba(80, 220, 255, 0.4);
-        }
-        #game-wrap {
-            position: relative;
-            width: 644px;
-            height: 744px;
-            background: #050a18;
-            border: 2px solid #3ec6e0;
-            border-radius: 10px;
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+
+        header, #viewport, .controls, footer, kbd { box-sizing: border-box; }
+        body, h1, h2, h3, header p, .readout p, footer p, dl, dd { margin: 0; }
+        :is(header, .dive, .controls, footer) svg { display: block; }
+        :is(header, .readout) [hidden] { display: none !important; }
+        :is(header, .readout, footer) :focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+        /* Su yüzeyi ve uzak resifler */
+        .sea {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
             overflow: hidden;
+            pointer-events: none;
+            background:
+                radial-gradient(ellipse at 25% -15%, #0b858b77, transparent 48%),
+                radial-gradient(ellipse at 95% 5%, #0a647c55, transparent 45%),
+                linear-gradient(#07354a, #061d35 38%, #04132b 68%, #02091a);
+        }
+        .sea::before, .dive::before {
+            content: "";
+            position: absolute;
+            inset: 0 -8% 15%;
+            background: linear-gradient(112deg, transparent 10%, #77ffed12 13%, transparent 14% 17%,
+                #77ffed21 17.5%, transparent 22% 26%, #93fffa12 27%, transparent 29% 52%,
+                #62ffe719 56%, transparent 57% 66%, #81fff924 67%, transparent 74%,
+                #81fff910 75%, transparent 77% 84%, #7effea14 87%, transparent 88%);
+            mask-image: linear-gradient(black, transparent);
+            animation: refract 16s ease-in-out infinite alternate;
+        }
+        @keyframes refract {
+            from { transform: translateX(-2%); opacity: .6; }
+            to { transform: translateX(3%); opacity: 1; }
+        }
+        .reef {
+            position: absolute;
+            inset: auto 0 0;
+            height: 37%;
+            background: linear-gradient(#0a3448, #041228);
+            clip-path: polygon(0 0, 4% 0, 4% 8%, 7% 8%, 7% 13%, 9% 13%, 9% 32%,
+                13% 32%, 13% 39%, 17% 39%, 17% 53%, 25% 53%, 25% 67%, 72% 67%,
+                72% 50%, 82% 50%, 82% 38%, 86% 38%, 86% 22%, 90% 22%, 90% 17%,
+                95% 17%, 95% 10%, 98% 10%, 98% 7%, 100% 7%, 100% 100%, 0 100%);
+        }
+        .reef + .reef {
+            height: 24%;
+            background: #02091a;
+            transform: scaleX(-1.13);
+        }
+        .kelp {
+            position: absolute;
+            bottom: 6%;
+            left: 7%;
+            width: 38px;
+            height: 19%;
+            background: #02091a;
+            clip-path: polygon(40% 100%, 40% 71%, 17% 71%, 17% 65%, 0 65%, 0 36%,
+                17% 36%, 17% 60%, 40% 60%, 40% 15%, 59% 15%, 59% 0, 76% 0, 76% 22%,
+                59% 22%, 59% 46%, 83% 46%, 83% 29%, 100% 29%, 100% 52%, 85% 52%,
+                85% 56%, 59% 56%, 59% 100%);
+        }
+        .kelp + .kelp { left: 89%; bottom: 3%; transform: scale(-1.4, 1.2); }
+        .bubbles i {
+            position: absolute;
+            bottom: -20px;
+            left: var(--x);
+            width: var(--size, 8px);
+            aspect-ratio: 1;
+            border: 1px solid #78fff580;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 25%, #dcffff 8%, transparent 24%);
+            animation: rise var(--time, 21s) linear var(--delay) infinite;
+            opacity: 0;
+        }
+        .bubbles i:nth-child(3n) { --size: 14px; --time: 28s; }
+        .bubbles i:nth-child(3n + 1) { --size: 5px; --time: 17s; }
+        @keyframes rise {
+            0% { transform: translate(0, 0); }
+            12%, 73% { opacity: .65; }
+            50% { transform: translate(14px, calc(var(--travel, -105vh) / 2)); }
+            100% { transform: translate(-6px, var(--travel, -105vh)); }
+        }
+
+        /* Başlık ve ekran seçenekleri */
+        header, .controls, footer { width: var(--column); margin-inline: auto; }
+        header, .tools, .buttons, h2, h3, :is(.buttons, .readout) button, footer a, .shortcut, #hint {
             display: flex;
             align-items: center;
-            justify-content: center;
         }
-        #status {
+        header {
+            justify-content: space-between;
+            gap: 12px;
+            padding: clamp(14px, 2.6vh, 32px) 0 6px;
+        }
+        .wordmark { width: 278px; max-width: 100%; filter: drop-shadow(0 3px #085776); }
+        .brand p { margin-top: 8px; font-size: 12px; color: #b8d7e3; }
+        .tools { flex-direction: column; justify-content: center; min-height: 61px; gap: 5px; }
+        .buttons { gap: 9px; }
+        :is(.buttons, .readout) button {
+            justify-content: center;
+            gap: 8px;
+            color: var(--ice);
+            background: #07253b;
+            border: 1px solid #337489;
+            border-bottom-width: 3px;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.2;
+            padding: 8px 12px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .buttons svg, h2 svg, footer svg { width: 18px; height: 18px; color: var(--aqua); }
+        :is(.buttons, .readout) button:is(:hover, :focus-visible) { background: #0b3a4c; border-color: var(--aqua); }
+        :is(.buttons, .readout) button:active { transform: translateY(1px); }
+        #hint { color: var(--aqua); font-size: 12px; gap: 6px; }
+        #hint::before { content: ""; border: 5px solid transparent; border-left: 7px solid; }
+
+        /* Çerçeve gerçek yerleşim boyutunu, sahne sabit Java koordinatlarını kullanır. */
+        #viewport {
+            display: flex;
+            padding: 12px 16px 16px;
+            overflow: auto;
+        }
+        .frame {
+            position: relative;
+            margin: auto;
+            flex: none;
+            /* Küçültmede dönüşüm öncesi boyut kaydırma alanını büyütmesin. */
+            overflow: clip;
+            overflow-clip-margin: 8px;
+            width: var(--game-width);
+            height: var(--game-height);
+            background: #030e20;
+            box-shadow: 0 0 0 4px #041326, 0 0 0 5px #247389, 0 0 0 8px #06192c,
+                        0 12px 32px #01091699;
+        }
+        .frame::before, .frame::after {
+            content: "";
             position: absolute;
-            color: #8be9fd;
-            font-size: 14px;
-            text-align: center;
-            line-height: 1.6;
+            left: -8px;
+            right: -8px;
+            height: 16px;
+            border-inline: 3px solid var(--aqua);
+            background: linear-gradient(90deg, var(--aqua) 16px, transparent 16px calc(100% - 16px),
+                                        var(--aqua) 0) no-repeat 0 0 / 100% 3px;
             pointer-events: none;
         }
-        .controls {
-            max-width: 656px;
-            font-size: 12px;
-            color: #a8c7e0;
-            background: rgba(8, 20, 46, 0.8);
-            border: 1px solid rgba(90, 200, 255, 0.35);
-            border-radius: 8px;
-            padding: 10px 14px;
-            text-align: center;
-            line-height: 1.6;
+        .frame::before { top: -8px; }
+        .frame::after { bottom: -8px; transform: scaleY(-1); }
+        .frame:focus-within { outline: 2px solid var(--aqua); outline-offset: 4px; }
+        #stage {
+            position: absolute;
+            inset: 0 auto auto 0;
+            width: 640px;
+            height: 740px;
+            zoom: var(--scale);
         }
-        .controls b { color: #ffd470; }
+        #game-wrap { position: relative; width: 640px; height: 740px; outline: none; }
+        #game-wrap canvas { image-rendering: pixelated; }
+        #player:fullscreen {
+            display: flex;
+            flex-direction: column;
+            background: #020b18;
+            overflow: auto;
+        }
+        #player:fullscreen .brand { display: none; }
+        #player:fullscreen header { padding: 6px 0 0; justify-content: center; }
+        #player:fullscreen .tools { min-height: 0; flex-direction: row-reverse; gap: 16px; flex-wrap: wrap; }
+        #player:fullscreen #viewport { flex: 1; }
+
+        /* Kart yalnızca 640 × 720 oyun yüzeyinde yer alır. */
+        .dive {
+            --travel: -750px;
+            position: absolute;
+            inset: 0 0 auto;
+            height: 720px;
+            overflow: hidden;
+            z-index: 100;
+            text-align: center;
+            background: radial-gradient(ellipse at 46% -12%, #138694, transparent 58%),
+                        linear-gradient(#074060, #062342 51%, #040e27);
+            transition: opacity .55s ease, visibility 0s .55s;
+        }
+        .dive.departed { opacity: 0; visibility: hidden; pointer-events: none; }
+        .dive.departed *, .dive.departed::before { animation-play-state: paused; }
+        .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .sub { animation: hover 4s ease-in-out infinite alternate; }
+        @keyframes hover { to { transform: translateY(-3px); } }
+        .dive .wordmark { position: relative; width: 486px; margin: 112px auto 0; filter: drop-shadow(0 6px #073657); }
+        .readout {
+            position: absolute;
+            top: 428px;
+            left: 50px;
+            right: 50px;
+            font-size: 17px;
+            line-height: 1.65;
+            color: #caf4ff;
+        }
+        .meter {
+            width: 174px;
+            height: 12px;
+            margin: 0 auto 22px;
+            background: #154763;
+            mask-image: repeating-linear-gradient(90deg, black 0 12px, transparent 12px 18px);
+        }
+        .meter::after {
+            content: "";
+            display: block;
+            width: 42%;
+            height: 100%;
+            background: linear-gradient(90deg, #128b99, var(--aqua));
+            animation: scan 1.65s ease-in-out infinite alternate;
+        }
+        @keyframes scan { to { transform: translateX(140%); } }
+        .failed .meter { display: none; }
+        .failed .readout { color: #ffda92; }
+        .failed .readout button { margin: 14px auto; }
+
+        /* Tuş rehberi */
+        .controls {
+            background: #06172bf5;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            margin-top: 12px;
+            padding: 18px 22px 22px;
+        }
+        h2, h3 { font-size: 14px; gap: 10px; letter-spacing: 1.4px; }
+        h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+        .players, .shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .players { margin: 18px 0 22px; }
+        .players section:first-child { padding-right: 22px; }
+        .players section + section { padding-left: 22px; border-left: 1px solid var(--line); }
+        h3 { color: var(--aqua); margin-bottom: 12px; }
+        .players section + section h3 { color: var(--gold); }
+        h3 svg { width: 26px; height: 16px; }
+        dl, .shortcuts { display: grid; gap: 10px; font-size: 13px; color: #bed9e7; }
+        dl > div, dd, .shortcut { display: flex; align-items: center; gap: 5px; }
+        dl > div { justify-content: space-between; }
+        kbd {
+            display: inline-block;
+            font: 600 13px/23px ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+            min-width: 27px;
+            text-align: center;
+            padding: 0 6px;
+            background: linear-gradient(#13394f, #0b283e);
+            border: 1px solid #376079;
+            border-bottom-width: 3px;
+            border-radius: 5px;
+            color: var(--ice);
+        }
+        .shortcuts { margin-top: 15px; grid-template-columns: 1fr 1fr 1.36fr; }
+        .shortcut { gap: 8px; }
+        .shortcut span { display: flex; gap: 4px; }
+        footer { text-align: center; font-size: 12px; color: var(--muted); padding: 24px 0 32px; }
+        footer p + p { margin-top: 6px; }
+        footer a { display: inline-flex; gap: 6px; color: var(--aqua); margin-left: 12px; vertical-align: middle; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+        footer svg { width: 14px; height: 14px; }
+
+        @media (max-width: 690px) {
+            header { flex-direction: column; text-align: center; }
+            .brand .wordmark { margin-inline: auto; }
+            .brand p { font-size: clamp(10px, 2.65vw, 12px); }
+            .controls { padding: 15px; }
+            .shortcuts { grid-template-columns: 1fr 1.45fr; }
+            .players section:first-child { padding-right: 12px; }
+            .players section + section { padding-left: 12px; }
+            dl > div { align-items: flex-start; flex-direction: column; }
+        }
+        @media (max-width: 480px) {
+            .buttons button { font-size: 12px; padding-inline: 8px; gap: 5px; }
+            .shortcuts, dl { font-size: 12px; }
+            .shortcuts { grid-template-columns: 1fr 1fr; }
+            .shortcut:last-child { grid-column: 1 / -1; }
+            kbd { min-width: 21px; font-size: 12px; padding-inline: 4px; }
+            dd { gap: 3px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .sea::before, .dive::before, .bubbles i, .sub, .meter::after { animation: none; }
+            .bubbles i { opacity: .5; bottom: var(--x); }
+            .dive { transition: none; }
+        }
     </style>
 </head>
 <body>
-    <h1>ABYSS DEFENDER &bull; GALAXY DEFENDER</h1>
-    <div id="game-wrap">
-        <div id="status">Java WebAssembly (CheerpJ) yukleniyor...<br/>Ilk acilis 10-20 sn surebilir, sonrasinda oyunun icine tiklayin.</div>
-    </div>
-    <div class="controls">
-        <b>1P / P1:</b> WASD Hareket &bull; SPACE / F Ates &bull; E &amp; Q Yetenekler<br/>
-        <b>2P (P2):</b> OK TUSLARI Hareket &bull; ENTER / J Ates &bull; K &amp; L Yetenekler<br/>
-        <b>Kisayollar:</b> [T] Tema &bull; [C] 1P/2P &bull; [B] Auto-Fire &bull; [M] Ses &bull; [ESC] Duraklat
+    <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+        <defs>
+            <path id="letter-d" fill-rule="evenodd" d="M0 0h4v1h1v5H4v1H0zM1 1v5h2V5h1V2H3V1z"/>
+            <path id="letter-e" d="M0 0h5v1H1v2h3v1H1v2h4v1H0z"/>
+            <path id="letter-s" d="M1 0h4v1H1v2h3v1h1v2H4v1H0V6h4V4H1V3H0V1h1z"/>
+            <symbol id="logo" viewBox="0 0 79 7">
+                <g fill="#e2ffff" fill-rule="evenodd">
+                    <path d="M0 7V1h1V0h3v1h1v6H4V4H1v3zM1 1v2h3V1z"/>
+                    <path d="M6 0h4v1h1v2h-1v1h1v2h-1v1H6zM7 1v2h3V1zM7 4v2h3V4z"/>
+                    <path d="M12 0h1v3h1v1h1V3h1V0h1v3h-1v1h-1v3h-1V4h-1V3h-1z"/>
+                    <use href="#letter-s" x="18"/>
+                    <use href="#letter-s" x="24"/>
+                </g>
+                <g fill="#56f2de">
+                    <use href="#letter-d" x="32"/>
+                    <use href="#letter-e" x="38"/>
+                    <path d="M44 0h5v1h-4v2h3v1h-3v3h-1z"/>
+                    <use href="#letter-e" x="50"/>
+                    <path d="M56 7V0h1v1h1v1h1v1h1V0h1v7h-1V5h-1V4h-1V3h-1v4z"/>
+                    <use href="#letter-d" x="62"/>
+                    <use href="#letter-e" x="68"/>
+                    <path fill-rule="evenodd" d="M74 0h4v1h1v3h-2v1h1v1h1v1h-2V6h-1V5h-1v2h-1zM75 1v2h3V1z"/>
+                </g>
+            </symbol>
+            <symbol id="pad" viewBox="0 0 13 8">
+                <path fill="currentColor" fill-rule="evenodd" d="M2 0h9v1h1v2h1v5h-3V7H9V6H4v1H3v1H0V3h1V1h1zM3 2v1H2v1h1v1h1V4h1V3H4V2zM8 4v1h1V4zM10 2v1h1V2z"/>
+            </symbol>
+        </defs>
+    </svg>
+
+    <div class="sea bubbles" aria-hidden="true">
+        <div class="reef"></div><div class="reef"></div>
+        <div class="kelp"></div><div class="kelp"></div>
+        <i style="--x:3%;--delay:-9s"></i><i style="--x:7%;--delay:-3s"></i>
+        <i style="--x:12%;--delay:-17s"></i><i style="--x:13%;--delay:-11s"></i>
+        <i style="--x:18%;--delay:-6s"></i><i style="--x:23%;--delay:-23s"></i>
+        <i style="--x:26%;--delay:-8s"></i><i style="--x:76%;--delay:-4s"></i>
+        <i style="--x:82%;--delay:-12s"></i><i style="--x:83%;--delay:-8s"></i>
+        <i style="--x:89%;--delay:-16s"></i><i style="--x:94%;--delay:-6s"></i>
+        <i style="--x:95%;--delay:-4s"></i><i style="--x:97%;--delay:-12s"></i>
     </div>
 
+    <main>
+        <div id="player">
+            <header>
+                <div class="brand">
+                    <h1 aria-label="ABYSS DEFENDER">
+                        <svg class="wordmark" viewBox="0 0 79 7" aria-hidden="true"><use href="#logo"/></svg>
+                    </h1>
+                    <p>Java Swing ile yazılmış piksel-art arcade nişancı</p>
+                </div>
+                <div class="tools">
+                    <div class="buttons">
+                        <button type="button" id="size">
+                            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                <path d="M2 7V2h5M11 16h5v-5M2 2l5 5m4 4 5 5M11 2h5v5M2 11v5h5"/>
+                            </svg>
+                            <span>Boyut: Sığdır</span>
+                        </button>
+                        <button type="button" id="full" hidden>
+                            <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/>
+                            </svg>
+                            <span>Tam ekran</span>
+                        </button>
+                    </div>
+                    <p id="hint" role="status" hidden>Oyunu başlatmak için tıkla</p>
+                </div>
+            </header>
+
+            <div id="viewport">
+                <div class="frame">
+                    <div id="stage">
+                        <div id="game-wrap" tabindex="0" role="application" aria-label="Abyss Defender" aria-describedby="controls"></div>
+                        <div id="loading" class="dive bubbles">
+                            <svg class="scene" viewBox="0 0 160 180" shape-rendering="crispEdges" aria-hidden="true">
+                                <defs>
+                                    <linearGradient id="beam">
+                                        <stop stop-color="#fffbaf" stop-opacity=".48"/>
+                                        <stop offset="1" stop-color="#6affea" stop-opacity="0"/>
+                                    </linearGradient>
+                                    <path id="fish" d="M0 1h2V0h4v1h1v1h1V1h1V0h1v5H9V4H8V3H7v1H6v1H2V4H0z"/>
+                                    <path id="coral" d="M0 0v-11h-3v-2h-2v-7h2v6h3v-10h2v4h2v-5h2v7H4v1H2v8h3v-5h2v7H5v1H2v6z"/>
+                                </defs>
+                                <g fill="#062e49" opacity=".7">
+                                    <use href="#fish" x="132" y="47"/><use href="#fish" x="145" y="55"/>
+                                    <use href="#fish" x="121" y="55"/><use href="#fish" x="135" y="61"/>
+                                </g>
+                                <g fill="#0d5065" transform="translate(34 93) scale(-.7 .7)">
+                                    <use href="#fish"/><use href="#fish" x="14" y="-6"/><use href="#fish" x="19" y="5"/>
+                                </g>
+                                <g class="sub">
+                                    <path fill="url(#beam)" d="M106 78l54-20v44l-54-20z"/>
+                                    <path fill="#062039" d="M50 72h5v4h4v-4h4v-3h6v-5h6v-6h10v6h5v5h6v2h5v3h3v2h4v8h-4v3h-4v3h-6v2H67v-2h-5v-3h-3v-4h-4v4h-5z"/>
+                                    <path fill="#ff9051" d="M51 73h3v5h5v3h-5v5h-3v-4h1v-5h-1z"/>
+                                    <path fill="#ffcc52" d="M77 65v-5h7v2h-5v3zM71 66h17v4H71z"/>
+                                    <path fill="#ffec9c" d="M71 66h16v1H71zM82 59h2v4h-2z"/>
+                                    <path fill="#e57832" d="M61 74h4v-3h30v2h5v3h3v9h-5v3h-5v2H68v-2h-5v-3h-2z"/>
+                                    <path fill="#ffbf3e" d="M61 74h4v-3h30v2h5v3h3v6h-4v3H65v-2h-4z"/>
+                                    <path fill="#ffec9c" d="M65 71h29v2H65zM62 74h6v1h-6zM75 66h6v1h-6z"/>
+                                    <path fill="#a34537" d="M69 88h24v2H69zM61 82h3v3h-3z"/>
+                                    <path fill="#103653" d="M70 75h5v1h1v5h-1v1h-5v-1h-1v-5h1zM81 75h5v1h1v5h-1v1h-5v-1h-1v-5h1zM91 73h5v2h4v7h-8v-2h-1z"/>
+                                    <path fill="#34c2cf" d="M71 77h3v3h-3zM82 77h3v3h-3zM93 75h2v1h3v4h-5z"/>
+                                    <path fill="#ceffff" d="M71 77h2v1h-2zM82 77h2v1h-2zM93 75h2v3h-2zM95 76h2v1h-2z"/>
+                                    <path fill="#fff8ac" d="M104 78h3v4h-3z"/>
+                                </g>
+                                <path fill="#0b3850" d="M0 132h9v5h7v12h5v4h9v7h14v5h14v5h50v-6h14v-7h6v-5h11v-9h9v-4h7v-11h5v52H0z"/>
+                                <g fill="#097479">
+                                    <use href="#coral" x="22" y="168"/><use href="#coral" x="144" y="156"/>
+                                    <use href="#coral" transform="translate(112 173) scale(.6)"/>
+                                </g>
+                                <path fill="#041529" d="M0 144h7v4h7v7h4v4h9v5h13v2h4v4h13v4h39v-2h16v-5h10v-3h7v-5h8v-6h13v-6h10v33H0z"/>
+                                <g fill="#ed786e">
+                                    <use href="#coral" transform="translate(32 169) scale(.65)"/>
+                                    <use href="#coral" transform="translate(134 164) scale(-.8 .8)"/>
+                                </g>
+                                <path fill="#020b1e" d="M0 156h9v3h9v5h8v2h10v5h11v3h17v3h23v-1h19v-3h11v-5h12v-6h11v-4h11v-3h9v25H0z"/>
+                            </svg>
+                            <i aria-hidden="true" style="--x:10%;--delay:-6s;--time:9s"></i>
+                            <i aria-hidden="true" style="--x:18%;--delay:-3s;--time:9s"></i>
+                            <i aria-hidden="true" style="--x:26%;--delay:-5s;--time:10s"></i>
+                            <i aria-hidden="true" style="--x:29%;--delay:-6s;--time:11s"></i>
+                            <i aria-hidden="true" style="--x:70%;--delay:-9s;--time:10s"></i>
+                            <i aria-hidden="true" style="--x:78%;--delay:-3s;--time:12s"></i>
+                            <i aria-hidden="true" style="--x:92%;--delay:-4s;--time:7s"></i>
+                            <svg class="wordmark" viewBox="0 0 79 7" role="img" aria-label="ABYSS DEFENDER"><use href="#logo"/></svg>
+                            <div class="readout">
+                                <div class="meter" aria-hidden="true"></div>
+                                <p id="status" role="status">Java motoru yükleniyor… ilk açılış 10-20 sn</p>
+                                <button id="retry" type="button" hidden>Yeniden dene</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <section id="controls" class="controls" aria-labelledby="guide">
+            <h2 id="guide">
+                <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="M1 3h16v12H1zM3 6h2m1 0h2m2 0h2m1 0h2M3 9h2m1 0h2m2 0h2m1 0h2M5 12h8"/>
+                </svg>
+                Kontroller
+            </h2>
+            <div class="players">
+                <section>
+                    <h3><svg aria-hidden="true"><use href="#pad"/></svg>P1</h3>
+                    <dl>
+                        <div><dt>Hareket</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+                        <div><dt>Ateş</dt><dd><kbd>Boşluk</kbd> / <kbd>F</kbd></dd></div>
+                        <div><dt>Yetenekler</dt><dd><kbd>E</kbd><kbd>Q</kbd></dd></div>
+                    </dl>
+                </section>
+                <section>
+                    <h3><svg aria-hidden="true"><use href="#pad"/></svg>P2</h3>
+                    <dl>
+                        <div><dt>Hareket</dt><dd><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></dd></div>
+                        <div><dt>Ateş</dt><dd><kbd>Enter</kbd> / <kbd>J</kbd></dd></div>
+                        <div><dt>Yetenekler</dt><dd><kbd>K</kbd><kbd>L</kbd></dd></div>
+                    </dl>
+                </section>
+            </div>
+            <h2>Kısayollar</h2>
+            <div class="shortcuts">
+                <div class="shortcut"><kbd>T</kbd> Tema</div>
+                <div class="shortcut"><kbd>C</kbd> 1P/2P</div>
+                <div class="shortcut"><kbd>B</kbd> Otomatik ateş</div>
+                <div class="shortcut"><kbd>M</kbd> Ses</div>
+                <div class="shortcut"><kbd>Esc</kbd> Duraklat</div>
+                <div class="shortcut"><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span> Yükseltme seç</div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Mustafa Emre Çelebi · Ahmet Can Yanık · İmran Magomedov</p>
+        <p>YZ203 Görsel Programlama
+            <a href="https://github.com/mstfemre/AbyssDefender">GitHub
+                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                    <path d="M6 2H2v10h10V8M8 1h5v5m0-5L6 8"/>
+                </svg>
+            </a>
+        </p>
+    </footer>
+
+    <script>
+    {
+        const player = document.getElementById("player");
+        const header = player.querySelector("header");
+        const viewport = document.getElementById("viewport");
+        const size = document.getElementById("size");
+        const full = document.getElementById("full");
+        const hint = document.getElementById("hint");
+        const wrap = document.getElementById("game-wrap");
+        const preference = "abyss-defender-size";
+        let fit = true;
+        try {
+            fit = localStorage.getItem(preference) !== "1x";
+        } catch {
+            // Depolama kapalıysa seçim yalnızca bu sayfada geçerli.
+        }
+
+        function resizeGame() {
+            const root = document.documentElement;
+            const padding = getComputedStyle(viewport);
+            const width = viewport.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
+            const height = root.clientHeight - header.offsetHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
+            const scale = fit ? Math.min(1.6, Math.max(1, width) / 640, Math.max(1, height) / 740) : 1;
+            root.style.setProperty("--scale", scale);
+            root.style.setProperty("--game-width", (640 * scale) + "px");
+            root.style.setProperty("--game-height", (740 * scale) + "px");
+        }
+
+        function updateSize() {
+            size.querySelector("span").textContent = fit ? "Boyut: Sığdır" : "Boyut: 1x";
+            size.title = fit ? "Özgün boyuta dön" : "Ekrana sığdır";
+            resizeGame();
+        }
+
+        size.addEventListener("click", () => {
+            fit = !fit;
+            updateSize();
+            try {
+                localStorage.setItem(preference, fit ? "fit" : "1x");
+            } catch {
+                // Kalıcı depolama kullanılamıyor.
+            }
+        });
+
+        full.hidden = !document.fullscreenEnabled;
+        full.addEventListener("click", async () => {
+            try {
+                if (document.fullscreenElement === player) {
+                    await document.exitFullscreen();
+                } else {
+                    await player.requestFullscreen();
+                }
+            } catch {
+                hint.textContent = "Tam ekran kullanılamıyor.";
+                hint.hidden = false;
+            }
+        });
+        document.addEventListener("fullscreenchange", () => {
+            full.querySelector("span").textContent = document.fullscreenElement === player
+                ? "Tam ekrandan çık" : "Tam ekran";
+            resizeGame();
+        });
+        window.addEventListener("resize", resizeGame);
+        new ResizeObserver(resizeGame).observe(header);
+        updateSize();
+
+        wrap.addEventListener("pointerdown", () => {
+            if (!wrap.contains(document.activeElement)) wrap.focus({ preventScroll: true });
+            hint.hidden = true;
+        }, true);
+        const mouseTypes = ["pointerdown", "pointermove", "pointerup", "mousedown", "mousemove", "mouseup", "click", "dblclick", "wheel", "contextmenu"];
+        mouseTypes.forEach(type => {
+            wrap.addEventListener(type, event => {
+                const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
+                if (!event.isTrusted || Math.abs(scale - 1) < 0.001) return;
+                event.stopImmediatePropagation();
+                event.preventDefault();
+                const box = wrap.getBoundingClientRect();
+                const init = {
+                    bubbles: true, cancelable: true, composed: true, view: window,
+                    clientX: box.left + (event.clientX - box.left) / scale,
+                    clientY: box.top + (event.clientY - box.top) / scale,
+                    screenX: event.screenX, screenY: event.screenY,
+                    button: event.button, buttons: event.buttons, detail: event.detail,
+                    ctrlKey: event.ctrlKey, shiftKey: event.shiftKey, altKey: event.altKey, metaKey: event.metaKey
+                };
+                let copy;
+                if (type === "wheel") copy = new WheelEvent(type, Object.assign(init, { deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode }));
+                else if (type.startsWith("pointer")) copy = new PointerEvent(type, Object.assign(init, { pointerId: event.pointerId, pointerType: event.pointerType, isPrimary: event.isPrimary }));
+                else copy = new MouseEvent(type, init);
+                event.target.dispatchEvent(copy);
+            }, true);
+        });
+        const playKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "]);
+        document.addEventListener("keydown", event => {
+            if (wrap.contains(document.activeElement) && (playKeys.has(event.key) || event.code === "Space")) {
+                event.preventDefault();
+            }
+        }, true);
+    }
+    </script>
+    <script src="https://cjrtnc.leaningtech.com/5.0/loader.js"></script>
     <script type="module">
         const wrap = document.getElementById("game-wrap");
-        const status = document.getElementById("status");
+        const hint = document.getElementById("hint");
+        const loading = document.getElementById("loading");
+        const retry = document.getElementById("retry");
         try {
             await cheerpjInit();
             cheerpjCreateDisplay(640, 740, wrap);
             const dir = window.location.pathname.replace(/\/[^/]*$/, "");
-            status.style.display = "none";
-            await cheerpjRunJar("/app" + dir + "/AbyssDefender.jar", "--web");
-        } catch (err) {
-            status.innerHTML = "Yukleme hatasi: " + err.message + "<br/>Sayfayi HTTP sunucusu veya GitHub Pages uzerinden acin.";
+            const game = cheerpjRunJar("/app" + dir + "/AbyssDefender.jar", "--web");
+            const started = Date.now();
+            const watch = setInterval(() => {
+                const ready = Array.from(wrap.querySelectorAll("canvas")).some(c => c.width >= 600 && c.height >= 600);
+                if (ready || Date.now() - started > 60000) {
+                    clearInterval(watch);
+                    setTimeout(() => {
+                        loading.classList.add("departed");
+                        hint.textContent = "Oyunu başlatmak için tıkla";
+                        hint.hidden = false;
+                    }, 500);
+                }
+            }, 250);
+            await game;
+        } catch (error) {
+            console.error(error);
+            hint.hidden = true;
+            loading.classList.remove("departed");
+            loading.classList.add("failed");
+            document.getElementById("status").textContent = location.protocol === "file:"
+                ? "Oyun yerel dosyadan açılamıyor. Sayfayı HTTP sunucusu veya GitHub Pages üzerinden açın."
+                : "Oyun yüklenemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.";
+            retry.hidden = false;
+            retry.addEventListener("click", () => location.reload());
         }
     </script>
 </body>
