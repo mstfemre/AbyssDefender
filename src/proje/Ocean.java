@@ -36,6 +36,14 @@ public class Ocean {
     boolean abyssMode = false;
     int tick = 0;
 
+    BufferedImage[] layers = new BufferedImage[2];
+    int front = 0;
+    int strip = 0;
+    int stripTick = 0;
+    static final int STRIPS = 4;
+    BufferedImage[] bubbleImg = new BufferedImage[8];
+    BufferedImage[][] fishImg = new BufferedImage[2][24];
+
     public Ocean() {
         int w = GalaxyDefender.W;
         int h = GalaxyDefender.H;
@@ -66,6 +74,90 @@ public class Ocean {
         currentTint = tint;
         abyssMode = tint != null && tint.getBlue() > 200 && tint.getRed() > 140 && tint.getGreen() < 120;
         backdrop = makeBackdrop(GalaxyDefender.W, GalaxyDefender.H, tint);
+        resetLayers();
+    }
+
+    void resetLayers() {
+        for (int k = 0; k < 2; k++) {
+            if (layers[k] == null) {
+                layers[k] = new BufferedImage(GalaxyDefender.W, GalaxyDefender.H, BufferedImage.TYPE_INT_RGB);
+            }
+            Graphics2D lg = layers[k].createGraphics();
+            lg.drawImage(backdrop, 0, 0, null);
+            if (!abyssMode) {
+                drawRays(lg, tick, GalaxyDefender.H);
+            }
+            lg.dispose();
+        }
+        strip = 0;
+        stripTick = tick;
+    }
+
+    void drawRays(Graphics2D g, int t, int h) {
+        for (int i = 0; i < 4; i++) {
+            int sway = (int) (Math.sin(t / 45.0 + i * 1.4) * 26);
+            int topX = 70 + i * 155 + sway;
+            Polygon ray = new Polygon(
+                    new int[]{topX, topX + 46, topX + 125, topX - 55},
+                    new int[]{0, 0, h, h}, 4);
+            int a = 14 + (int) (Math.sin(t / 30.0 + i) * 5);
+            g.setColor(new Color(140, 235, 255, Math.max(5, a)));
+            g.fillPolygon(ray);
+        }
+    }
+
+    void renderStrip() {
+        int w = GalaxyDefender.W;
+        int h = GalaxyDefender.H;
+        if (strip == 0) {
+            stripTick = tick;
+        }
+        int sh = h / STRIPS;
+        Graphics2D lg = layers[1 - front].createGraphics();
+        lg.setClip(0, strip * sh, w, strip == STRIPS - 1 ? h - strip * sh : sh);
+        lg.drawImage(backdrop, 0, 0, null);
+        drawRays(lg, stripTick, h);
+        lg.dispose();
+        strip++;
+        if (strip == STRIPS) {
+            strip = 0;
+            front = 1 - front;
+        }
+    }
+
+    BufferedImage bubble(int s) {
+        if (bubbleImg[s] == null) {
+            BufferedImage img = new BufferedImage(s + 2, s + 2, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D bg = img.createGraphics();
+            bg.setColor(new Color(150, 235, 255, 70));
+            bg.drawOval(0, 0, s, s);
+            if (s >= 4) {
+                bg.setColor(new Color(230, 255, 255, 140));
+                bg.fillRect(1, 1, 1, 1);
+            }
+            bg.dispose();
+            bubbleImg[s] = img;
+        }
+        return bubbleImg[s];
+    }
+
+    BufferedImage fish(int s, int dir) {
+        int d = dir > 0 ? 0 : 1;
+        if (fishImg[d][s] == null) {
+            BufferedImage img = new BufferedImage(s + 20, s / 2 + 8, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D fg = img.createGraphics();
+            fg.setColor(new Color(6, 30, 52, 95));
+            int ox = 10;
+            int oy = 2;
+            fg.fillOval(ox, oy, s, s / 2 + 2);
+            int tailX = dir > 0 ? ox - 4 : ox + s;
+            fg.fillPolygon(
+                    new int[]{tailX, tailX - dir * 5, tailX - dir * 5},
+                    new int[]{oy + s / 4 + 1, oy - 1, oy + s / 2 + 3}, 3);
+            fg.dispose();
+            fishImg[d][s] = img;
+        }
+        return fishImg[d][s];
     }
 
     BufferedImage makeBackdrop(int w, int h, Color tint) {
@@ -144,22 +236,16 @@ public class Ocean {
     public void draw(Graphics2D g) {
         int w = GalaxyDefender.W;
         int h = GalaxyDefender.H;
-        g.drawImage(backdrop, 0, 0, null);
-
-        if (!abyssMode) {
-            for (int i = 0; i < 4; i++) {
-                int sway = (int) (Math.sin(tick / 45.0 + i * 1.4) * 26);
-                int topX = 70 + i * 155 + sway;
-                Polygon ray = new Polygon(
-                        new int[]{topX, topX + 46, topX + 125, topX - 55},
-                        new int[]{0, 0, h, h}, 4);
-                int a = 14 + (int) (Math.sin(tick / 30.0 + i) * 5);
-                g.setColor(new Color(140, 235, 255, Math.max(5, a)));
-                g.fillPolygon(ray);
+        if (abyssMode) {
+            g.drawImage(backdrop, 0, 0, null);
+        } else {
+            if (layers[0] == null) {
+                resetLayers();
             }
+            renderStrip();
+            g.drawImage(layers[front], 0, 0, null);
         }
 
-        g.setColor(new Color(6, 30, 52, 95));
         for (int i = 0; i < fishCount; i++) {
             int x = (int) fx[i];
             int y = (int) fy[i] + (int) (Math.sin(tick / 16.0 + i) * 4);
@@ -168,11 +254,7 @@ public class Ocean {
             for (int f = 0; f < 3; f++) {
                 int ox = x - dir * f * (s + 5);
                 int oy = y + (f % 2 == 0 ? 0 : 7);
-                g.fillOval(ox, oy, s, s / 2 + 2);
-                int tailX = dir > 0 ? ox - 4 : ox + s;
-                g.fillPolygon(
-                        new int[]{tailX, tailX - dir * 5, tailX - dir * 5},
-                        new int[]{oy + s / 4 + 1, oy - 1, oy + s / 2 + 3}, 3);
+                g.drawImage(fish(s, dir), ox - 10, oy - 2, null);
             }
         }
 
@@ -196,12 +278,7 @@ public class Ocean {
             int x = (int) bx[i];
             int y = (int) by[i];
             int s = bSize[i];
-            g.setColor(new Color(150, 235, 255, 70));
-            g.drawOval(x, y, s, s);
-            if (s >= 4) {
-                g.setColor(new Color(230, 255, 255, 140));
-                g.fillRect(x + 1, y + 1, 1, 1);
-            }
+            g.drawImage(bubble(s), x, y, null);
         }
     }
 
