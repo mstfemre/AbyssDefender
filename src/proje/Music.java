@@ -4,7 +4,8 @@ import java.util.HashMap;
 
 public class Music {
 
-    static final int SR = Sound.SR;
+    static final int SR = GalaxyDefender.WEB ? Sound.SR / 2 : Sound.SR;
+    static long bootAt = System.currentTimeMillis();
     static HashMap<String, short[]> tracks = new HashMap<String, short[]>();
     static ThreadLocal<Boolean> ocean = new ThreadLocal<Boolean>();
     static java.util.HashSet<String> loading = new java.util.HashSet<String>();
@@ -88,9 +89,8 @@ public class Music {
         loading.add(key);
         Thread t = new Thread(new Runnable() {
             public void run() {
-                boolean o = key.startsWith("o_");
-                ocean.set(o ? Boolean.TRUE : Boolean.FALSE);
-                short[] d = make(o ? key.substring(2) : key);
+                waitBoot();
+                short[] d = obtain(key);
                 put(key, d);
                 synchronized (Music.class) { loading.remove(key); }
                 Sound.trackReady(key);
@@ -103,6 +103,80 @@ public class Music {
 
     static boolean isOceanRender() {
         return Boolean.TRUE.equals(ocean.get());
+    }
+
+    static void waitBoot() {
+        if (GalaxyDefender.WEB) {
+            long left = bootAt + 2500 - System.currentTimeMillis();
+            if (left > 0) {
+                try {
+                    Thread.sleep(left);
+                } catch (InterruptedException e) {
+                }
+            }
+        }
+    }
+
+    static String cacheFile(String key) {
+        return "/files/abyss_" + key + "_v2.bin";
+    }
+
+    static short[] obtain(String key) {
+        short[] d = loadCache(key);
+        if (d != null) {
+            return d;
+        }
+        boolean o = key.startsWith("o_");
+        ocean.set(o ? Boolean.TRUE : Boolean.FALSE);
+        d = make(o ? key.substring(2) : key);
+        saveCache(key, d);
+        return d;
+    }
+
+    static short[] loadCache(String key) {
+        if (!GalaxyDefender.WEB) {
+            return null;
+        }
+        try {
+            java.io.File f = new java.io.File(cacheFile(key));
+            if (!f.exists() || f.length() < 1000) {
+                return null;
+            }
+            byte[] b = new byte[(int) f.length()];
+            java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f));
+            in.readFully(b);
+            in.close();
+            short[] d = new short[b.length / 2];
+            for (int i = 0; i < d.length; i++) {
+                d[i] = (short) ((b[2 * i] & 255) | (b[2 * i + 1] << 8));
+                if ((i & 16383) == 0) {
+                    breathe();
+                }
+            }
+            return d;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static void saveCache(String key, short[] d) {
+        if (!GalaxyDefender.WEB) {
+            return;
+        }
+        try {
+            byte[] b = new byte[d.length * 2];
+            for (int i = 0; i < d.length; i++) {
+                b[2 * i] = (byte) d[i];
+                b[2 * i + 1] = (byte) (d[i] >> 8);
+                if ((i & 16383) == 0) {
+                    breathe();
+                }
+            }
+            java.io.FileOutputStream out = new java.io.FileOutputStream(cacheFile(key));
+            out.write(b);
+            out.close();
+        } catch (Exception e) {
+        }
     }
 
     static long lastBreath = 0;
@@ -123,10 +197,10 @@ public class Music {
     public static void preload() {
         Thread t = new Thread(new Runnable() {
             public void run() {
+                waitBoot();
                 boolean sea = Theme.isOcean();
                 for (int pass = 0; pass < (GalaxyDefender.WEB ? 1 : 2); pass++) {
                     boolean o = (pass == 0) == sea;
-                    ocean.set(o ? Boolean.TRUE : Boolean.FALSE);
                     for (int i = 0; i < ORDER.length; i++) {
                         String key = o ? "o_" + ORDER[i] : ORDER[i];
                         synchronized (Music.class) {
@@ -135,7 +209,7 @@ public class Music {
                             }
                             loading.add(key);
                         }
-                        short[] d = make(ORDER[i]);
+                        short[] d = obtain(key);
                         put(key, d);
                         synchronized (Music.class) {
                             loading.remove(key);
@@ -387,7 +461,7 @@ public class Music {
         if (sea) {
             for (int p = 0; p < passes; p++) {
                 for (int b = 0; b < bars; b += 4) {
-                    Synth.tone(out, (int) ((p * spp + b * 16) * step), 1.4, 1250, 0.5, 0.09, 3);
+                    Synth.tone(out, (int) ((p * spp + b * 16) * step), 1.4 * SR / Sound.SR, 1250.0 * Sound.SR / SR, 0.5, 0.09, 3);
                 }
             }
             int delay = (int) (SR * 0.32);

@@ -14,7 +14,7 @@ public class Sound implements Runnable {
     static final float SFX_VOL = 0.9f;
 
     static Sound engine;
-    static HashMap<String, short[]> sfx;
+    static volatile HashMap<String, short[]> sfx;
     static HashMap<String, Long> last = new HashMap<String, Long>();
     static volatile boolean muted = false;
     static String wanted = null;
@@ -50,7 +50,22 @@ public class Sound implements Runnable {
         if (engine != null) {
             return;
         }
-        sfx = Synth.makeSfx();
+        if (GalaxyDefender.WEB) {
+            sfx = new HashMap<String, short[]>();
+            Thread g = new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        Thread.sleep(1500);
+                    } catch (InterruptedException e) {
+                    }
+                    sfx = Synth.makeSfx();
+                }
+            }, "sfx-maker");
+            g.setDaemon(true);
+            g.start();
+        } else {
+            sfx = Synth.makeSfx();
+        }
         engine = new Sound();
         Thread t = new Thread(engine, "audio");
         t.setDaemon(true);
@@ -148,6 +163,7 @@ public class Sound implements Runnable {
             return;
         }
         int n = GalaxyDefender.WEB ? 512 : 256;
+        int msh = Music.SR == SR ? 0 : 1;
         float[] mix = new float[n];
         byte[] out = new byte[n * 2];
         while (true) {
@@ -175,9 +191,9 @@ public class Sound implements Runnable {
             for (int i = 0; i < n; i++) {
                 float s = 0;
                 if (music != null) {
-                    s += music[musicPos] / 32768f * MUSIC_VOL * fadeIn * duckLevel;
+                    s += music[musicPos >> msh] / 32768f * MUSIC_VOL * fadeIn * duckLevel;
                     musicPos++;
-                    if (musicPos >= music.length) {
+                    if (musicPos >= (music.length << msh)) {
                         if (loop) {
                             musicPos = 0;
                         } else {
@@ -192,9 +208,9 @@ public class Sound implements Runnable {
                     }
                 }
                 if (old != null) {
-                    s += old[oldPos] / 32768f * MUSIC_VOL * oldFade * duckLevel;
+                    s += old[oldPos >> msh] / 32768f * MUSIC_VOL * oldFade * duckLevel;
                     oldPos++;
-                    if (oldPos >= old.length) {
+                    if (oldPos >= (old.length << msh)) {
                         oldPos = 0;
                     }
                     oldFade -= 1f / (SR * 0.5f);
