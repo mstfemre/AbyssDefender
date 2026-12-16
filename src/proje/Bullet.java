@@ -3,6 +3,7 @@ package proje;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 
 public class Bullet {
 
@@ -81,11 +82,61 @@ public class Bullet {
         return new Rectangle((int) x, (int) y, w, h);
     }
 
+    void drawOcean(Graphics2D g) {
+        int cx = (int) x + w / 2;
+        int top = (int) y;
+        BufferedImage shot;
+        if (enemy) {
+            shot = style == -1 ? Sprites.poisonBubble : (style == -2 ? Sprites.coralUrchin : Sprites.inkUrchin);
+            g.drawImage(shot, cx - shot.getWidth() / 2, top + (h - shot.getHeight()) / 2, null);
+            return;
+        }
+
+        if (skillBomb) {
+            shot = Sprites.depthCharge;
+        } else if (style == ShipType.TORPEDO) {
+            shot = Sprites.torpedo;
+        } else if (style == ShipType.HEAVY_CANNON) {
+            shot = Sprites.heavyShot;
+        } else if (style == ShipType.NEEDLE) {
+            shot = Sprites.needle;
+        } else if (style == ShipType.TWIN) {
+            shot = Sprites.twinSpear;
+        } else if (style == 4) {
+            shot = Sprites.powerSpear;
+        } else {
+            shot = Sprites.spear;
+        }
+
+        int left = cx - shot.getWidth() / 2;
+        if (vy > 0) {
+            g.drawImage(shot, left, top + h, shot.getWidth(), -h, null);
+        } else {
+            g.drawImage(shot, left, top, null);
+        }
+        if (skillBomb && tick % 10 < 5) {
+            g.setColor(Color.WHITE);
+            g.fillRect(cx - 1, top + 8, 2, 2);
+        }
+        int tail = vy > 0 ? top : top + h;
+        int drift = (tick / 3) % 2 == 0 ? 1 : -1;
+        for (int i = 0; i < 2; i++) {
+            int distance = 3 + (tick / 2 + i * 4) % 8;
+            int bx = cx + drift - (int) (vx * distance / Math.max(1, Math.abs(vy)));
+            int by = tail + (vy > 0 ? -distance : distance);
+            g.drawImage(Sprites.wakeBubble, bx - 1, by - 1, null);
+            drift = -drift;
+        }
+    }
+
     public void draw(Graphics2D g) {
-        boolean ocean = Theme.isOcean();
+        if (Theme.isOcean()) {
+            drawOcean(g);
+            return;
+        }
         if (skillBomb) {
             int pulse = (tick % 10) < 5 ? 3 : 0;
-            Color c = ocean ? new Color(180, 95, 255) : new Color(235, 90, 255);
+            Color c = new Color(235, 90, 255);
             g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 130));
             g.fillOval((int) x - 5 - pulse, (int) y - 5 - pulse, w + 10 + pulse * 2, h + 10 + pulse * 2);
             g.setColor(c);
@@ -96,26 +147,15 @@ public class Bullet {
         }
 
         if (style <= -2) {
-            if (ocean) {
-                Color outer = style == -2 ? new Color(255, 130, 50, 135) : new Color(205, 80, 255, 145);
-                Color inner = style == -2 ? new Color(255, 225, 140) : new Color(245, 200, 255);
-                g.setColor(outer);
-                g.fillOval((int) x - 4, (int) y - 4, w + 8, h + 8);
-                g.setColor(inner);
-                g.fillOval((int) x, (int) y, w, h);
-                g.setColor(Color.WHITE);
-                g.fillOval((int) x + 2, (int) y + 2, w - 5, h - 5);
-            } else {
-                g.setColor(style == -2 ? new Color(255, 140, 40, 110) : new Color(200, 80, 255, 110));
-                g.fillOval((int) x - 3, (int) y - 3, w + 6, h + 6);
-                g.setColor(style == -2 ? new Color(255, 225, 150) : new Color(240, 200, 255));
-                g.fillOval((int) x, (int) y, w, h);
-            }
+            g.setColor(style == -2 ? new Color(255, 140, 40, 110) : new Color(200, 80, 255, 110));
+            g.fillOval((int) x - 3, (int) y - 3, w + 6, h + 6);
+            g.setColor(style == -2 ? new Color(255, 225, 150) : new Color(240, 200, 255));
+            g.fillOval((int) x, (int) y, w, h);
             return;
         }
 
         if (!enemy && style == 5) {
-            Color body = ocean ? new Color(255, 165, 55) : new Color(255, 110, 60);
+            Color body = new Color(255, 110, 60);
             g.setColor(new Color(body.getRed(), body.getGreen(), body.getBlue(), 125));
             g.fillOval((int) x - 4, (int) y - 3, w + 8, h + 6);
             g.setColor(body);
@@ -125,25 +165,11 @@ public class Bullet {
             return;
         }
 
-        if (!enemy && ocean && style == 0) {
-            int cx = (int) (x + w / 2.0);
-            int tipY = vy >= 0 ? (int) (y + h + 3) : (int) y - 3;
-            int baseY = vy >= 0 ? (int) (y + h - 5) : (int) y + 5;
-            g.setColor(new Color(65, 205, 255, 130));
-            g.fillRect((int) x - 3, (int) y - 2, w + 6, h + 6);
-            g.setColor(new Color(180, 245, 255));
-            g.fillRect((int) x, (int) y, w, h);
-            g.setColor(Color.WHITE);
-            g.fillRect((int) x + w / 2 - 1, (int) y + 1, 2, h - 3);
-            g.fillPolygon(new int[]{cx, cx - 5, cx + 5}, new int[]{tipY, baseY, baseY}, 3);
-            return;
-        }
-
         Color glow;
         Color core;
         if (enemy) {
-            glow = ocean ? new Color(255, 65, 110, 135) : new Color(255, 60, 120, 110);
-            core = ocean ? new Color(255, 175, 200) : new Color(255, 150, 190);
+            glow = new Color(255, 60, 120, 110);
+            core = new Color(255, 150, 190);
         } else if (style == 1) {
             glow = new Color(255, 60, 80, 130);
             core = new Color(255, 195, 195);
@@ -151,8 +177,8 @@ public class Bullet {
             glow = new Color(90, 255, 120, 125);
             core = new Color(210, 255, 190);
         } else if (style == 3) {
-            glow = ocean ? new Color(160, 110, 255, 145) : new Color(190, 90, 255, 120);
-            core = ocean ? new Color(235, 215, 255) : new Color(240, 200, 255);
+            glow = new Color(190, 90, 255, 120);
+            core = new Color(240, 200, 255);
         } else if (style == 4) {
             glow = new Color(255, 200, 40, 135);
             core = new Color(255, 250, 200);
