@@ -38,6 +38,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     PixelButton insaneButton;
     PixelButton exitButton;
     static boolean readySent = false;
+    static int readyPaints = 0;
 
     final Color cyan = new Color(90, 230, 255);
     final Color trail = new Color(125, 230, 255, 115);
@@ -315,7 +316,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     }
 
     protected void paintComponent(Graphics g) {
-        if (GalaxyDefender.WEB && !readySent) {
+        if (GalaxyDefender.WEB && !readySent && ++readyPaints >= 10) {
             readySent = true;
             System.out.println("ABYSS_READY");
         }
