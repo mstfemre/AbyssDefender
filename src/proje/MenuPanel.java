@@ -66,6 +66,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         insaneButton = makeButton("INSANE", 14, cx + 98, 478, 92, 38, new Color(210, 85, 255));
 
         exitButton = makeButton("EXIT", 17, cx - 75, 594, 150, 42, new Color(150, 160, 200));
+        exitButton.setVisible(!GalaxyDefender.WEB);
 
         updateDifficultyButtons();
         updateToggleLabels();

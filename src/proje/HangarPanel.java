@@ -263,7 +263,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         String diffName = difficulty == 0 ? "EASY" : (difficulty == 1 ? "NORMAL" : (difficulty == 2 ? "HARD" : "INSANE"));
         String modeName = mode == DuelPanel.DUEL_MODE ? Theme.pick("BEST OF 3 ROUNDS ARENA", "BEST OF 3 ROUNDS TRENCH")
                 : (mode == GamePanel.CLASSIC
-                ? ("CHAPTER " + (chapter + 1) + ": " + Chapter.ALL[chapter].getTitle() + "  -  " + diffName)
+                ? (Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1) + ": " + Chapter.ALL[chapter].getTitle() + "  -  " + diffName)
                 : (Theme.pick("ENDLESS ASTEROIDS", "ENDLESS ABYSS") + "  -  " + diffName));
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
         g2.setColor(gray);

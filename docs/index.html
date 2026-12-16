@@ -26,8 +26,8 @@
         }
         #game-wrap {
             position: relative;
-            width: 656px;
-            height: 758px;
+            width: 644px;
+            height: 744px;
             background: #050a18;
             border: 2px solid #3ec6e0;
             border-radius: 10px;
@@ -75,7 +75,7 @@
         const status = document.getElementById("status");
         try {
             await cheerpjInit();
-            cheerpjCreateDisplay(656, 758, wrap);
+            cheerpjCreateDisplay(640, 740, wrap);
             const dir = window.location.pathname.replace(/\/[^/]*$/, "");
             status.style.display = "none";
             await cheerpjRunJar("/app" + dir + "/AbyssDefender.jar", "--web");

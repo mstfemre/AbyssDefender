@@ -9,6 +9,7 @@ public class GalaxyDefender extends JFrame {
 
     public static final int W = 640;
     public static final int H = 720;
+    public static boolean WEB = false;
 
     CardLayout cards = new CardLayout();
     JPanel root = new JPanel(cards);
@@ -28,6 +29,9 @@ public class GalaxyDefender extends JFrame {
         setTitle(Theme.windowTitle());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setResizable(false);
+        if (WEB) {
+            setUndecorated(true);
+        }
         Sound.init();
 
         menu = new MenuPanel(this);
@@ -45,6 +49,9 @@ public class GalaxyDefender extends JFrame {
 
         pack();
         setLocationRelativeTo(null);
+        if (WEB) {
+            setLocation(0, 0);
+        }
         setVisible(true);
         menu.timer.start();
         menu.requestFocusInWindow();
@@ -113,6 +120,13 @@ public class GalaxyDefender extends JFrame {
     }
 
     public static void main(String[] args) {
+        for (String a : args) {
+            if (a.equals("--web")) {
+                WEB = true;
+                HighScore.FILE = "/files/highscore.txt";
+                Progress.FILE = "/files/progress.txt";
+            }
+        }
         SwingUtilities.invokeLater(new Runnable() {
             public void run() {
                 new GalaxyDefender();

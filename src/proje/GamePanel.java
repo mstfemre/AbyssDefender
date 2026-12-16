@@ -345,7 +345,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             createWave();
             alienShootTimer.setDelay(shootDelay());
             alienShootTimer.start();
-            showBanner("CHAPTER " + (chapter + 1), chap.getTitle(), 170);
+            showBanner(Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1), chap.getTitle(), 170);
             Sound.music("battle" + chapter);
         } else {
             stars.setTheme(null);
@@ -2940,7 +2940,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
         if (mode == CLASSIC) {
             g.setFont(tinyFont);
-            center(g, "CHAPTER " + (chapter + 1) + ": " + chap.getTitle() + "  (LV " + teamLevel + ")", 436, chap.getColor());
+            center(g, Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1) + ": " + chap.getTitle() + "  (LV " + teamLevel + ")", 436, chap.getColor());
         }
         g.setFont(tinyFont);
         center(g, "R / ENTER: RETRY   ESC: MENU", 538, new Color(150, 150, 190));
@@ -2973,7 +2973,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         g.setFont(tinyFont);
         if (!victory) {
             Chapter next = Chapter.ALL[chapter + 1];
-            center(g, "NEXT: CHAPTER " + (chapter + 2) + " - " + next.getTitle(), 436, next.getColor());
+            center(g, Theme.pick("NEXT: CHAPTER ", "NEXT: ZONE ") + (chapter + 2) + " - " + next.getTitle(), 436, next.getColor());
             center(g, "ENTER: NEXT CHAPTER   ESC: MENU", 538, new Color(150, 150, 190));
         } else {
             center(g, "ALL CHAPTERS COMPLETE", 436, gold);
