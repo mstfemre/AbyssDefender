@@ -305,6 +305,7 @@
             kbd { min-width: 21px; font-size: 12px; padding-inline: 4px; }
             dd { gap: 3px; }
         }
+        body.playing .sea::before, body.playing .bubbles i { animation-play-state: paused; }
         @media (prefers-reduced-motion: reduce) {
             .sea::before, .dive::before, .bubbles i, .sub, .meter::after { animation: none; }
             .bubbles i { opacity: .5; bottom: var(--x); }
@@ -614,6 +615,7 @@
                 if (line.includes("ABYSS_BOOT 3")) document.getElementById("status").textContent = "Menü hazırlanıyor… (3/3)";
                 if (!gameReady && line.includes("ABYSS_READY")) {
                     gameReady = true;
+                    document.body.classList.add("playing");
                     setTimeout(() => {
                         loading.classList.add("departed");
                         hint.textContent = "Oyunu başlatmak için tıkla";
