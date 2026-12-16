@@ -143,9 +143,20 @@ public class Music {
                 return null;
             }
             byte[] b = new byte[(int) f.length()];
-            java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f));
-            in.readFully(b);
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            int pos = 0;
+            while (pos < b.length) {
+                int r = in.read(b, pos, Math.min(32768, b.length - pos));
+                if (r < 0) {
+                    break;
+                }
+                pos += r;
+                breathe();
+            }
             in.close();
+            if (pos < b.length) {
+                return null;
+            }
             short[] d = new short[b.length / 2];
             for (int i = 0; i < d.length; i++) {
                 d[i] = (short) ((b[2 * i] & 255) | (b[2 * i + 1] << 8));
@@ -172,9 +183,16 @@ public class Music {
                     breathe();
                 }
             }
-            java.io.FileOutputStream out = new java.io.FileOutputStream(cacheFile(key));
-            out.write(b);
+            java.io.File tmp = new java.io.File(cacheFile(key) + ".tmp");
+            java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
+            for (int pos = 0; pos < b.length; pos += 32768) {
+                out.write(b, pos, Math.min(32768, b.length - pos));
+                breathe();
+            }
             out.close();
+            if (!tmp.renameTo(new java.io.File(cacheFile(key)))) {
+                tmp.delete();
+            }
         } catch (Exception e) {
         }
     }
