@@ -31,6 +31,9 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
     static final int W = GalaxyDefender.W;
     static final int H = GalaxyDefender.H;
     static final int MID_Y = H / 2;
+    static final Color currentBand = new Color(30, 210, 200, 18);
+    static final Color currentFoam = new Color(175, 255, 250, 150);
+    static final BufferedImage currentWave = makeCurrentWave();
 
     GalaxyDefender frame;
     Starfield stars = new Starfield();
@@ -679,6 +682,44 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         text(g, s, (W - fm.stringWidth(s)) / 2, y, c);
     }
 
+    static BufferedImage makeCurrentWave() {
+        BufferedImage wave = new BufferedImage(128, 24, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = wave.createGraphics();
+        Color ripple = new Color(70, 225, 220, 70);
+        for (int x = 0; x < wave.getWidth(); x += 4) {
+            int y = 10 + 2 * (int) Math.round(2 * Math.sin(x * Math.PI / 64));
+            g.setColor(ripple);
+            g.fillRect(x, y + 2, 4, 2);
+            if (x < 36 || x >= 96) {
+                g.fillRect(x, y + 6, 4, 2);
+            }
+            g.setColor(currentFoam);
+            g.fillRect(x, y, 4, 2);
+        }
+        g.dispose();
+        return wave;
+    }
+
+    void drawCurrent(Graphics2D g) {
+        g.setColor(currentBand);
+        g.fillRect(0, MID_Y - 30, W, 60);
+        int width = currentWave.getWidth();
+        for (int x = frames % width - width; x < W; x += width) {
+            g.drawImage(currentWave, x, MID_Y - 11, null);
+        }
+        g.setColor(currentFoam);
+        for (int i = 0; i < 15; i++) {
+            int x = (i * 87 + frames * (2 + i % 3) / 2) % (W + 12) - 6;
+            int y = MID_Y + (i * 13 % 35) - 17 + (int) (4 * Math.sin(frames / 20.0 + i));
+            int size = i % 4 == 0 ? 6 : 4;
+            g.fillRect(x + 1, y, size - 2, 1);
+            g.fillRect(x + 1, y + size - 1, size - 2, 1);
+            g.fillRect(x, y + 1, 1, size - 2);
+            g.fillRect(x + size - 1, y + 1, 1, size - 2);
+            g.fillRect(x + 1, y + 1, 1, 1);
+        }
+    }
+
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
@@ -689,12 +730,16 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         stars.draw(w);
 
         // Central River / Asteroid Belt Divider Zone
-        w.setColor(new Color(90, 200, 255, 22));
-        w.fillRect(0, MID_Y - 30, W, 60);
-        w.setStroke(new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{10, 8}, 0));
-        w.setColor(new Color(140, 220, 255, 95));
-        w.drawLine(0, MID_Y, W, MID_Y);
-        w.setStroke(new BasicStroke(1));
+        if (Theme.isOcean()) {
+            drawCurrent(w);
+        } else {
+            w.setColor(new Color(90, 200, 255, 22));
+            w.fillRect(0, MID_Y - 30, W, 60);
+            w.setStroke(new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{10, 8}, 0));
+            w.setColor(new Color(140, 220, 255, 95));
+            w.drawLine(0, MID_Y, W, MID_Y);
+            w.setStroke(new BasicStroke(1));
+        }
 
         for (Asteroid r : beltRocks) r.draw(w);
         for (Mine m : beltMines) m.draw(w);

@@ -40,8 +40,8 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
     PixelButton backButton;
     PixelButton nextButton;
 
-    Color gray = new Color(160, 168, 205);
-    Color dim = new Color(90, 95, 125);
+    Color aqua = new Color(80, 235, 210);
+    Color gray, dim, clearedColor, newColor;
 
     public ChapterPanel(GalaxyDefender frame) {
         this.frame = frame;
@@ -66,9 +66,21 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         nextButton.setBounds(420, 622, 190, 50);
         nextButton.addActionListener(this);
         add(nextButton);
+        applyColors();
+    }
+
+    void applyColors() {
+        boolean ocean = Theme.isOcean();
+        gray = ocean ? new Color(160, 211, 220) : new Color(160, 168, 205);
+        dim = ocean ? new Color(90, 145, 160) : new Color(90, 95, 125);
+        clearedColor = ocean ? aqua : new Color(255, 210, 70);
+        newColor = ocean ? new Color(155, 245, 255) : new Color(120, 255, 140);
+        backButton.accent = ocean ? gray : new Color(150, 160, 200);
+        nextButton.accent = ocean ? aqua : new Color(255, 200, 60);
     }
 
     public void open(int d, int players) {
+        applyColors();
         difficulty = d;
         playerCount = players;
         unlocked = Progress.getUnlocked();
@@ -180,11 +192,14 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         stars.draw(g2);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
+        boolean ocean = Theme.isOcean();
         String heading = Theme.pick("SELECT CHAPTER", "SELECT DEPTH ZONE");
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 34));
-        g2.setColor(new Color(20, 25, 75));
+        g2.setColor(ocean ? new Color(6, 35, 65) : new Color(20, 25, 75));
         center(g2, heading, 65);
-        g2.setPaint(new GradientPaint(0, 35, new Color(255, 235, 120), 0, 62, new Color(255, 130, 40)));
+        g2.setPaint(ocean
+                ? new GradientPaint(0, 35, new Color(180, 255, 250), 0, 62, new Color(40, 185, 225))
+                : new GradientPaint(0, 35, new Color(255, 235, 120), 0, 62, new Color(255, 130, 40)));
         center(g2, heading, 62);
 
         String diffName = difficulty == 0 ? "EASY" : (difficulty == 1 ? "NORMAL" : (difficulty == 2 ? "HARD" : "INSANE"));
@@ -206,9 +221,9 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
             if (i == selected) {
                 g2.setColor(alpha(cc, 50));
             } else if (i == hover && open) {
-                g2.setColor(new Color(255, 255, 255, 22));
+                g2.setColor(ocean ? alpha(aqua, 35) : new Color(255, 255, 255, 22));
             } else {
-                g2.setColor(new Color(10, 14, 36, 210));
+                g2.setColor(ocean ? new Color(4, 31, 50, 210) : new Color(10, 14, 36, 210));
             }
             g2.fillPolygon(p);
             if (i == selected) {
@@ -219,13 +234,13 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
                 g2.setColor(cc.darker());
             } else {
                 g2.setStroke(new BasicStroke(2));
-                g2.setColor(new Color(50, 55, 80));
+                g2.setColor(ocean ? new Color(40, 90, 110) : new Color(50, 55, 80));
             }
             g2.drawPolygon(p);
             g2.setStroke(new BasicStroke(1));
 
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 40));
-            g2.setColor(open ? cc : new Color(60, 65, 95));
+            g2.setColor(open ? cc : (ocean ? dim : new Color(60, 65, 95)));
             g2.drawString("0" + (i + 1), r.x + 22, r.y + 68);
 
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 22));
@@ -243,7 +258,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
 
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
             if (open) {
-                g2.setColor(new Color(255, 110, 90));
+                g2.setColor(ocean ? new Color(255, 150, 145) : new Color(255, 110, 90));
                 g2.drawString("BOSS: " + c.getBossName(), r.x + 110, r.y + 86);
             } else {
                 g2.setColor(dim);
@@ -251,7 +266,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
             }
 
             String tag = cleared ? "CLEARED" : (!open ? "LOCKED" : "NEW");
-            Color tagColor = cleared ? new Color(255, 210, 70) : (!open ? dim : new Color(120, 255, 140));
+            Color tagColor = cleared ? clearedColor : (!open ? dim : newColor);
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
             g2.setColor(tagColor);
             FontMetrics fm = g2.getFontMetrics();
@@ -270,7 +285,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         }
 
         g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-        g2.setColor(new Color(150, 150, 190));
+        g2.setColor(ocean ? gray : new Color(150, 150, 190));
         center(g2, "UP/DOWN: select   ENTER: continue   ESC: back", 700);
 
         KeyCombo.drawToast(g2);

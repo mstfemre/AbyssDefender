@@ -304,6 +304,68 @@ public class Sprites {
     public static BufferedImage[] seaBoss = new BufferedImage[4];
     public static BufferedImage[] seaBossWhite = new BufferedImage[4];
 
+    static final BufferedImage poisonBubble = make(new String[]{
+        "...gggg...", "..grrrrg..", ".grhhhhrg.",
+        ".rhWWtttr.", "grWWttttrg", "grWtttttrg",
+        "grttttttrg", "grttttthrg", ".rtttthhr.",
+        ".grhhhhrg.", "..grrrrg..", "...gggg..."
+    }, new char[]{'g', 'r', 'h', 't', 'W'}, new Color[]{
+        new Color(255, 45, 105, 105), new Color(255, 60, 110), new Color(255, 180, 185),
+        new Color(220, 15, 90, 125), Color.WHITE
+    }, 1);
+
+    static final String[] urchin = {
+        "......hh......", ".h....rr....h.", "..r.rrrrrr.r..",
+        "...rrhhhhrr...", "..rrhWWtttrr..", "..rhWWtttttr..",
+        "hrrhWttttttrrh", "hrrttttttthrrh", "..rtttttthhr..",
+        "..rrtttthhrr..", "...rrhhhhrr...", "..r.rrrrrr.r..",
+        ".h....rr....h.", "......hh......"
+    };
+    static final BufferedImage coralUrchin = make(urchin, new char[]{'r', 'h', 't', 'W'}, new Color[]{
+        new Color(255, 100, 55), new Color(255, 222, 130), new Color(206, 40, 32, 180), Color.WHITE
+    }, 1);
+    static final BufferedImage inkUrchin = make(urchin, new char[]{'r', 'h', 't', 'W'}, new Color[]{
+        new Color(255, 75, 195), new Color(255, 190, 250), new Color(115, 30, 165, 190), Color.WHITE
+    }, 1);
+
+    static BufferedImage seaShot(String[] rows, Color accent, int scale) {
+        return make(rows, new char[]{'D', 'C', 'W', 'A'}, new Color[]{
+            new Color(10, 95, 135), new Color(75, 235, 245), Color.WHITE, accent
+        }, scale);
+    }
+
+    static final String[] harpoon = {
+        "....W....", "...CWC...", "...CWC...", "..CWWWC..", "..CWWCC..",
+        ".ACWWCCA.", ".A.DWD.A.", "...DWD...", "...DWD...", "...DWD...",
+        "...ACA...", "...ACA...", "..ACWCA..", "..A.D.A..", ".A.....A."
+    };
+    static final BufferedImage spear = seaShot(harpoon, new Color(75, 235, 245), 1);
+    static final BufferedImage twinSpear = seaShot(harpoon, new Color(180, 175, 255), 1);
+    static final BufferedImage powerSpear = seaShot(harpoon, new Color(255, 235, 110), 1);
+    static final BufferedImage needle = seaShot(new String[]{
+        "...WW...", "...WW...", "..CWWC..", "..CWWC..",
+        ".ACWWCA.", ".A.CC.A.", "...CC...", "...CC...",
+        "...CC...", "...CC...", "...CC...", "...CC...",
+        "...AA...", "..AWCA..", "..A..A..", "..A..A.."
+    }, new Color(145, 255, 220), 1);
+    static final BufferedImage heavyShot = seaShot(new String[]{
+        "...CCC...", "..CWWWC..", ".CWWCCCD.", ".CWCCCDD.", ".DAAAAAD.",
+        ".DAAAAAD.", ".DWWCCDD.", ".DWWCCDD.", ".DWWCCDD.", ".DDCCCDD.",
+        ".CAAAAAC.", ".CDDDDDC.", "CC.AAA.CC", "C.......C"
+    }, new Color(145, 255, 155), 1);
+    static final BufferedImage torpedo = seaShot(new String[]{
+        "....CCC....", "...CWWWC...", "..CWWWWCC..", ".CWWWWCCCD.", ".CWWWCCCCD.",
+        ".DAAAAAAAD.", ".DAAAAAAAD.", ".DCWWCCCDD.", ".DCWWCCCDD.", ".DCWWCCCDD.",
+        ".DCWWCCCDD.", ".DCWWCCCDD.", "..DCCCCDD..", ".CDDAAADDC.",
+        ".CCDCCCDCC.", "CCADDDDDACC", "CA.DCCCD.AC", "C..DAAAD..C", "....CCC...."
+    }, new Color(255, 225, 105), 1);
+    static final BufferedImage depthCharge = seaShot(new String[]{
+        "...CCC...", "..CWWCC..", ".CWWCCCD.", "CWCCAAACD", "CWCACACCD",
+        "DCCCAAACD", ".DCCCCDD.", ".CADDDAC.", "CC.AAA.CC"
+    }, new Color(185, 150, 255), 2);
+    static final BufferedImage wakeBubble = make(new String[]{".W.", "C.C", ".C."},
+            new char[]{'W', 'C'}, new Color[]{Color.WHITE, new Color(135, 245, 255, 180)}, 1);
+
     static {
         coin = make(COIN, new char[]{'Y', 'W', 'O'}, new Color[]{
             new Color(255, 200, 40), new Color(255, 250, 200), new Color(200, 130, 20)
