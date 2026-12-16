@@ -47,6 +47,9 @@ public class GalaxyDefender extends JFrame {
         add(root);
         combo = new KeyCombo(this);
 
+        if (WEB) {
+            System.out.println("ABYSS_BOOT 3");
+        }
         pack();
         setLocationRelativeTo(null);
         if (WEB) {
@@ -126,6 +129,9 @@ public class GalaxyDefender extends JFrame {
                 HighScore.FILE = "/files/highscore.txt";
                 Progress.FILE = "/files/progress.txt";
             }
+        }
+        if (WEB) {
+            System.out.println("ABYSS_BOOT 2");
         }
         SwingUtilities.invokeLater(new Runnable() {
             public void run() {
