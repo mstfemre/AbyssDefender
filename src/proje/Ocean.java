@@ -37,6 +37,13 @@ public class Ocean {
     int tick = 0;
 
     BufferedImage[] layers = new BufferedImage[2];
+    Graphics2D[] layerG = new Graphics2D[2];
+    int[] rayX = new int[4];
+    int[] rayY = new int[4];
+    Color[] rayColor = new Color[40];
+    Color[][] moteColor = new Color[4][256];
+    Color kelpSea = new Color(12, 68, 62, 115);
+    Color kelpAbyss = new Color(8, 32, 38, 120);
     int front = 0;
     int strip = 0;
     int stripTick = 0;
@@ -81,13 +88,14 @@ public class Ocean {
         for (int k = 0; k < 2; k++) {
             if (layers[k] == null) {
                 layers[k] = new BufferedImage(GalaxyDefender.W, GalaxyDefender.H, BufferedImage.TYPE_INT_RGB);
+                layerG[k] = layers[k].createGraphics();
             }
-            Graphics2D lg = layers[k].createGraphics();
+            Graphics2D lg = layerG[k];
+            lg.setClip(null);
             lg.drawImage(backdrop, 0, 0, null);
             if (!abyssMode) {
                 drawRays(lg, tick, GalaxyDefender.H);
             }
-            lg.dispose();
         }
         strip = 0;
         stripTick = tick;
@@ -97,12 +105,20 @@ public class Ocean {
         for (int i = 0; i < 4; i++) {
             int sway = (int) (Math.sin(t / 45.0 + i * 1.4) * 26);
             int topX = 70 + i * 155 + sway;
-            Polygon ray = new Polygon(
-                    new int[]{topX, topX + 46, topX + 125, topX - 55},
-                    new int[]{0, 0, h, h}, 4);
-            int a = 14 + (int) (Math.sin(t / 30.0 + i) * 5);
-            g.setColor(new Color(140, 235, 255, Math.max(5, a)));
-            g.fillPolygon(ray);
+            rayX[0] = topX;
+            rayX[1] = topX + 46;
+            rayX[2] = topX + 125;
+            rayX[3] = topX - 55;
+            rayY[0] = 0;
+            rayY[1] = 0;
+            rayY[2] = h;
+            rayY[3] = h;
+            int a = Math.max(5, 14 + (int) (Math.sin(t / 30.0 + i) * 5));
+            if (rayColor[a] == null) {
+                rayColor[a] = new Color(140, 235, 255, a);
+            }
+            g.setColor(rayColor[a]);
+            g.fillPolygon(rayX, rayY, 4);
         }
     }
 
@@ -113,16 +129,67 @@ public class Ocean {
             stripTick = tick;
         }
         int sh = h / STRIPS;
-        Graphics2D lg = layers[1 - front].createGraphics();
+        Graphics2D lg = layerG[1 - front];
         lg.setClip(0, strip * sh, w, strip == STRIPS - 1 ? h - strip * sh : sh);
         lg.drawImage(backdrop, 0, 0, null);
         drawRays(lg, stripTick, h);
-        lg.dispose();
         strip++;
         if (strip == STRIPS) {
             strip = 0;
             front = 1 - front;
         }
+    }
+
+    BufferedImage[][][] kelpImg = new BufferedImage[2][2][2];
+    BufferedImage[][] moteImg = new BufferedImage[4][32];
+
+    BufferedImage kelp(int side, boolean leaf) {
+        int m = abyssMode ? 1 : 0;
+        int sd = side > 0 ? 0 : 1;
+        int lf = leaf ? 1 : 0;
+        if (kelpImg[m][sd][lf] == null) {
+            BufferedImage img = new BufferedImage(18, 16, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D kg = img.createGraphics();
+            kg.setColor(abyssMode ? kelpAbyss : kelpSea);
+            int ox = side > 0 ? 0 : 8;
+            kg.fillRect(ox, 0, 10, 16);
+            if (leaf) {
+                kg.fillRect(ox + side * 8, 4, 8, 5);
+            }
+            kg.dispose();
+            kelpImg[m][sd][lf] = img;
+        }
+        return kelpImg[m][sd][lf];
+    }
+
+    BufferedImage moteImage(int hue, int a) {
+        int lv = Math.max(0, Math.min(31, a / 8));
+        if (moteImg[hue][lv] == null) {
+            int s = hue == 3 ? 2 : 3;
+            BufferedImage img = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D mg = img.createGraphics();
+            mg.setColor(mote(hue, lv * 8 + 4));
+            mg.fillRect(0, 0, s, s);
+            mg.dispose();
+            moteImg[hue][lv] = img;
+        }
+        return moteImg[hue][lv];
+    }
+
+    Color mote(int hue, int a) {
+        a = Math.max(0, Math.min(255, a));
+        if (moteColor[hue][a] == null) {
+            if (hue == 0) {
+                moteColor[hue][a] = new Color(70, 245, 255, a);
+            } else if (hue == 1) {
+                moteColor[hue][a] = new Color(180, 110, 255, a);
+            } else if (hue == 2) {
+                moteColor[hue][a] = new Color(90, 255, 170, a);
+            } else {
+                moteColor[hue][a] = new Color(160, 235, 245, a);
+            }
+        }
+        return moteColor[hue][a];
     }
 
     BufferedImage bubble(int s) {
@@ -264,13 +331,9 @@ public class Ocean {
         for (int i = 0; i < moteCount; i++) {
             int pulse = 90 + (int) (Math.sin(tick / 10.0 + i) * 65);
             if (abyssMode) {
-                Color bc = mHue[i] == 0 ? new Color(70, 245, 255, pulse)
-                        : (mHue[i] == 1 ? new Color(180, 110, 255, pulse) : new Color(90, 255, 170, pulse));
-                g.setColor(bc);
-                g.fillRect((int) mx[i], (int) my[i], 3, 3);
+                g.drawImage(moteImage(mHue[i], pulse), (int) mx[i], (int) my[i], null);
             } else {
-                g.setColor(new Color(160, 235, 245, pulse / 2));
-                g.fillRect((int) mx[i], (int) my[i], 2, 2);
+                g.drawImage(moteImage(3, pulse / 2), (int) mx[i], (int) my[i], null);
             }
         }
 
@@ -283,16 +346,12 @@ public class Ocean {
     }
 
     void drawKelp(Graphics2D g, int baseX, int h, int side) {
-        g.setColor(abyssMode ? new Color(8, 32, 38, 120) : new Color(12, 68, 62, 115));
         int segH = 18;
         int offset = (int) (kelpScroll % segH);
         for (int y = -segH + offset; y < h + segH; y += segH) {
             int idx = (int) ((y - offset) / segH);
             int sway = (int) (Math.sin((tick / 18.0) + idx * 0.45) * 7) * side;
-            g.fillRect(baseX + sway, y, 10, segH - 2);
-            if (idx % 2 == 0) {
-                g.fillRect(baseX + sway + side * 8, y + 4, 8, 5);
-            }
+            g.drawImage(kelp(side, idx % 2 == 0), baseX + sway - (side > 0 ? 0 : 8), y, null);
         }
     }
 }
