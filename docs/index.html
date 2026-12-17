@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Abyss Defender — Tarayıcıda Oyna</title>
-    <meta name="description" content="Abyss Defender'da denizaltını seç, derin denizlere dal ve düşman dalgalarını tek başına ya da bir arkadaşınla savuştur. Java Swing ile yazılmış piksel-art arcade nişancı.">
-    <meta property="og:title" content="Abyss Defender — Tarayıcıda Oyna">
-    <meta property="og:description" content="Derin denizde tek başına ya da iki oyuncuyla mücadele et. Piksel-art arcade nişancı Abyss Defender'ı tarayıcında oyna.">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Abyss Defender — Play in Your Browser</title>
+    <meta name="description" content="Pick your submarine, dive into the deep and fight off enemy waves alone or with a friend in Abyss Defender, a pixel-art arcade shooter.">
+    <meta property="og:title" content="Abyss Defender — Play in Your Browser">
+    <meta property="og:description" content="Fight in the deep sea solo or with two players. Play the pixel-art arcade shooter Abyss Defender in your browser.">
     <meta name="theme-color" content="#041628">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23041628' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23ffbf47' d='M1 6h2v2h1V6h3V3h3v1H8v2h5v1h2v4h-2v1H4v-2H3v2H1z'/%3E%3Cpath fill='%23064a64' d='M9 7h4v3H9z'/%3E%3Cpath fill='%237cfff0' d='M10 7h2v2h-2zM3 3h2v2H3z'/%3E%3C/svg%3E">
     <style>
@@ -32,7 +32,7 @@
         :is(header, .readout) [hidden] { display: none !important; }
         :is(header, .readout, footer) :focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 
-        /* Su yüzeyi ve uzak resifler */
+        /* Water surface and distant reefs */
         .sea {
             position: fixed;
             inset: 0;
@@ -108,7 +108,7 @@
             100% { transform: translate(-6px, var(--travel, -105vh)); }
         }
 
-        /* Başlık ve ekran seçenekleri */
+        /* Header and display options */
         header, .controls, footer { width: var(--column); margin-inline: auto; }
         header, .tools, .buttons, h2, h3, :is(.buttons, .readout) button, footer a, .shortcut, #hint {
             display: flex;
@@ -145,7 +145,7 @@
         #hint { color: var(--aqua); font-size: 12px; gap: 6px; }
         #hint::before { content: ""; border: 5px solid transparent; border-left: 7px solid; }
 
-        /* Çerçeve gerçek yerleşim boyutunu, sahne sabit Java koordinatlarını kullanır. */
+        /* The frame uses the real layout size; the stage keeps fixed Java coordinates. */
         #viewport {
             display: flex;
             padding: 12px 16px 16px;
@@ -155,7 +155,7 @@
             position: relative;
             margin: auto;
             flex: none;
-            /* Küçültmede dönüşüm öncesi boyut kaydırma alanını büyütmesin. */
+            /* When scaled down, the pre-transform size must not enlarge the scroll area. */
             overflow: clip;
             overflow-clip-margin: 8px;
             width: var(--game-width);
@@ -183,7 +183,8 @@
             inset: 0 auto auto 0;
             width: 640px;
             height: 740px;
-            zoom: var(--scale);
+            transform: scale(var(--scale));
+            transform-origin: 0 0;
         }
         #game-wrap { position: relative; width: 640px; height: 740px; outline: none; }
         #game-wrap canvas { image-rendering: pixelated; }
@@ -198,7 +199,7 @@
         #player:fullscreen .tools { min-height: 0; flex-direction: row-reverse; gap: 16px; flex-wrap: wrap; }
         #player:fullscreen #viewport { flex: 1; }
 
-        /* Kart yalnızca 640 × 720 oyun yüzeyinde yer alır. */
+        /* The card only covers the 640 × 720 game surface. */
         .dive {
             --travel: -750px;
             position: absolute;
@@ -246,7 +247,7 @@
         .failed .readout { color: #ffda92; }
         .failed .readout button { margin: 14px auto; }
 
-        /* Tuş rehberi */
+        /* Key guide */
         .controls {
             background: #06172bf5;
             border: 1px solid var(--line);
@@ -288,9 +289,6 @@
         footer svg { width: 14px; height: 14px; }
 
         @media (max-width: 690px) {
-            header { flex-direction: column; text-align: center; }
-            .brand .wordmark { margin-inline: auto; }
-            .brand p { font-size: clamp(10px, 2.65vw, 12px); }
             .controls { padding: 15px; }
             .shortcuts { grid-template-columns: 1fr 1.45fr; }
             .players section:first-child { padding-right: 12px; }
@@ -304,6 +302,145 @@
             .shortcut:last-child { grid-column: 1 / -1; }
             kbd { min-width: 21px; font-size: 12px; padding-inline: 4px; }
             dd { gap: 3px; }
+        }
+        /* The middle grid track is the space available to the Java display. */
+        .touch-bank, .touch-guide { display: none; }
+        @media (pointer: coarse), (max-width: 690px) {
+            #player, #player:fullscreen {
+                box-sizing: border-box;
+                display: grid;
+                grid-template-areas: "header header" "game game" "left right";
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-rows: auto minmax(0, 1fr) auto;
+                height: 100vh;
+                height: 100dvh;
+                padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right))
+                         max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+                overflow: hidden;
+            }
+            header {
+                grid-area: header;
+                width: 100%;
+                padding: 4px 0;
+                min-height: 36px;
+            }
+            .brand { min-width: 0; }
+            .brand .wordmark { width: clamp(148px, 46vw, 230px); display: block; }
+            .tools { min-height: 0; }
+            #size { display: none; }
+            #full { padding: 6px 9px; font-size: 12px; border-radius: 3px; }
+            #hint { font-size: 11px; }
+            #viewport {
+                grid-area: game;
+                min-height: 0;
+                min-width: 0;
+                padding: 10px 8px 12px;
+                overflow: hidden;
+            }
+            footer { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+        }
+        @media (pointer: coarse) {
+            #player { --pad-size: clamp(128px, 21vh, 190px); }
+            @supports (height: 100dvh) {
+                #player { --pad-size: clamp(128px, 21dvh, 190px); }
+            }
+            #game-wrap, .touch-bank, .touch-bank button {
+                touch-action: none;
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+            .controls > :not(.touch-guide) { display: none; }
+            .touch-guide { display: block; margin: 0; text-align: center; color: var(--muted); }
+            .touch-bank {
+                visibility: hidden;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                gap: 8px;
+                width: min(100% - 6px, var(--pad-size));
+                align-self: center;
+            }
+            body.playing .touch-bank { visibility: visible; }
+            .movement { grid-area: left; }
+            .actions { grid-area: right; justify-self: end; }
+            .touch-row { display: flex; gap: 5px; }
+            .touch-bank button {
+                flex: 1;
+                min-width: 0;
+                padding: 0;
+                appearance: none;
+                border: 2px solid #337489;
+                border-bottom-width: 5px;
+                border-radius: 3px;
+                background: #07253b;
+                color: var(--ice);
+                font: 800 18px/1 ui-monospace, monospace;
+            }
+            .touch-row button { height: clamp(36px, 6vh, 46px); font-size: 13px; }
+            .weapons, #touch-pad {
+                width: 100%;
+                aspect-ratio: 1;
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: 2fr 3fr;
+                gap: 7px;
+            }
+            .weapons button { color: var(--aqua); border-color: #229897; background: #08364a; }
+            .weapons .fire {
+                grid-column: 1 / -1;
+                font-size: 21px;
+                letter-spacing: 2px;
+                color: var(--gold);
+                border-color: #e09445;
+                background: #512d2a;
+            }
+            #touch-pad {
+                box-sizing: border-box;
+                grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+                gap: 0;
+                background: #041628;
+                border: 2px solid var(--line);
+            }
+            #touch-pad span, #touch-pad::after {
+                display: grid;
+                place-items: center;
+                color: var(--aqua);
+                background: #104461;
+                pointer-events: none;
+            }
+            #touch-pad::after { content: ""; grid-area: 2 / 2; background: #0a334d; }
+            #touch-pad span::before {
+                content: "";
+                width: 50%;
+                height: 40%;
+                background: currentColor;
+                clip-path: polygon(0 100%,0 67%,20% 67%,20% 33%,40% 33%,40% 0,
+                                   60% 0,60% 33%,80% 33%,80% 67%,100% 67%,100% 100%);
+            }
+            [data-code="KeyW"] { grid-area: 1 / 2; }
+            [data-code="KeyA"] { grid-area: 2 / 1; transform: rotate(-90deg); }
+            [data-code="KeyS"] { grid-area: 3 / 2; transform: rotate(180deg); }
+            [data-code="KeyD"] { grid-area: 2 / 3; transform: rotate(90deg); }
+            #touch-pad span.pressed, .touch-bank button.pressed {
+                background: var(--aqua);
+                border-color: var(--ice);
+                color: #041628;
+            }
+            .touch-bank .fire.pressed { background: var(--gold); }
+        }
+        @media (pointer: coarse) and (orientation: landscape) {
+            #player, #player:fullscreen {
+                --pad-size: min(24vw, 46vh, 198px);
+                grid-template-areas: "header header header" "left game right";
+                grid-template-columns: var(--pad-size) minmax(0, 1fr) var(--pad-size);
+                grid-template-rows: auto minmax(0, 1fr);
+            }
+            .touch-bank { width: 100%; }
+            #viewport { padding: 8px 12px; }
+            @supports (height: 100dvh) {
+                #player, #player:fullscreen { --pad-size: min(24vw, 46dvh, 198px); }
+            }
         }
         body.playing .sea::before, body.playing .bubbles i { animation-play-state: paused; }
         @media (prefers-reduced-motion: reduce) {
@@ -363,7 +500,6 @@
                     <h1 aria-label="ABYSS DEFENDER">
                         <svg class="wordmark" viewBox="0 0 79 7" aria-hidden="true"><use href="#logo"/></svg>
                     </h1>
-                    <p>Java Swing ile yazılmış piksel-art arcade nişancı</p>
                 </div>
                 <div class="tools">
                     <div class="buttons">
@@ -371,16 +507,16 @@
                             <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                                 <path d="M2 7V2h5M11 16h5v-5M2 2l5 5m4 4 5 5M11 2h5v5M2 11v5h5"/>
                             </svg>
-                            <span>Boyut: Sığdır</span>
+                            <span>Size: Fit</span>
                         </button>
                         <button type="button" id="full" hidden>
                             <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path d="M2 7V2h5m4 0h5v5m0 4v5h-5m-4 0H2v-5"/>
                             </svg>
-                            <span>Tam ekran</span>
+                            <span>Fullscreen</span>
                         </button>
                     </div>
-                    <p id="hint" role="status" hidden>Oyunu başlatmak için tıkla</p>
+                    <p id="hint" role="status" hidden>Click the game to start</p>
                 </div>
             </header>
 
@@ -442,55 +578,81 @@
                             <svg class="wordmark" viewBox="0 0 79 7" role="img" aria-label="ABYSS DEFENDER"><use href="#logo"/></svg>
                             <div class="readout">
                                 <div class="meter" aria-hidden="true"></div>
-                                <p id="status" role="status">Java motoru yükleniyor… ilk açılış 10-20 sn</p>
-                                <button id="retry" type="button" hidden>Yeniden dene</button>
+                                <p id="status" role="status">Loading the Java engine… first launch takes 10-20 s</p>
+                                <button id="retry" type="button" hidden>Try again</button>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <div class="touch-bank movement" role="group" aria-label="Movement and menu">
+                <div class="touch-row">
+                    <button type="button" tabindex="-1" data-code="Escape">PAUSE</button>
+                    <button type="button" tabindex="-1" data-code="Enter">OK</button>
+                </div>
+                <div id="touch-pad" role="group" aria-label="Eight-way movement pad">
+                    <span data-code="KeyW"></span>
+                    <span data-code="KeyA"></span>
+                    <span data-code="KeyS"></span>
+                    <span data-code="KeyD"></span>
+                </div>
+            </div>
+            <div class="touch-bank actions" role="group" aria-label="Upgrades, skills and fire">
+                <div class="touch-row" role="group" aria-label="Pick upgrade">
+                    <button type="button" tabindex="-1" data-code="Digit1">1</button>
+                    <button type="button" tabindex="-1" data-code="Digit2">2</button>
+                    <button type="button" tabindex="-1" data-code="Digit3">3</button>
+                </div>
+                <div class="weapons">
+                    <button type="button" tabindex="-1" data-code="KeyQ">Q</button>
+                    <button type="button" tabindex="-1" data-code="KeyE">E</button>
+                    <button type="button" tabindex="-1" class="fire" data-code="Space">FIRE</button>
+                </div>
+            </div>
         </div>
 
         <section id="controls" class="controls" aria-labelledby="guide">
+            <p class="touch-guide">Drag on the pad to move. Hold FIRE to shoot and tap Q or E for skills. Pick upgrades with 1, 2 or 3. PAUSE goes back and OK confirms.</p>
             <h2 id="guide">
                 <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <path d="M1 3h16v12H1zM3 6h2m1 0h2m2 0h2m1 0h2M3 9h2m1 0h2m2 0h2m1 0h2M5 12h8"/>
                 </svg>
-                Kontroller
+                Controls
             </h2>
             <div class="players">
                 <section>
                     <h3><svg aria-hidden="true"><use href="#pad"/></svg>P1</h3>
                     <dl>
-                        <div><dt>Hareket</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
-                        <div><dt>Ateş</dt><dd><kbd>Boşluk</kbd> / <kbd>F</kbd></dd></div>
-                        <div><dt>Yetenekler</dt><dd><kbd>E</kbd><kbd>Q</kbd></dd></div>
+                        <div><dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+                        <div><dt>Fire</dt><dd><kbd>Space</kbd> / <kbd>F</kbd></dd></div>
+                        <div><dt>Skills</dt><dd><kbd>E</kbd><kbd>Q</kbd></dd></div>
                     </dl>
                 </section>
                 <section>
                     <h3><svg aria-hidden="true"><use href="#pad"/></svg>P2</h3>
                     <dl>
-                        <div><dt>Hareket</dt><dd><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></dd></div>
-                        <div><dt>Ateş</dt><dd><kbd>Enter</kbd> / <kbd>J</kbd></dd></div>
-                        <div><dt>Yetenekler</dt><dd><kbd>K</kbd><kbd>L</kbd></dd></div>
+                        <div><dt>Move</dt><dd><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></dd></div>
+                        <div><dt>Fire</dt><dd><kbd>Enter</kbd> / <kbd>J</kbd></dd></div>
+                        <div><dt>Skills</dt><dd><kbd>K</kbd><kbd>L</kbd></dd></div>
                     </dl>
                 </section>
             </div>
-            <h2>Kısayollar</h2>
+            <h2>Shortcuts</h2>
             <div class="shortcuts">
-                <div class="shortcut"><kbd>T</kbd> Tema</div>
+                <div class="shortcut"><kbd>T</kbd> Theme</div>
                 <div class="shortcut"><kbd>C</kbd> 1P/2P</div>
-                <div class="shortcut"><kbd>B</kbd> Otomatik ateş</div>
-                <div class="shortcut"><kbd>M</kbd> Ses</div>
-                <div class="shortcut"><kbd>Esc</kbd> Duraklat</div>
-                <div class="shortcut"><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span> Yükseltme seç</div>
+                <div class="shortcut"><kbd>B</kbd> Auto-fire</div>
+                <div class="shortcut"><kbd>M</kbd> Sound</div>
+                <div class="shortcut"><kbd>Esc</kbd> Pause</div>
+                <div class="shortcut"><span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span> Pick upgrade</div>
             </div>
         </section>
     </main>
 
     <footer>
         <p>Mustafa Emre Çelebi · Ahmet Can Yanık · İmran Magomedov</p>
-        <p>YZ203 Görsel Programlama
+        <p>YZ203 Visual Programming
             <a href="https://github.com/mstfemre/AbyssDefender">GitHub
                 <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                     <path d="M6 2H2v10h10V8M8 1h5v5m0-5L6 8"/>
@@ -501,6 +663,19 @@
 
     <script>
     {
+        // CheerpJ sizes its display from getBoundingClientRect; report the stage in unscaled game pixels.
+        const rect = Element.prototype.getBoundingClientRect;
+        Element.prototype.getBoundingClientRect = function () {
+            const r = rect.call(this);
+            const stage = document.getElementById("stage");
+            if (!stage || this === stage || !stage.contains(this)) return r;
+            const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
+            if (Math.abs(scale - 1) < 0.001) return r;
+            const box = rect.call(stage);
+            return new DOMRect(box.left + (r.left - box.left) / scale, box.top + (r.top - box.top) / scale, r.width / scale, r.height / scale);
+        };
+    }
+    {
         const player = document.getElementById("player");
         const header = player.querySelector("header");
         const viewport = document.getElementById("viewport");
@@ -508,28 +683,32 @@
         const full = document.getElementById("full");
         const hint = document.getElementById("hint");
         const wrap = document.getElementById("game-wrap");
+        const touch = matchMedia("(pointer: coarse)");
+        const compact = matchMedia("(pointer: coarse), (max-width: 690px)");
         const preference = "abyss-defender-size";
         let fit = true;
         try {
             fit = localStorage.getItem(preference) !== "1x";
         } catch {
-            // Depolama kapalıysa seçim yalnızca bu sayfada geçerli.
+            // Without storage the choice only lasts for this page.
         }
 
         function resizeGame() {
             const root = document.documentElement;
             const padding = getComputedStyle(viewport);
             const width = viewport.clientWidth - parseFloat(padding.paddingLeft) - parseFloat(padding.paddingRight);
-            const height = root.clientHeight - header.offsetHeight - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
-            const scale = fit ? Math.min(1.6, Math.max(1, width) / 640, Math.max(1, height) / 740) : 1;
+            // In compact mode the grid has already deducted the header, controls and safe areas.
+            const available = compact.matches ? viewport.clientHeight : root.clientHeight - header.offsetHeight;
+            const height = available - parseFloat(padding.paddingTop) - parseFloat(padding.paddingBottom);
+            const scale = fit || compact.matches ? Math.min(1.6, Math.max(1, width) / 640, Math.max(1, height) / 740) : 1;
             root.style.setProperty("--scale", scale);
             root.style.setProperty("--game-width", (640 * scale) + "px");
             root.style.setProperty("--game-height", (740 * scale) + "px");
         }
 
         function updateSize() {
-            size.querySelector("span").textContent = fit ? "Boyut: Sığdır" : "Boyut: 1x";
-            size.title = fit ? "Özgün boyuta dön" : "Ekrana sığdır";
+            size.querySelector("span").textContent = fit ? "Size: Fit" : "Size: 1x";
+            size.title = fit ? "Back to original size" : "Fit to screen";
             resizeGame();
         }
 
@@ -539,11 +718,14 @@
             try {
                 localStorage.setItem(preference, fit ? "fit" : "1x");
             } catch {
-                // Kalıcı depolama kullanılamıyor.
+                // Persistent storage is unavailable.
             }
         });
 
         full.hidden = !document.fullscreenEnabled;
+        full.addEventListener("pointerdown", event => {
+            if (touch.matches) event.preventDefault();
+        });
         full.addEventListener("click", async () => {
             try {
                 if (document.fullscreenElement === player) {
@@ -552,17 +734,20 @@
                     await player.requestFullscreen();
                 }
             } catch {
-                hint.textContent = "Tam ekran kullanılamıyor.";
+                hint.textContent = "Fullscreen is not available.";
                 hint.hidden = false;
             }
         });
         document.addEventListener("fullscreenchange", () => {
             full.querySelector("span").textContent = document.fullscreenElement === player
-                ? "Tam ekrandan çık" : "Tam ekran";
+                ? "Exit fullscreen" : "Fullscreen";
             resizeGame();
         });
         window.addEventListener("resize", resizeGame);
         new ResizeObserver(resizeGame).observe(header);
+        new ResizeObserver(() => {
+            if (compact.matches) resizeGame();
+        }).observe(viewport);
         updateSize();
 
         wrap.addEventListener("pointerdown", () => {
@@ -573,7 +758,8 @@
         mouseTypes.forEach(type => {
             wrap.addEventListener(type, event => {
                 const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--scale")) || 1;
-                if (!event.isTrusted || Math.abs(scale - 1) < 0.001) return;
+                const touchInput = event.pointerType === "touch";
+                if (!event.isTrusted || (Math.abs(scale - 1) < 0.001 && !touchInput)) return;
                 event.stopImmediatePropagation();
                 event.preventDefault();
                 const box = wrap.getBoundingClientRect();
@@ -587,11 +773,94 @@
                 };
                 let copy;
                 if (type === "wheel") copy = new WheelEvent(type, Object.assign(init, { deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode }));
-                else if (type.startsWith("pointer")) copy = new PointerEvent(type, Object.assign(init, { pointerId: event.pointerId, pointerType: event.pointerType, isPrimary: event.isPrimary }));
+                else if (type.startsWith("pointer")) copy = new PointerEvent(type, Object.assign(init, { pointerId: event.pointerId, pointerType: touchInput ? "mouse" : event.pointerType, isPrimary: event.isPrimary }));
                 else copy = new MouseEvent(type, init);
                 event.target.dispatchEvent(copy);
             }, true);
         });
+        new MutationObserver(() => {
+            for (const input of wrap.querySelectorAll("textarea:not([inputmode])")) input.setAttribute("inputmode", "none");
+        }).observe(wrap, { childList: true, subtree: true });
+        window.abyssKey = (code, key, down) => {
+            const active = document.activeElement;
+            const input = active && active.tagName === "TEXTAREA" && wrap.contains(active) ? active : wrap.querySelector("textarea");
+            if (!input) return false;
+            input.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code, key, bubbles: true, cancelable: true }));
+            return true;
+        };
+
+        const pad = document.getElementById("touch-pad");
+        const indicators = player.querySelectorAll(".touch-bank [data-code]");
+        const keys = {
+            KeyW: "w", KeyA: "a", KeyS: "s", KeyD: "d", KeyQ: "q", KeyE: "e",
+            Space: " ", Escape: "Escape", Enter: "Enter", Digit1: "1", Digit2: "2", Digit3: "3"
+        };
+        const pointers = new Map();
+
+        function padDirections(event) {
+            const rect = pad.getBoundingClientRect();
+            const x = event.clientX - rect.left - rect.width / 2;
+            const y = event.clientY - rect.top - rect.height / 2;
+            if (Math.hypot(x, y) < rect.width * 0.14) return [];
+            // Eight equal sectors. Diagonals hold both adjacent directions.
+            const slope = Math.tan(Math.PI / 8);
+            const codes = [];
+            if (Math.abs(x) > Math.abs(y) * slope) codes.push(x < 0 ? "KeyA" : "KeyD");
+            if (Math.abs(y) > Math.abs(x) * slope) codes.push(y < 0 ? "KeyW" : "KeyS");
+            return codes;
+        }
+
+        function syncTouchKeys() {
+            // A key stays down until its last pointer releases it.
+            const held = new Set();
+            for (const codes of pointers.values()) {
+                for (const code of codes) held.add(code);
+            }
+            for (const indicator of indicators) {
+                const code = indicator.dataset.code;
+                const down = held.has(code);
+                if (indicator.classList.contains("pressed") === down) continue;
+                if (window.abyssKey(code, keys[code], down) || !down) {
+                    indicator.classList.toggle("pressed", down);
+                }
+            }
+        }
+
+        function releasePointer(event) {
+            if (pointers.delete(event.pointerId)) syncTouchKeys();
+        }
+
+        function releaseTouchKeys() {
+            pointers.clear();
+            syncTouchKeys();
+        }
+
+        for (const control of player.querySelectorAll("#touch-pad, .touch-bank button")) {
+            control.addEventListener("pointerdown", event => {
+                if (!touch.matches || event.button !== 0 || !document.body.classList.contains("playing")) return;
+                event.preventDefault();
+                control.setPointerCapture(event.pointerId);
+                pointers.set(event.pointerId, control === pad ? padDirections(event) : [control.dataset.code]);
+                syncTouchKeys();
+            });
+            control.addEventListener("contextmenu", event => event.preventDefault());
+            for (const type of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"]) {
+                control.addEventListener(type, releasePointer);
+            }
+        }
+        pad.addEventListener("pointermove", event => {
+            const previous = pointers.get(event.pointerId);
+            if (!previous) return;
+            const next = padDirections(event);
+            if (next[0] === previous[0] && next[1] === previous[1]) return;
+            pointers.set(event.pointerId, next);
+            syncTouchKeys();
+        });
+        window.addEventListener("blur", releaseTouchKeys);
+        window.addEventListener("pagehide", releaseTouchKeys);
+        document.addEventListener("visibilitychange", releaseTouchKeys);
+        touch.addEventListener("change", releaseTouchKeys);
+
         const playKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "]);
         document.addEventListener("keydown", event => {
             if (wrap.contains(document.activeElement) && (playKeys.has(event.key) || event.code === "Space")) {
@@ -606,46 +875,52 @@
         const hint = document.getElementById("hint");
         const loading = document.getElementById("loading");
         const retry = document.getElementById("retry");
+        const touch = matchMedia("(pointer: coarse)");
+
+        function showGame() {
+            if (loading.classList.contains("failed")) return;
+            document.body.classList.add("playing");
+            loading.classList.add("departed");
+            hint.textContent = "Click the game to start";
+            hint.hidden = touch.matches;
+        }
+
         try {
             let gameReady = false;
             const baseLog = console.log;
             console.log = function (...args) {
                 const line = args.find(a => typeof a === "string" && a.includes("ABYSS_")) || "";
-                if (line.includes("ABYSS_BOOT 2")) document.getElementById("status").textContent = "Oyun yükleniyor… (2/3)";
-                if (line.includes("ABYSS_BOOT 3")) document.getElementById("status").textContent = "Menü hazırlanıyor… (3/3)";
+                if (line.includes("ABYSS_BOOT 2")) document.getElementById("status").textContent = "Loading the game… (2/3)";
+                if (line.includes("ABYSS_BOOT 3")) document.getElementById("status").textContent = "Preparing the menu… (3/3)";
                 if (!gameReady && line.includes("ABYSS_READY")) {
                     gameReady = true;
-                    document.body.classList.add("playing");
-                    setTimeout(() => {
-                        loading.classList.add("departed");
-                        hint.textContent = "Oyunu başlatmak için tıkla";
-                        hint.hidden = false;
-                    }, 250);
+                    setTimeout(showGame, 250);
                 }
                 return baseLog.apply(this, args);
             };
-            document.getElementById("status").textContent = "Java motoru yükleniyor… (1/3) · ilk açılış ~10 sn";
+            document.getElementById("status").textContent = "Loading the Java engine… (1/3) · first launch ~10 s";
             await cheerpjInit({ preloadResources: {"/lt/8/jre/lib/rt.jar":[0,131072,2752512,3014656,3145728,3276800,9699328,11010048,11403264,12189696,12320768,12451840,13238272,13500416,13631488,13762560,14548992,14680064,15204352,15335424,15466496,15597568,16121856,16515072,16777216,16908288,17039360,17563648,17694720,17825792,18219008,18612224,18743296,18874368,19005440,19136512,19529728,19660800,20185088,20316160,20840448,21626880,21757952,27000832],"/lt/etc/users":[0,131072],"/lt/etc/localtime":[],"/lt/8/jre/lib/cheerpj-awt.jar":[0,131072],"/lt/8/lib/ext/meta-index":[0,131072],"/lt/8/lib/ext":[],"/lt/8/lib/ext/index.list":[],"/lt/8/lib/ext/localedata.jar":[],"/lt/8/jre/lib/jsse.jar":[0,131072,786432,917504],"/lt/8/jre/lib/jce.jar":[0,131072],"/lt/8/jre/lib/charsets.jar":[0,131072,1703936,1835008],"/lt/8/jre/lib/resources.jar":[0,131072,1048576,1179648],"/lt/8/jre/lib/javaws.jar":[0,131072,1441792,1703936],"/lt/8/lib/ext/sunec.jar":[],"/lt/8/lib/ext/sunjce_provider.jar":[],"/lt/8/lib/ext/zipfs.jar":[],"/lt/8/jre/lib/meta-index":[0,131072],"/lt/8/jre/lib":[],"/lt/8/lib/accessibility.properties":[],"/lt/8/lib/fonts/LucidaSansRegular.ttf":[],"/lt/8/lib/swing.properties":[],"/lt/8/lib/sound.properties":[],"/lt/8/lib/fonts/badfonts.txt":[],"/lt/8/lib/fonts":[],"/lt/8/lib/security/java.security":[0,131072],"/lt/fc/fonts/fonts.conf":[0,131072],"/lt/fc/ttf":[],"/lt/fc/cache/e21edda6a7db77f35ca341e0c3cb2a22-le32d8.cache-7":[0,131072],"/lt/8/lib/tzdb.dat":[0,131072],"/lt/8/lib/fonts/fallback":[],"/lt/fc/ttf/NotoSansMono-Bold.ttf":[0,131072,393216,524288],"/lt/fc/ttf/NotoSansMono-Regular.ttf":[0,131072,393216,524288]} });
             cheerpjCreateDisplay(640, 740, wrap);
             const dir = window.location.pathname.replace(/\/[^/]*$/, "");
-            const game = cheerpjRunJar("/app" + dir + "/AbyssDefender.jar", "--web");
+            const args = ["--web"];
+            if (touch.matches) args.push("--touch");
+            const game = cheerpjRunJar("/app" + dir + "/AbyssDefender.jar", ...args);
             setTimeout(() => {
                 if (!gameReady) {
                     gameReady = true;
-                    loading.classList.add("departed");
-                    hint.textContent = "Oyunu başlatmak için tıkla";
-                    hint.hidden = false;
+                    showGame();
                 }
             }, 90000);
             await game;
         } catch (error) {
             console.error(error);
+            document.body.classList.remove("playing");
             hint.hidden = true;
             loading.classList.remove("departed");
             loading.classList.add("failed");
             document.getElementById("status").textContent = location.protocol === "file:"
-                ? "Oyun yerel dosyadan açılamıyor. Sayfayı HTTP sunucusu veya GitHub Pages üzerinden açın."
-                : "Oyun yüklenemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.";
+                ? "The game cannot run from a local file. Open the page through an HTTP server or GitHub Pages."
+                : "The game could not be loaded. Check your internet connection and try again.";
             retry.hidden = false;
             retry.addEventListener("click", () => location.reload());
         }

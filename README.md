@@ -61,6 +61,7 @@ On Windows, `OyunuBaslat.bat` builds and starts the game.
 ## Web version
 
 The browser version runs the same Swing game through [CheerpJ](https://cheerpj.com), which runs Java in WebAssembly.
+It also works on phones and tablets: the page fits the screen in portrait and landscape, and touch devices get an on-screen D-pad with FIRE, Q/E, PAUSE, OK and 1/2/3 buttons (auto-fire starts on).
 The page is in `docs/` and is served with GitHub Pages. To update it, rebuild the jar (`Paketle.bat` on Windows), or:
 
 ```
