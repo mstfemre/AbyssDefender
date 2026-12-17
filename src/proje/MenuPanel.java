@@ -6,6 +6,7 @@ import java.awt.Font;
 import java.awt.image.BufferedImage;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -342,10 +343,14 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
             int y = 177 + (int) (Math.sin((tick + i * 30) / 15.0) * 3);
             g2.setColor(trail);
             if (Theme.isOcean()) {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.drawOval(x - 24, y + 14, 8, 8);
                 g2.drawOval(x - 38, y + 16, 5, 5);
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             } else {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.fillRect(x - 52, y + 17, 44, 3);
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             }
             AffineTransform old = g2.getTransform();
             g2.rotate(Math.PI / 2, x + Player.WIDTH / 2.0, y + Player.HEIGHT / 2.0);

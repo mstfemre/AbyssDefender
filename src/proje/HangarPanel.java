@@ -294,7 +294,9 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
             } else {
                 g2.setColor(ocean ? panelColor : new Color(10, 14, 36, 205));
             }
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.fillPolygon(p);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
             if (isP1 && isP2) {
                 g2.setStroke(new BasicStroke(3));
@@ -362,6 +364,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
     void drawSingleShowcase(Graphics2D g2, ShipType t, int bob) {
         Color accent = Theme.isOcean() ? subColors[t.id] : t.color;
         Polygon box = PixelButton.chamfer(25, 92, 590, 374, 16);
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setColor(panelColor);
         g2.fillPolygon(box);
         g2.setStroke(new BasicStroke(2));
@@ -376,6 +379,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         g2.fillOval(cx - 86, baseY - 18, 172, 36);
         g2.setColor(alpha(accent, 150));
         g2.drawOval(cx - 86, baseY - 18, 172, 36);
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
         Player.drawShip(g2, t, t.getBig(), cx - 45, 206 + bob, 2, tick / 3, 0);
 

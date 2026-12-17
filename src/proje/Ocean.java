@@ -6,6 +6,7 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.RadialGradientPaint;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
 import java.util.Random;
 
 public class Ocean {
@@ -37,10 +38,10 @@ public class Ocean {
     int tick = 0;
 
     BufferedImage[] layers = new BufferedImage[2];
-    Graphics2D[] layerG = new Graphics2D[2];
-    int[] rayX = new int[4];
-    int[] rayY = new int[4];
-    Color[] rayColor = new Color[40];
+    int[][] layerPx = new int[2][];
+    int[] backPx;
+    int[] rayLeft = new int[4];
+    int[] rayAlpha = new int[4];
     Color[][] moteColor = new Color[4][256];
     Color kelpSea = new Color(12, 68, 62, 115);
     Color kelpAbyss = new Color(8, 32, 38, 120);
@@ -88,37 +89,49 @@ public class Ocean {
         for (int k = 0; k < 2; k++) {
             if (layers[k] == null) {
                 layers[k] = new BufferedImage(GalaxyDefender.W, GalaxyDefender.H, BufferedImage.TYPE_INT_RGB);
-                layerG[k] = layers[k].createGraphics();
+                layerPx[k] = ((DataBufferInt) layers[k].getRaster().getDataBuffer()).getData();
             }
-            Graphics2D lg = layerG[k];
-            lg.setClip(null);
-            lg.drawImage(backdrop, 0, 0, null);
+            backPx = ((DataBufferInt) backdrop.getRaster().getDataBuffer()).getData();
+            System.arraycopy(backPx, 0, layerPx[k], 0, backPx.length);
             if (!abyssMode) {
-                drawRays(lg, tick, GalaxyDefender.H);
+                drawRays(layerPx[k], tick, 0, GalaxyDefender.H);
             }
         }
         strip = 0;
         stripTick = tick;
     }
 
-    void drawRays(Graphics2D g, int t, int h) {
+    void drawRays(int[] px, int t, int y0, int y1) {
+        int w = GalaxyDefender.W;
+        int h = GalaxyDefender.H;
         for (int i = 0; i < 4; i++) {
             int sway = (int) (Math.sin(t / 45.0 + i * 1.4) * 26);
-            int topX = 70 + i * 155 + sway;
-            rayX[0] = topX;
-            rayX[1] = topX + 46;
-            rayX[2] = topX + 125;
-            rayX[3] = topX - 55;
-            rayY[0] = 0;
-            rayY[1] = 0;
-            rayY[2] = h;
-            rayY[3] = h;
-            int a = Math.max(5, 14 + (int) (Math.sin(t / 30.0 + i) * 5));
-            if (rayColor[a] == null) {
-                rayColor[a] = new Color(140, 235, 255, a);
+            rayLeft[i] = 70 + i * 155 + sway;
+            rayAlpha[i] = Math.max(5, 14 + (int) (Math.sin(t / 30.0 + i) * 5));
+        }
+        for (int y = y0; y < y1; y++) {
+            int row = y * w;
+            for (int i = 0; i < 4; i++) {
+                int left = rayLeft[i] - 55 * y / h;
+                int right = rayLeft[i] + 46 + 79 * y / h;
+                if (left < 0) {
+                    left = 0;
+                }
+                if (right > w) {
+                    right = w;
+                }
+                int a = rayAlpha[i];
+                for (int x = left; x < right; x++) {
+                    int c = px[row + x];
+                    int r = (c >> 16) & 255;
+                    int g = (c >> 8) & 255;
+                    int b = c & 255;
+                    r += (140 - r) * a / 255;
+                    g += (235 - g) * a / 255;
+                    b += (255 - b) * a / 255;
+                    px[row + x] = (r << 16) | (g << 8) | b;
+                }
             }
-            g.setColor(rayColor[a]);
-            g.fillPolygon(rayX, rayY, 4);
         }
     }
 
@@ -129,10 +142,10 @@ public class Ocean {
             stripTick = tick;
         }
         int sh = h / STRIPS;
-        Graphics2D lg = layerG[1 - front];
-        lg.setClip(0, strip * sh, w, strip == STRIPS - 1 ? h - strip * sh : sh);
-        lg.drawImage(backdrop, 0, 0, null);
-        drawRays(lg, stripTick, h);
+        int y0 = strip * sh;
+        int y1 = strip == STRIPS - 1 ? h : y0 + sh;
+        System.arraycopy(backPx, y0 * w, layerPx[1 - front], y0 * w, (y1 - y0) * w);
+        drawRays(layerPx[1 - front], stripTick, y0, y1);
         strip++;
         if (strip == STRIPS) {
             strip = 0;

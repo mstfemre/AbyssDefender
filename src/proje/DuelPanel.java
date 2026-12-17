@@ -724,6 +724,7 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
     }
 
     void drawCurrent(Graphics2D g) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setColor(currentBand);
         g.fillRect(0, MID_Y - 30, W, 60);
         int width = currentWave.getWidth();
@@ -741,6 +742,7 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
             g.fillRect(x + size - 1, y + 1, 1, size - 2);
             g.fillRect(x + 1, y + 1, 1, 1);
         }
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
     }
 
     protected void paintComponent(Graphics g) {
@@ -757,10 +759,12 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
             drawCurrent(w);
         } else {
             w.setColor(new Color(90, 200, 255, 22));
+            w.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             w.fillRect(0, MID_Y - 30, W, 60);
             w.setStroke(new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{10, 8}, 0));
             w.setColor(new Color(140, 220, 255, 95));
             w.drawLine(0, MID_Y, W, MID_Y);
+            w.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             w.setStroke(new BasicStroke(1));
         }
 
@@ -845,8 +849,10 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
     void drawDuelHud(Graphics2D g) {
         // Top HUD for P2 + Round Score
         g.setColor(new Color(6, 10, 28, 200));
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.fillRect(0, 0, W, 52);
         g.fillRect(0, H - 36, W, 36);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
         if (p2 != null) {
             drawBar(g, p2, 14, 10, gold, "P2 " + p2.type.getName() + " [K:" + p2.type.getEName() + " | L:" + p2.type.getQName() + "]");

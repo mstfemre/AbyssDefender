@@ -2,6 +2,7 @@ package proje;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
@@ -134,6 +135,12 @@ public class Bullet {
             drawOcean(g);
             return;
         }
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawSpace(g);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+    }
+
+    void drawSpace(Graphics2D g) {
         if (skillBomb) {
             int pulse = (tick % 10) < 5 ? 3 : 0;
             Color c = new Color(235, 90, 255);

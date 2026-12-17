@@ -6,6 +6,7 @@ import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.Stroke;
@@ -347,7 +348,9 @@ public class Player {
                     new int[]{cx - 8, cx + 8, cx + 62, cx - 62},
                     new int[]{topY + 4, topY + 4, topY - 175, topY - 175}, 4);
             g.setColor(new Color(170, 245, 255, 26));
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.fillPolygon(beam);
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         }
 
         drawTrail(g);
@@ -456,6 +459,7 @@ public class Player {
         int len = Math.max(2, (6 + (frame % 4) * 2 + boost) * k);
         int fy = y + t.engineY * k;
         if (Theme.isOcean()) {
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             for (int i = 0; i < t.engines.length; i++) {
                 int ex = x + t.engines[i] * k;
                 int blade = ((frame % 4 < 2) ? 5 : 2) * k;
@@ -469,6 +473,7 @@ public class Player {
                     g.drawOval(bx - bs / 2, by, bs, bs);
                 }
             }
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         } else {
             for (int i = 0; i < t.engines.length; i++) {
                 int ex = x + t.engines[i] * k;

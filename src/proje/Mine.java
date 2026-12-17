@@ -3,6 +3,7 @@ package proje;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Rectangle;
 
 public class Mine {
@@ -56,6 +57,12 @@ public class Mine {
     }
 
     public void draw(Graphics2D g) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawBody(g);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+    }
+
+    void drawBody(Graphics2D g) {
         int cx = (int) (x + SIZE / 2.0);
         int cy = (int) (y + SIZE / 2.0);
         boolean blink = (t / 10) % 2 == 0;

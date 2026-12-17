@@ -2413,7 +2413,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
         if (flash > 0) {
             g2.setColor(new Color(255, 40, 40, flash * 6));
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.fillRect(0, 0, W, H);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         }
         if (whiteFlash > 0) {
             g2.setColor(new Color(255, 255, 255, Math.min(200, whiteFlash * 10)));

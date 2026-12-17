@@ -225,7 +225,9 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
             } else {
                 g2.setColor(ocean ? new Color(4, 31, 50, 210) : new Color(10, 14, 36, 210));
             }
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.fillPolygon(p);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             if (i == selected) {
                 g2.setStroke(new BasicStroke(3));
                 g2.setColor(cc);

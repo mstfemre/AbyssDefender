@@ -2,6 +2,7 @@ package proje;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.util.Random;
 
 public class Explosion {
@@ -50,6 +51,12 @@ public class Explosion {
     }
 
     public void draw(Graphics2D g) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawParts(g);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+    }
+
+    void drawParts(Graphics2D g) {
         double t = (double) life / maxLife;
         boolean ocean = Theme.isOcean();
         if (life > maxLife - 6 && rock == null) {

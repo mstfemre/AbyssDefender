@@ -3,6 +3,7 @@ package proje;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -158,6 +159,12 @@ public class PowerUp {
     }
 
     public void draw(Graphics2D g) {
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawBody(g);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+    }
+
+    void drawBody(Graphics2D g) {
         Color c = COLORS[type];
         int cx = (int) x;
         int cy = (int) y + (int) (Math.sin(t / 8.0) * 2);
