@@ -39,8 +39,8 @@ public class Alien {
             points = 40;
             baseHp = 18;
         } else if (type == 4) {
-            points = 65;
-            baseHp = 46;
+            points = 70;
+            baseHp = 56;
         } else if (type == 5) {
             points = 50;
             baseHp = 22;
@@ -48,8 +48,8 @@ public class Alien {
             points = 55;
             baseHp = 24;
         } else {
-            points = 55;
-            baseHp = 26;
+            points = 60;
+            baseHp = 32;
         }
         hp = Math.max(6, (int) Math.round(baseHp * hpMult));
         maxHp = hp;

@@ -78,6 +78,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     int difficulty; // 0=EASY, 1=NORMAL, 2=HARD, 3=INSANE
     double enemyHpMult = 1.0;
     double enemyDmgMult = 1.0;
+    double playerDmgMult = 1.0;
     double speedMult = 1.0; // >1 only on INSANE
 
     int score, highScore, level, frames;
@@ -223,21 +224,25 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     void setupDifficultyMultipliers() {
         if (difficulty == 0) { // EASY
-            enemyHpMult = 0.80;
-            enemyDmgMult = 0.65;
+            enemyHpMult = 0.70;
+            enemyDmgMult = 0.50;
+            playerDmgMult = 1.15;
             speedMult = 1.0;
         } else if (difficulty == 1) { // NORMAL
-            enemyHpMult = 1.15;
-            enemyDmgMult = 1.00;
+            enemyHpMult = 0.90;
+            enemyDmgMult = 0.78;
+            playerDmgMult = 1.00;
             speedMult = 1.0;
         } else if (difficulty == 2) { // HARD
-            enemyHpMult = 1.65;
-            enemyDmgMult = 1.35;
+            enemyHpMult = 1.28;
+            enemyDmgMult = 1.12;
+            playerDmgMult = 0.95;
             speedMult = 1.0;
         } else { // INSANE
-            enemyHpMult = 2.30;
-            enemyDmgMult = 1.65;
-            speedMult = 1.30;
+            enemyHpMult = 1.75;
+            enemyDmgMult = 1.38;
+            playerDmgMult = 0.90;
+            speedMult = 1.28;
         }
     }
 
@@ -364,20 +369,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     int computeSubWavesTotal() {
-        // Easy Ch 1 has 1 subwave. Higher chapters and higher difficulties add 2 or 3 subwaves per wave!
-        if (difficulty == 0 && chapter == 0) {
-            return 1;
-        }
-        if (difficulty == 0) {
-            return chapter >= 3 ? 3 : 2;
-        }
-        if (difficulty == 1) {
-            return chapter == 0 ? 1 : (chapter >= 3 ? 3 : 2);
-        }
-        if (difficulty == 2) {
-            return chapter >= 2 ? 3 : 2;
-        }
-        return chapter == 0 ? 2 : 3; // INSANE
+        if (chapter == 0) return 1;
+        if (chapter == 1) return 2;
+        if (chapter == 2) return difficulty >= 2 ? 3 : 2;
+        return 3;
     }
 
     public void stop() {
@@ -401,7 +396,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     void createWave() {
         aliens.clear();
         String[] baseRows = chap.waves[wave - 1];
-        double chapterHpScale = enemyHpMult * (1.0 + chapter * 0.24 + (subWave - 1) * 0.12);
+        double chapterHpScale = enemyHpMult;
 
         // Increase columns in later chapters / subwaves so creature counts grow!
         int extraCols = Math.min(2, (chapter >= 2 ? 1 : 0) + (subWave >= 2 && difficulty >= 2 ? 1 : 0));
@@ -779,7 +774,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
 
         double bSpeed = p.getBulletSpeed();
-        int dmg = Math.max(1, (int) Math.round(ship.baseDamage * p.getDamageMult()));
+        int dmg = Math.max(1, (int) Math.round(ship.baseDamage * p.getDamageMult() * playerDmgMult));
         int baseCount = ship.weapon == ShipType.TWIN ? 2 : 1;
         int totalBullets = baseCount + p.getExtraBullets();
 
@@ -985,7 +980,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     public void spawnBossLaser(boolean vertical, double pos, double thickness, int warnFrames, int activeFrames) {
-        bossLasers.add(new double[]{vertical ? 1 : 0, pos, thickness, warnFrames, activeFrames, activeFrames});
+        int adjWarn = difficulty == 0 ? warnFrames + 20 : (difficulty == 1 ? warnFrames : (difficulty == 2 ? Math.max(48, warnFrames - 24) : Math.max(38, warnFrames - 36)));
+        double adjThick = difficulty == 0 ? thickness * 0.85 : (difficulty == 1 ? thickness : (difficulty == 2 ? thickness * 1.18 : thickness * 1.32));
+        bossLasers.add(new double[]{vertical ? 1 : 0, pos, adjThick, adjWarn, activeFrames, activeFrames});
         Sound.play("sonar");
     }
 
@@ -1012,7 +1009,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                 for (Player p : players) {
                     if (p.isAlive() && p.canBeHit() && beamRect.intersects(p.hitBox())) {
                         // One-shot lethal on Normal/Hard/Insane (999), heavy 65 dmg on Easy!
-                        int laserDmg = difficulty == 0 ? 65 : 999;
+                        int laserDmg = 22;
                         playerHit(p, laserDmg, true);
                     }
                 }
@@ -1194,7 +1191,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                     if (bossDying == 0) {
                         for (Player p : players) {
                             if (p.isAlive() && boss.getBounds().intersects(p.hitBox()) && p.canBeHit()) {
-                                playerHit(p, 28, false);
+                                playerHit(p, 18, false);
                                 if (gameOver) {
                                     return;
                                 }
@@ -1460,11 +1457,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             int upgId = playerCardChoices[idx][slot];
             Player p = players[idx];
             p.applyUpgrade(upgId);
+            p.downed = false;
+            p.reviveProgress = 0;
+            p.hp = p.maxHp;
+            p.displayHp = p.maxHp;
             Upgrade u = Upgrade.ALL[upgId];
-            popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 14, u.getTitle() + " LV" + p.upg[upgId], u.color));
-            if (p.isAlive()) {
-                p.invincible = Math.max(p.invincible, 50);
-            }
+            popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 14, u.getTitle() + " + FULL HP!", u.color));
+            p.invincible = Math.max(p.invincible, 50);
         }
         Sound.play("powerup");
         levelUpActive = false;
@@ -1609,7 +1608,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     public void spawnMinion(double x, double y, int type) {
-        Alien a = new Alien(x, y, type, enemyHpMult * (1.0 + chapter * 0.18));
+        Alien a = new Alien(x, y, type, enemyHpMult);
         a.minion = true;
         a.state = 1;
         a.diveSpeed = 3.1 * speedMult;
@@ -1755,7 +1754,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             if (a.state != 0 && rnd.nextBoolean()) {
                 continue;
             }
-            double speed = (3.4 + chapter * 0.35) * speedMult;
+            if (a.type == 4 && rnd.nextInt(2) == 0) continue;
+            double speed = (3.3 + chapter * 0.28) * speedMult;
             double ax = a.x + Alien.WIDTH / 2;
             double ay = a.y + Alien.HEIGHT;
             if (a.type == 7) {
@@ -1765,23 +1765,21 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             }
             Player target = nearestTargetPlayer(ax, ay);
             double vx = 0;
-            if (target != null) {
-                double dy = target.y - ay;
-                if ((a.type == 5 || difficulty >= 2 || rnd.nextInt(3) == 0) && dy > 60) {
-                    vx = (target.x + Player.WIDTH / 2 - ax) / dy * speed;
-                    vx = Math.max(-2.6, Math.min(2.6, vx));
+            if (a.type == 5) {
+                if (target != null && target.y - ay > 60) {
+                    vx = Math.max(-2.0, Math.min(2.0, (target.x + Player.WIDTH / 2 - ax) / (target.y - ay) * speed));
                 }
+                enemyBullets.add(new Bullet(ax, ay, vx, speed, -1));
+                enemyBullets.add(new Bullet(ax, ay, vx - 1.15, speed * 0.92, -1));
+                enemyBullets.add(new Bullet(ax, ay, vx + 1.15, speed * 0.92, -1));
+                Sound.play("eshoot");
+                continue;
+            }
+            if ((a.type == 0 || a.type == 4) && target != null && target.y - ay > 60 && (a.type == 4 || rnd.nextBoolean())) {
+                vx = (target.x + Player.WIDTH / 2 - ax) / (target.y - ay) * speed;
+                vx = Math.max(-2.5, Math.min(2.5, vx));
             }
             enemyBullets.add(new Bullet(ax, ay, vx, speed, -1));
-            if (a.type == 5 || difficulty >= 2) {
-                double spread = difficulty >= 3 ? 1.15 : 0.85;
-                if (a.type == 5) {
-                    enemyBullets.add(new Bullet(ax, ay, vx - spread, speed * 0.92, -1));
-                    if (difficulty >= 2) {
-                        enemyBullets.add(new Bullet(ax, ay, vx + spread, speed * 0.92, -1));
-                    }
-                }
-            }
             Sound.play("eshoot");
         }
     }

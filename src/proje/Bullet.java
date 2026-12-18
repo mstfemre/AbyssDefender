@@ -37,11 +37,11 @@ public class Bullet {
         } else if (style <= -2) {
             w = 10;
             h = 10;
-            damage = style == -3 ? 18 : 15;
+            damage = style == -3 ? 7 : 8;
         } else if (enemy) {
             w = 6;
             h = 12;
-            damage = 11;
+            damage = 9;
         } else if (style == 1) {
             w = 4;
             h = 16;

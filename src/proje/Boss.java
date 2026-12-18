@@ -57,26 +57,26 @@ public class Boss {
         extraBullets = difficulty == 0 ? 0 : (difficulty == 1 ? 1 : (difficulty == 2 ? 3 : 4));
         rateScale = difficulty == 0 ? 1.22 : (difficulty == 1 ? 1.0 : (difficulty == 2 ? 0.82 : 0.68));
 
-        double hpDiff = difficulty == 0 ? 0.80 : (difficulty == 1 ? 1.15 : (difficulty == 2 ? 1.65 : 2.35));
+        double hpDiff = difficulty == 0 ? 0.80 : (difficulty == 1 ? 1.15 : (difficulty == 2 ? 1.55 : 2.10));
         int base;
         if (type == MOTHERSHIP) {
             name = "KING CLAW";
-            base = 1850;
+            base = 1900;
         } else if (type == QUEEN) {
             name = "SEA SERPENT";
-            base = 4400;
+            base = 4800;
         } else if (type == FORTRESS) {
             name = "IRON JAW";
-            base = 2550;
+            base = 2700;
         } else if (type == VOLT) {
             name = "VOLT RAY";
-            base = 3900;
+            base = 4200;
         } else {
             name = "THE KRAKEN";
-            base = 3400;
+            base = 3650;
             t = 30;
         }
-        double coopScale = playerCount > 1 ? 1.60 : 1.0;
+        double coopScale = playerCount > 1 ? 1.55 : 1.0;
         maxHp = (int) (base * hpDiff * coopScale);
         hp = maxHp;
         x = W / 2 - w / 2;
@@ -273,15 +273,17 @@ public class Boss {
             g.spawnMinion(cx + 25, y + h / 2, 3);
         }
 
-        if (phase == 3) {
-            if (t % 210 == 70) {
-                g.bossThrowMine(cx - 30, by, -1.3, 2.3 * speedK, false);
-                g.bossThrowMine(cx + 10, by, 1.3, 2.3 * speedK, false);
-            }
-            if (t % 300 == 180) {
-                Player target = g.nearestTargetPlayer(cx, by);
-                double lx = target != null ? (target.x + Player.WIDTH / 2.0) : cx;
-                g.spawnBossLaser(true, lx, 62, 95, 45);
+        if (phase == 3 && t % 210 == 70) {
+            g.bossThrowMine(cx - 30, by, -1.3, 2.3 * speedK, false);
+            g.bossThrowMine(cx + 10, by, 1.3, 2.3 * speedK, false);
+        }
+        if ((phase == 3 || (difficulty == 3 && phase >= 2)) && t % (difficulty == 3 ? 200 : 300) == 120) {
+            Player target = g.nearestTargetPlayer(cx, by);
+            double lx = target != null ? (target.x + Player.WIDTH / 2.0) : cx;
+            g.spawnBossLaser(true, lx, 62, 95, 45);
+            if (difficulty == 3 && phase == 3) {
+                double lx2 = lx < W / 2.0 ? Math.min(W - 60, lx + 160) : Math.max(60, lx - 160);
+                g.spawnBossLaser(true, lx2, 56, 95, 45);
             }
         }
     }
@@ -320,7 +322,7 @@ public class Boss {
             }
         }
 
-        if (phase == 2 && t % 280 == 160) {
+        if ((phase == 2 || (difficulty == 3 && phase >= 2)) && t % (difficulty == 3 ? 185 : 280) == 110) {
             // Horizontal side laser across player zone
             Player target = g.nearestTargetPlayer(cx, cy);
             double ly = target != null ? (target.y + Player.HEIGHT / 2.0) : (H - 140);
@@ -328,7 +330,7 @@ public class Boss {
             g.spawnBossLaser(false, ly, 54, 95, 42);
         }
 
-        if (phase == 3 && t % 270 == 135) {
+        if (phase == 3 && t % (difficulty == 3 ? 180 : 270) == 135) {
             Player target = g.nearestTargetPlayer(cx, cy);
             double lx = target != null ? (target.x + Player.WIDTH / 2.0) : (W / 2.0);
             g.spawnBossLaser(true, Math.max(60, lx - 110), 58, 95, 45);
@@ -376,10 +378,14 @@ public class Boss {
             }
         }
 
+        if (difficulty == 3 && phase == 2 && t % 230 == 115) {
+            g.spawnBossLaser(true, 160, 54, 96, 46);
+            g.spawnBossLaser(true, 480, 54, 96, 46);
+        }
         if (phase == 3) {
-            if (t % 330 == 165) {
+            if (t % (difficulty == 3 ? 210 : 330) == 140) {
                 // 3-lane vertical laser barrage with wide safe gaps
-                int offset = ((t / 330) % 2 == 0) ? 0 : 75;
+                int offset = ((t / (difficulty == 3 ? 210 : 330)) % 2 == 0) ? 0 : 75;
                 g.spawnBossLaser(true, 100 + offset, 56, 96, 46);
                 g.spawnBossLaser(true, 310 + (offset == 0 ? 0 : -50), 56, 96, 46);
                 g.spawnBossLaser(true, 520 - offset, 56, 96, 46);
@@ -436,7 +442,12 @@ public class Boss {
             if (phase >= 2 && t % 230 == 115) {
                 g.triggerInkSplat();
             }
-            if (phase >= 2 && t % 250 == 90) {
+            if (difficulty == 3 && phase == 1 && t % 240 == 120) {
+                Player target = g.nearestTargetPlayer(cx, cy);
+                double lx = target != null ? target.x + Player.WIDTH / 2.0 : W / 2.0;
+                g.spawnBossLaser(true, lx, 54, 95, 45);
+            }
+            if (phase >= 2 && t % (difficulty == 3 ? 165 : 250) == 90) {
                 Player target = g.nearestTargetPlayer(cx, cy);
                 double lx = target != null ? (target.x + Player.WIDTH / 2.0) : (W / 2.0);
                 double ly = target != null ? (target.y + Player.HEIGHT / 2.0) : (H - 130);
@@ -478,7 +489,7 @@ public class Boss {
                 fire(g, cx, cy, t * 0.013 + i * Math.PI / 5, 2.6 * speedK, -2);
             }
         }
-        if (phase >= 2 && t % 300 == 100) {
+        if (phase >= 2 && t % (difficulty == 3 ? 210 : 300) == 100) {
             Player target = g.nearestTargetPlayer(cx, cy);
             double lx = target != null ? target.x + Player.WIDTH / 2.0 : W / 2.0;
             if (phase == 2) {
