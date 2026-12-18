@@ -76,7 +76,7 @@ public class Bullet {
     }
 
     public boolean isOut() {
-        return y < -28 || y > GalaxyDefender.H + 28 || x < -28 || x > GalaxyDefender.W + 28;
+        return y < -28 || y > AbyssDefender.H + 28 || x < -28 || x > AbyssDefender.W + 28;
     }
 
     public Rectangle getBounds() {

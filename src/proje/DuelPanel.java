@@ -28,14 +28,14 @@ import javax.swing.Timer;
 public class DuelPanel extends JPanel implements ActionListener, KeyListener, FocusListener {
 
     public static final int DUEL_MODE = 3;
-    static final int W = GalaxyDefender.W;
-    static final int H = GalaxyDefender.H;
+    static final int W = AbyssDefender.W;
+    static final int H = AbyssDefender.H;
     static final int MID_Y = H / 2;
     static final Color currentBand = new Color(30, 210, 200, 18);
     static final Color currentFoam = new Color(175, 255, 250, 150);
     static final BufferedImage currentWave = makeCurrentWave();
 
-    GalaxyDefender frame;
+    AbyssDefender frame;
     Ocean stars = new Ocean();
     Timer timer = new Timer(16, this);
     Random rnd = new Random();
@@ -81,7 +81,7 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
     Color green = new Color(120, 245, 140);
     Color red = new Color(255, 75, 80);
 
-    public DuelPanel(GalaxyDefender frame) {
+    public DuelPanel(AbyssDefender frame) {
         this.frame = frame;
         setPreferredSize(new Dimension(W, H));
         setBackground(Color.BLACK);

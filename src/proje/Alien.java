@@ -70,7 +70,7 @@ public class Alien {
             double vx = (targetX - x - WIDTH / 2) * 0.03;
             vx = Math.max(-3, Math.min(3, vx));
             x += (vx + Math.sin(y / 25.0) * 1.5) * f;
-            if (y > GalaxyDefender.H + 30) {
+            if (y > AbyssDefender.H + 30) {
                 if (minion) {
                     dead = true;
                 } else {

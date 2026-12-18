@@ -148,7 +148,7 @@ public class PowerUp {
     public boolean update(double f) {
         y += 1.45 * f;
         t++;
-        return y < GalaxyDefender.H + 24;
+        return y < AbyssDefender.H + 24;
     }
 
     public Rectangle getBounds() {

@@ -10,12 +10,12 @@ import java.awt.image.BufferedImage;
 public class Boss {
 
     public static final int MOTHERSHIP = 0; // King Claw
-    public static final int QUEEN = 1;      // Jelly Queen
+    public static final int QUEEN = 1;      // Sea Serpent
     public static final int FORTRESS = 2;   // Iron Jaw
     public static final int EYE = 3;        // The Kraken
 
-    static final int W = GalaxyDefender.W;
-    static final int H = GalaxyDefender.H;
+    static final int W = AbyssDefender.W;
+    static final int H = AbyssDefender.H;
 
     int type;
     int difficulty;
@@ -34,6 +34,14 @@ public class Boss {
     float alpha = 1f;
     BufferedImage img;
     BufferedImage white;
+    static final int SEGS = 12;
+    static final int[] SEG_SIZE = {45, 35, 25};
+    double[] trailX = new double[600];
+    double[] trailY = new double[600];
+    int trailHead = 0;
+    int[] segX = new int[SEGS];
+    int[] segY = new int[SEGS];
+    int[] segS = new int[SEGS];
 
     public Boss(int type, int difficulty, int playerCount) {
         this.type = type;
@@ -54,14 +62,14 @@ public class Boss {
             name = "KING CLAW";
             base = 1850;
         } else if (type == QUEEN) {
-            name = "JELLY QUEEN";
-            base = 2550;
+            name = "SEA SERPENT";
+            base = 4400;
         } else if (type == FORTRESS) {
             name = "IRON JAW";
-            base = 3400;
+            base = 2550;
         } else {
             name = "THE KRAKEN";
-            base = 4400;
+            base = 3400;
             t = 30;
         }
         double coopScale = playerCount > 1 ? 1.60 : 1.0;
@@ -70,6 +78,82 @@ public class Boss {
         x = W / 2 - w / 2;
         baseX = x;
         y = -h - 10;
+        if (type == QUEEN) {
+            for (int i = 0; i < trailX.length; i++) {
+                trailX[i] = x + w / 2.0;
+                trailY[i] = y + h * 0.35 - (trailX.length - 1 - i) * 2;
+            }
+            trailHead = trailX.length - 1;
+            layoutBody();
+        }
+    }
+
+    void recordTrail() {
+        trailHead = (trailHead + 1) % trailX.length;
+        trailX[trailHead] = x + w / 2.0;
+        trailY[trailHead] = y + h * 0.35;
+        layoutBody();
+    }
+
+    void layoutBody() {
+        double need = 30;
+        double acc = 0;
+        int seg = 0;
+        double px = trailX[trailHead];
+        double py = trailY[trailHead];
+        double dirX = 0;
+        double dirY = -1;
+        for (int k = 1; k < trailX.length && seg < SEGS; k++) {
+            int j = (trailHead - k + trailX.length) % trailX.length;
+            double dx = trailX[j] - px;
+            double dy = trailY[j] - py;
+            double d = Math.sqrt(dx * dx + dy * dy);
+            px = trailX[j];
+            py = trailY[j];
+            if (d < 0.0001) {
+                continue;
+            }
+            dirX = dx / d;
+            dirY = dy / d;
+            acc += d;
+            if (acc >= need) {
+                placeSegment(seg, px, py, dirX, dirY);
+                seg++;
+                acc = 0;
+                need = seg < 5 ? 24 : (seg < 10 ? 18 : 13);
+            }
+        }
+        for (; seg < SEGS; seg++) {
+            placeSegment(seg, px, py, dirX, dirY);
+        }
+    }
+
+    void placeSegment(int seg, double px, double py, double dirX, double dirY) {
+        int kind = seg < 5 ? 0 : (seg < 10 ? 1 : 2);
+        int size = SEG_SIZE[kind];
+        double wave = Math.sin(t * 0.12 - seg * 0.75) * (3 + seg * 0.7);
+        segS[seg] = kind;
+        segX[seg] = (int) Math.round(px - dirY * wave) - size / 2;
+        segY[seg] = (int) Math.round(py + dirX * wave) - size / 2;
+    }
+
+    public boolean hitTest(Rectangle r) {
+        if (r.intersects(getBounds())) {
+            return true;
+        }
+        if (type != QUEEN) {
+            return false;
+        }
+        for (int i = 0; i < SEGS; i++) {
+            int size = SEG_SIZE[segS[i]];
+            int sx = segX[i] + 3;
+            int sy = segY[i] + 3;
+            int ss = size - 6;
+            if (r.x < sx + ss && r.x + r.width > sx && r.y < sy + ss && r.y + r.height > sy) {
+                return true;
+            }
+        }
+        return false;
     }
 
     int scaledRate(int base) {
@@ -120,6 +204,9 @@ public class Boss {
             if (y >= 114) {
                 y = 114;
                 entering = false;
+            }
+            if (type == QUEEN) {
+                recordTrail();
             }
             return;
         }
@@ -193,13 +280,14 @@ public class Boss {
         }
     }
 
-    // Boss 2: JELLY QUEEN / HIVE QUEEN
+    // Boss 4: SEA SERPENT
     // P1: Aimed venom spread + minion jellyfish/crabs
     // P2: Radial spore ring + Horizontal side-to-side telegraphed Giant Laser!
     // P3: Double spiral spores + Twin vertical telegraphed Giant Lasers + Puffer minions!
     void updateQueen(GamePanel g) {
-        x = baseX + Math.sin(t * speedK / 68.0) * 185;
-        y = 114 + Math.sin(t * speedK / 34.0) * 20;
+        x = baseX + Math.sin(t * speedK / 70.0) * 190 + Math.sin(t * speedK / 23.0) * 22;
+        y = 114 + Math.sin(t * speedK / 47.0) * 64;
+        recordTrail();
         double cx = x + w / 2.0;
         double cy = y + h * 0.6;
 
@@ -368,6 +456,14 @@ public class Boss {
         Composite old = g.getComposite();
         if (alpha < 1f) {
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0f, alpha)));
+        }
+        if (type == QUEEN) {
+            for (int i = SEGS - 1; i >= 0; i--) {
+                g.drawImage(Sprites.serpentSeg[segS[i]], segX[i], segY[i], null);
+                if (flash > 0) {
+                    g.drawImage(Sprites.serpentSegWhite[segS[i]], segX[i], segY[i], null);
+                }
+            }
         }
         if (phase >= 2) {
             int a = 30 + (t % 20) * 3;

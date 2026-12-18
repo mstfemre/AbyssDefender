@@ -27,7 +27,7 @@ import javax.swing.Timer;
 
 public class HangarPanel extends JPanel implements ActionListener, KeyListener, MouseListener, MouseMotionListener {
 
-    GalaxyDefender frame;
+    AbyssDefender frame;
     Ocean stars = new Ocean();
     Timer timer = new Timer(16, this);
     int mode;
@@ -48,9 +48,9 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         new Color(205, 170, 255), new Color(255, 210, 135)
     };
 
-    public HangarPanel(GalaxyDefender frame) {
+    public HangarPanel(AbyssDefender frame) {
         this.frame = frame;
-        setPreferredSize(new Dimension(GalaxyDefender.W, GalaxyDefender.H));
+        setPreferredSize(new Dimension(AbyssDefender.W, AbyssDefender.H));
         setBackground(Color.BLACK);
         setLayout(null);
         setFocusable(true);

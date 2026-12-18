@@ -38,10 +38,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     public static boolean autoFire = false;
 
-    static final int W = GalaxyDefender.W;
-    static final int H = GalaxyDefender.H;
+    static final int W = AbyssDefender.W;
+    static final int H = AbyssDefender.H;
 
-    GalaxyDefender frame;
+    AbyssDefender frame;
     Random rnd = new Random();
     Ocean stars = new Ocean();
 
@@ -139,7 +139,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     Color gold = new Color(255, 210, 70);
     Color red = new Color(255, 70, 70);
 
-    public GamePanel(GalaxyDefender frame) {
+    public GamePanel(AbyssDefender frame) {
         this.frame = frame;
         setPreferredSize(new Dimension(W, H));
         setBackground(Color.BLACK);
@@ -1177,7 +1177,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                 if (boss.solid()) {
                     for (int i = bullets.size() - 1; i >= 0; i--) {
                         Bullet b = bullets.get(i);
-                        if (b.getBounds().intersects(boss.getBounds())) {
+                        if (boss.hitTest(b.getBounds())) {
                             bullets.remove(i);
                             if (b.explosive) {
                                 explodePlayerBomb(b);

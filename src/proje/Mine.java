@@ -43,13 +43,13 @@ public class Mine {
         if (x < 6 && vx < 0) {
             vx = -vx;
         }
-        if (x + SIZE > GalaxyDefender.W - 6 && vx > 0) {
+        if (x + SIZE > AbyssDefender.W - 6 && vx > 0) {
             vx = -vx;
         }
     }
 
     public boolean isOut() {
-        return y > GalaxyDefender.H + 24;
+        return y > AbyssDefender.H + 24;
     }
 
     public Rectangle getBounds() {

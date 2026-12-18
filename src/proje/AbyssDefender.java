@@ -5,7 +5,7 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-public class GalaxyDefender extends JFrame {
+public class AbyssDefender extends JFrame {
 
     public static final int W = 640;
     public static final int H = 720;
@@ -25,7 +25,7 @@ public class GalaxyDefender extends JFrame {
     String screen = "menu";
     KeyCombo combo;
 
-    public GalaxyDefender() {
+    public AbyssDefender() {
         Progress.getUnlocked();
         setTitle("Abyss Defender");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -171,7 +171,7 @@ public class GalaxyDefender extends JFrame {
         }
         SwingUtilities.invokeLater(new Runnable() {
             public void run() {
-                new GalaxyDefender();
+                new AbyssDefender();
             }
         });
     }

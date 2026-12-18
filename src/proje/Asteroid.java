@@ -135,13 +135,13 @@ public class Asteroid {
         if (x < 0 && vx < 0) {
             vx = -vx;
         }
-        if (x + px > GalaxyDefender.W && vx > 0) {
+        if (x + px > AbyssDefender.W && vx > 0) {
             vx = -vx;
         }
     }
 
     public boolean isOut() {
-        return y > GalaxyDefender.H + 10;
+        return y > AbyssDefender.H + 10;
     }
 
     public Rectangle getBounds() {

@@ -48,13 +48,13 @@ public class Ocean {
     int front = 0;
     int strip = 0;
     int stripTick = 0;
-    static final int STRIPS = GalaxyDefender.WEB ? 8 : 4;
+    static final int STRIPS = AbyssDefender.WEB ? 8 : 4;
     BufferedImage[] bubbleImg = new BufferedImage[8];
     BufferedImage[][] fishImg = new BufferedImage[2][24];
 
     public Ocean() {
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
+        int w = AbyssDefender.W;
+        int h = AbyssDefender.H;
         for (int i = 0; i < bubbleCount; i++) {
             bx[i] = rnd.nextInt(w);
             by[i] = rnd.nextInt(h);
@@ -81,20 +81,20 @@ public class Ocean {
     public void setTheme(Color tint) {
         currentTint = tint;
         abyssMode = tint != null && tint.getBlue() > 200 && tint.getRed() > 140 && tint.getGreen() < 120;
-        backdrop = makeBackdrop(GalaxyDefender.W, GalaxyDefender.H, tint);
+        backdrop = makeBackdrop(AbyssDefender.W, AbyssDefender.H, tint);
         resetLayers();
     }
 
     void resetLayers() {
         for (int k = 0; k < 2; k++) {
             if (layers[k] == null) {
-                layers[k] = new BufferedImage(GalaxyDefender.W, GalaxyDefender.H, BufferedImage.TYPE_INT_RGB);
+                layers[k] = new BufferedImage(AbyssDefender.W, AbyssDefender.H, BufferedImage.TYPE_INT_RGB);
                 layerPx[k] = ((DataBufferInt) layers[k].getRaster().getDataBuffer()).getData();
             }
             backPx = ((DataBufferInt) backdrop.getRaster().getDataBuffer()).getData();
             System.arraycopy(backPx, 0, layerPx[k], 0, backPx.length);
             if (!abyssMode) {
-                drawRays(layerPx[k], tick, 0, GalaxyDefender.H);
+                drawRays(layerPx[k], tick, 0, AbyssDefender.H);
             }
         }
         strip = 0;
@@ -102,8 +102,8 @@ public class Ocean {
     }
 
     void drawRays(int[] px, int t, int y0, int y1) {
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
+        int w = AbyssDefender.W;
+        int h = AbyssDefender.H;
         for (int i = 0; i < 4; i++) {
             int sway = (int) (Math.sin(t / 45.0 + i * 1.4) * 26);
             rayLeft[i] = 70 + i * 155 + sway;
@@ -136,8 +136,8 @@ public class Ocean {
     }
 
     void renderStrip() {
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
+        int w = AbyssDefender.W;
+        int h = AbyssDefender.H;
         if (strip == 0) {
             stripTick = tick;
         }
@@ -282,8 +282,8 @@ public class Ocean {
 
     public void update(double factor) {
         tick++;
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
+        int w = AbyssDefender.W;
+        int h = AbyssDefender.H;
         kelpScroll += 0.9 * factor;
 
         for (int i = 0; i < bubbleCount; i++) {
@@ -314,8 +314,8 @@ public class Ocean {
     }
 
     public void draw(Graphics2D g) {
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
+        int w = AbyssDefender.W;
+        int h = AbyssDefender.H;
         if (abyssMode) {
             g.drawImage(backdrop, 0, 0, null);
         } else {

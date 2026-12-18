@@ -7,10 +7,10 @@ if not exist "docs" mkdir "docs"
 
 if exist "%JDK%\javac.exe" (
     "%JDK%\javac.exe" --release 8 -encoding UTF-8 -d "build\classes" src\proje\*.java
-    "%JDK%\jar.exe" cfe "dist\AbyssDefender.jar" proje.GalaxyDefender -C "build\classes" .
+    "%JDK%\jar.exe" cfe "dist\AbyssDefender.jar" proje.AbyssDefender -C "build\classes" .
 ) else (
     javac --release 8 -encoding UTF-8 -d "build\classes" src\proje\*.java
-    jar cfe "dist\AbyssDefender.jar" proje.GalaxyDefender -C "build\classes" .
+    jar cfe "dist\AbyssDefender.jar" proje.AbyssDefender -C "build\classes" .
 )
 
 copy /Y "dist\AbyssDefender.jar" "docs\AbyssDefender.jar" >nul

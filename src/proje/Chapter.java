@@ -46,11 +46,11 @@ public class Chapter {
         ALL[0] = c;
 
         c = new Chapter();
-        c.oceanTitle = "VENOM CURRENT";
-        c.oceanStory = "Toxic jellyfish blooms choke the currents.";
-        c.oceanBoss = "JELLY QUEEN";
-        c.bossType = Boss.QUEEN;
-        c.oceanColor = new Color(245, 95, 185);
+        c.oceanTitle = "SUNKEN TRENCH";
+        c.oceanStory = "Armored beasts prowl the shipwreck graveyard.";
+        c.oceanBoss = "IRON JAW";
+        c.bossType = Boss.FORTRESS;
+        c.oceanColor = new Color(110, 210, 155);
         c.speed = 0.8;
         c.waves = new String[][]{
             {"33333333", "11111111", "22222222"},
@@ -60,11 +60,11 @@ public class Chapter {
         ALL[1] = c;
 
         c = new Chapter();
-        c.oceanTitle = "SUNKEN TRENCH";
-        c.oceanStory = "Armored beasts prowl the shipwreck graveyard.";
-        c.oceanBoss = "IRON JAW";
-        c.bossType = Boss.FORTRESS;
-        c.oceanColor = new Color(110, 210, 155);
+        c.oceanTitle = "MIDNIGHT ZONE";
+        c.oceanStory = "Eight ancient arms rise from the black water.";
+        c.oceanBoss = "THE KRAKEN";
+        c.bossType = Boss.EYE;
+        c.oceanColor = new Color(165, 90, 245);
         c.speed = 0.75;
         c.waves = new String[][]{
             {"44444444", "11111111", "22222222"},
@@ -75,10 +75,10 @@ public class Chapter {
 
         c = new Chapter();
         c.oceanTitle = "DARK ABYSS";
-        c.oceanStory = "Eight ancient arms rise from the pitch-black deep.";
-        c.oceanBoss = "THE KRAKEN";
-        c.bossType = Boss.EYE;
-        c.oceanColor = new Color(165, 90, 245);
+        c.oceanStory = "An ancient serpent coils through the black deep.";
+        c.oceanBoss = "SEA SERPENT";
+        c.bossType = Boss.QUEEN;
+        c.oceanColor = new Color(80, 220, 150);
         c.speed = 0.95;
         c.waves = new String[][]{
             {"33333333", "55555555", "44666644", "33333333"},

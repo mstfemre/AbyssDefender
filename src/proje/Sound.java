@@ -50,7 +50,7 @@ public class Sound implements Runnable {
         if (engine != null) {
             return;
         }
-        if (GalaxyDefender.WEB) {
+        if (AbyssDefender.WEB) {
             sfx = new HashMap<String, short[]>();
             Thread g = new Thread(new Runnable() {
                 public void run() {
@@ -153,14 +153,14 @@ public class Sound implements Runnable {
         try {
             AudioFormat f = new AudioFormat(SR, 16, 1, true, false);
             line = AudioSystem.getSourceDataLine(f);
-            line.open(f, GalaxyDefender.WEB ? 8192 : 4096);
+            line.open(f, AbyssDefender.WEB ? 8192 : 4096);
             line.start();
         } catch (Exception e) {
             ok = false;
             System.out.println("Ses cihazi acilamadi");
             return;
         }
-        int n = GalaxyDefender.WEB ? 512 : 256;
+        int n = AbyssDefender.WEB ? 512 : 256;
         int msh = Music.SR == SR ? 0 : 1;
         float[] mix = new float[n];
         byte[] out = new byte[n * 2];

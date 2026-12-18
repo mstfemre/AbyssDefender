@@ -21,11 +21,11 @@ public class KeyCombo implements KeyEventDispatcher {
     static int[] SEQ = {38, 38, 40, 40, 37, 39, 37, 39, 66, 65};
     static int[] CODES = {74459666, 72786632, 66891760, 63289349, 70945108};
 
-    GalaxyDefender frame;
+    AbyssDefender frame;
     String typed = "";
     int[] history = new int[10];
 
-    public KeyCombo(GalaxyDefender frame) {
+    public KeyCombo(AbyssDefender frame) {
         this.frame = frame;
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this);
     }
@@ -178,7 +178,7 @@ public class KeyCombo implements KeyEventDispatcher {
         g.setFont(font);
         FontMetrics fm = g.getFontMetrics();
         int w = fm.stringWidth(toast) + 40;
-        int x = (GalaxyDefender.W - w) / 2;
+        int x = (AbyssDefender.W - w) / 2;
         Polygon p = PixelButton.chamfer(x, y, w, 36, 8);
         g.setColor(new Color(40, 25, 0, a * 85 / 100));
         g.fillPolygon(p);

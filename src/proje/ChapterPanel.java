@@ -27,7 +27,7 @@ import javax.swing.Timer;
 
 public class ChapterPanel extends JPanel implements ActionListener, KeyListener, MouseListener, MouseMotionListener {
 
-    GalaxyDefender frame;
+    AbyssDefender frame;
     Ocean stars = new Ocean();
     Timer timer = new Timer(16, this);
     int difficulty;
@@ -43,9 +43,9 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
     Color aqua = new Color(80, 235, 210);
     Color gray, dim, clearedColor, newColor;
 
-    public ChapterPanel(GalaxyDefender frame) {
+    public ChapterPanel(AbyssDefender frame) {
         this.frame = frame;
-        setPreferredSize(new Dimension(GalaxyDefender.W, GalaxyDefender.H));
+        setPreferredSize(new Dimension(AbyssDefender.W, AbyssDefender.H));
         setBackground(Color.BLACK);
         setLayout(null);
         setFocusable(true);
@@ -182,7 +182,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
 
     void center(Graphics2D g, String s, int y) {
         FontMetrics fm = g.getFontMetrics();
-        g.drawString(s, (GalaxyDefender.W - fm.stringWidth(s)) / 2, y);
+        g.drawString(s, (AbyssDefender.W - fm.stringWidth(s)) / 2, y);
     }
 
     protected void paintComponent(Graphics g) {

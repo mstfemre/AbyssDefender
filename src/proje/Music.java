@@ -4,7 +4,7 @@ import java.util.HashMap;
 
 public class Music {
 
-    static final int SR = GalaxyDefender.WEB ? Sound.SR / 2 : Sound.SR;
+    static final int SR = AbyssDefender.WEB ? Sound.SR / 2 : Sound.SR;
     static long bootAt = System.currentTimeMillis();
     static HashMap<String, short[]> tracks = new HashMap<String, short[]>();
     static java.util.HashSet<String> loading = new java.util.HashSet<String>();
@@ -101,7 +101,7 @@ public class Music {
     }
 
     static void waitBoot() {
-        if (GalaxyDefender.WEB) {
+        if (AbyssDefender.WEB) {
             long left = bootAt + 2500 - System.currentTimeMillis();
             if (left > 0) {
                 try {
@@ -127,7 +127,7 @@ public class Music {
     }
 
     static short[] loadCache(String key) {
-        if (!GalaxyDefender.WEB) {
+        if (!AbyssDefender.WEB) {
             return null;
         }
         try {
@@ -164,7 +164,7 @@ public class Music {
     }
 
     static void saveCache(String key, short[] d) {
-        if (!GalaxyDefender.WEB) {
+        if (!AbyssDefender.WEB) {
             return;
         }
         try {
@@ -193,7 +193,7 @@ public class Music {
     static long lastBreath = 0;
 
     static void breathe() {
-        if (GalaxyDefender.WEB) {
+        if (AbyssDefender.WEB) {
             long now = System.nanoTime();
             if (now - lastBreath > 3000000L) {
                 try {

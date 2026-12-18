@@ -21,78 +21,78 @@ public class ShipType {
     public static final int BASE_SKILL_COOLDOWN = 900; // 15 seconds at 60 FPS
 
     static String[] MARLIN_SUB = {
-        ".......P.......",
-        "......PPP......",
-        "......WCW......",
-        ".....YCCCY.....",
-        "....YYYYYYY....",
-        "..GGYYBBBYYGG..",
-        "..GGYYBBBYYGG..",
-        "....YYYYYYY....",
-        "....YYGGGYY....",
-        ".....YYYYY.....",
-        "....GG.Y.GG....",
-        "......G.G......"
+        "......PWP......",
+        ".....PWCWP.....",
+        ".....PCCCP.....",
+        ".....PWBWP.....",
+        "..Y..PWBWP..Y..",
+        ".YY.PPWBWPP.YY.",
+        "YYYPPWWWWWPPYYY",
+        ".YPPWWYYYWWPPY.",
+        "..G.PWWBWWP.G..",
+        "....PPWWWPP....",
+        "....GG.P.GG....",
+        "....GG...GG...."
     };
 
     static String[] BARRACUDA_SUB = {
         ".......W.......",
+        ".......R.......",
         "......RWR......",
         "......RCR......",
         ".....RRCRR.....",
-        ".....RRRRR.....",
-        "...DRRRWRRRD...",
-        "..DDRRRWRRRDD..",
-        ".DD.RRRRRRR.DD.",
-        "....DRRRRRD....",
-        ".....RRRRR.....",
-        "....DD.R.DD....",
+        ".....RWWWR.....",
+        "....DRRWRRD....",
+        "...DDRRWRRDD...",
+        "..DD.RRWRR.DD..",
+        ".DD...RWR...DD.",
+        "D....DGWGD....D",
         "......G.G......"
     };
 
     static String[] TORTUGA_SUB = {
-        ".....GGGGG.....",
-        "...GGCCCCCGG...",
-        "..GOOCCCCCOOG..",
-        ".OOOOOWWWOOOOO.",
-        "OOODOWWWWWODOOO",
-        "OODDDWWGWWDDDOO",
-        "OOODOWWGWWODOOO",
-        ".OOOOOWWWOOOOO.",
-        "..OOOOOOOOOOO..",
-        "...GG.OOO.GG...",
-        "..GG.......GG..",
-        "..............."
+        "......GGG......",
+        ".....GCCCG.....",
+        "....OGCCCGO....",
+        "..OOOWGGGWOOO..",
+        ".OOWWWWWWWWWOO.",
+        "OOWOOWWOWWOOWOO",
+        "OWWOOOWWWOOOWWO",
+        "OOWOOWWOWWOOWOO",
+        ".OOWWWWWWWWWOO.",
+        "..OOOWGGGWOOO..",
+        "..DD..OOO..DD..",
+        "..DD.......DD.."
     };
 
     static String[] MEDUSA_SUB = {
-        ".....CCCCC.....",
-        "...CCWWWWWCC...",
-        "..CPPPPPPPPPC..",
-        ".CPPMWWWWWMPPC.",
-        "CPPMMWWWWWMMMPC",
-        "CPPPPPWWWWPPPPC",
-        ".CPPPPMMMPPPPC.",
-        "..CPPPPPPPPPC..",
-        "...CC.PPP.CC...",
-        "..C...P.P...C..",
+        "......WWW......",
+        ".....WCCCW.....",
+        "P....WCCCW....P",
+        "PP..PPWWWPP..PP",
+        ".PPPMPPWPPMPPP.",
+        "..PPMPPWPPMPP..",
+        "...PPMPPPMPP...",
+        "....PPMMMPP....",
+        "....PMPWPMP....",
+        ".....M.M.M.....",
         ".....M...M.....",
         "..............."
     };
 
     static String[] LEVIATHAN_SUB = {
         "...Y.......Y...",
-        "..YGY..W..YGY..",
-        "..YGY.WCW.YGY..",
-        ".GGDDWWCWWDDGG.",
-        "GGDDDDCCCDDDDGG",
-        "GDDYYYYYYYYYDDG",
-        "GDDYYDDDDDYYDDG",
-        "GGDDDDYYYYDDDGG",
-        ".GGDDDDDDDDDGG.",
-        "..GGDDDDDDDGG..",
-        "...YY.GGG.YY...",
-        ".....G...G....."
+        "..YWY.....YWY..",
+        "..GWG.GGG.GWG..",
+        ".GGWGGWCWGGWGG.",
+        "GGGGGWCCCWGGGGG",
+        "GGDGYYYYYYYGDGG",
+        "GDDGYWWWWWYGDDG",
+        "GGDGGGGGGGGGDGG",
+        ".GGDDYYYYYDDGG.",
+        "..GGGYYYYYGGG..",
+        "...GDD.G.DDG...",
+        "....D.....D...."
     };
 
     int id;

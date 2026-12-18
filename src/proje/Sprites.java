@@ -107,70 +107,100 @@ public class Sprites {
     };
 
     static String[] KING_CLAW = mirror(new String[]{
-        "CC...........",
-        "CCC.......WW.",
-        "CC.C.....WYB.",
-        ".CCCC...RRRRR",
-        "..CCC..RRRRRR",
-        "...CC.RROORRR",
-        "....CRRROORRR",
-        "....RRRRDDRRR",
-        "...RRRRRRRRRR",
-        "..RR.RRRRRRRR",
-        ".RR...DDDDDDD",
-        "RR..RR..DDDDD",
-        "R..RR....RRRR",
-        "..R.........."
+        ".CCC.........",
+        "CC.CC........",
+        "CC..C...W....",
+        "CCC.C...B....",
+        ".CCCC...Y....",
+        "..CC...RRRRRR",
+        "...CC.RROROOR",
+        "....CRRRRRRRR",
+        "D..RRRRDRRRRR",
+        ".DD.RRRRRRDRR",
+        "D..DRRRRRRRRR",
+        ".DD..DRRRRRRR",
+        "D...D..DDDDDD",
+        "....D........"
     });
 
-    static String[] JELLY_QUEEN = mirror(new String[]{
-        "........CCCCC",
-        "......CCCWWWC",
-        "....CCCCWWCCC",
-        "...PPPPPPPPPP",
-        "..PPPPYPPPYPP",
-        ".PPPPPYPPPYPP",
-        "PPPPPPPPPPPPP",
-        "CCCCCCCCCCCCC",
-        ".MM..MMM..MMM",
-        "..MM..MM...MM",
-        ".MM....MM..MM",
-        "..MM..MM....M",
-        "...M...MM...M",
-        "..M.....M...."
+    static String[] SERPENT = mirror(new String[]{
+        "......D...",
+        "......DD..",
+        "F....GGGGG",
+        "FF..GGDGGG",
+        ".FFFGGYDGG",
+        "..FFGGGGGG",
+        ".FFFGGGGLG",
+        "FF..GGGLLL",
+        "F....GLLDL",
+        ".....GWRRR",
+        "......GRRR",
+        ".......WRW",
+        ".......GLL",
+        ".......GGG"
     });
+
+    static String[] SERPENT_BIG = {
+        "...GGG...",
+        ".GGGGGGG.",
+        ".GGLLLGG.",
+        "GGLLFLLGG",
+        "GGLFFFLGG",
+        "GGLLFLLGG",
+        ".GGLLLGG.",
+        ".GGGGGGG.",
+        "...GGG..."
+    };
+
+    static String[] SERPENT_MID = {
+        "..GGG..",
+        ".GGLGG.",
+        "GGLFLGG",
+        "GLFFFLG",
+        "GGLFLGG",
+        ".GGLGG.",
+        "..GGG.."
+    };
+
+    static String[] SERPENT_TAIL = {
+        ".F.F.",
+        "FGGGF",
+        ".GLG.",
+        "FGGGF",
+        ".F.F."
+    };
 
     static String[] IRON_JAW = mirror(new String[]{
         "...........DD",
-        "..........DDD",
-        "........BBBBB",
-        "......BBBBBBB",
-        "....BBBBLLLBB",
-        "..BBBBYYBBBBB",
-        "BBBBBBYRBBBBB",
-        ".BBBBBBBBBBBB",
-        "..BBBWWWWWWWW",
-        "...BBW.W.W.W.",
-        "....BW.W.W.W.",
-        "....BBBBLLLLL",
-        "......BBBBBBB"
+        "..........DBB",
+        ".........DBBB",
+        "......DDDBBBB",
+        "....DDBBBBBBB",
+        "..DDBBBLLBBBB",
+        "DDBBBBLLLLLLL",
+        ".DDBYRBLLLLLL",
+        "..DDBBBDDDDDD",
+        "...DDBDWDWDWD",
+        "....DDRRRRRRR",
+        ".....DDWDWDWD",
+        ".......DDDDDD"
     });
 
     static String[] KRAKEN_HEAD = mirror(new String[]{
         "........DDDDD",
-        "......DDKRRRR",
-        ".....DRKRRRRR",
+        "......DDRRRRR",
+        ".....DRRKRRRR",
         "....DRRRRRRRR",
-        "...DRRKRWWWWW",
-        "..DRRRRWWWWWW",
-        "..DRRRRWWWWWW",
-        "..DRRRRWWWWWW",
-        "...DRRRWWWWWW",
-        "..DDRRRRRRRRR",
-        ".DDKRRRRKRRRR",
-        "..DDRR.RR.RRR",
-        ".DD.RR..RR.DD",
-        "D..RR....RR.."
+        "...DRRRDDDDDD",
+        "..DRRRDWWWWWW",
+        "..DRRDWWWWWWW",
+        ".DRKRDWWWWWWW",
+        ".DRRRDWWWWWWW",
+        "..DRRDWWWWWWW",
+        "..DRRRDWWWWWW",
+        "...DRRRDDDDDD",
+        "....DDRRRRRRR",
+        "......DDDDDDD"
     });
 
     public static BufferedImage pearl;
@@ -179,6 +209,8 @@ public class Sprites {
 
     public static BufferedImage[] seaBoss = new BufferedImage[4];
     public static BufferedImage[] seaBossWhite = new BufferedImage[4];
+    public static BufferedImage[] serpentSeg = new BufferedImage[3];
+    public static BufferedImage[] serpentSegWhite = new BufferedImage[3];
 
     static final BufferedImage poisonBubble = make(new String[]{
         "...gggg...", "..grrrrg..", ".grhhhhrg.",
@@ -302,10 +334,17 @@ public class Sprites {
             new Color(255, 115, 55), new Color(215, 45, 50), new Color(255, 175, 80),
             new Color(125, 25, 35), Color.WHITE, new Color(255, 235, 80), new Color(20, 20, 30)
         }, 5);
-        seaBoss[1] = make(JELLY_QUEEN, new char[]{'C', 'W', 'P', 'Y', 'M'}, new Color[]{
-            new Color(120, 245, 255), Color.WHITE, new Color(230, 75, 190),
-            new Color(255, 240, 120), new Color(175, 95, 245)
-        }, 5);
+        char[] serpentKeys = {'G', 'L', 'D', 'F', 'Y', 'W', 'R'};
+        Color[] serpentColors = {
+            new Color(40, 150, 125), new Color(150, 225, 175), new Color(20, 65, 60),
+            new Color(235, 95, 60), new Color(255, 230, 70), new Color(245, 250, 255), new Color(190, 35, 60)
+        };
+        seaBoss[1] = make(SERPENT, serpentKeys, serpentColors, 5);
+        String[][] segRows = {SERPENT_BIG, SERPENT_MID, SERPENT_TAIL};
+        for (int i = 0; i < 3; i++) {
+            serpentSeg[i] = make(segRows[i], serpentKeys, serpentColors, 5);
+            serpentSegWhite[i] = white(segRows[i], 5);
+        }
         seaBoss[2] = make(IRON_JAW, new char[]{'D', 'B', 'L', 'Y', 'R', 'W'}, new Color[]{
             new Color(50, 75, 105), new Color(80, 120, 160), new Color(155, 195, 220),
             new Color(255, 220, 70), new Color(235, 50, 55), new Color(245, 250, 255)
@@ -314,7 +353,7 @@ public class Sprites {
             new Color(75, 22, 85), new Color(155, 42, 130), new Color(90, 245, 220), new Color(240, 235, 245)
         }, 5);
 
-        String[][] seaBossRows = {KING_CLAW, JELLY_QUEEN, IRON_JAW, KRAKEN_HEAD};
+        String[][] seaBossRows = {KING_CLAW, SERPENT, IRON_JAW, KRAKEN_HEAD};
         for (int i = 0; i < 4; i++) {
             seaBossWhite[i] = white(seaBossRows[i], 5);
         }

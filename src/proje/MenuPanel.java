@@ -18,7 +18,7 @@ import javax.swing.Timer;
 
 public class MenuPanel extends JPanel implements ActionListener, KeyListener {
 
-    GalaxyDefender frame;
+    AbyssDefender frame;
     Ocean stars = new Ocean();
     Timer timer = new Timer(16, this);
     int tick = 0;
@@ -50,15 +50,15 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     int shownClassic;
     int shownEndless;
 
-    public MenuPanel(GalaxyDefender frame) {
+    public MenuPanel(AbyssDefender frame) {
         this.frame = frame;
-        setPreferredSize(new Dimension(GalaxyDefender.W, GalaxyDefender.H));
+        setPreferredSize(new Dimension(AbyssDefender.W, AbyssDefender.H));
         setBackground(Color.BLACK);
         setLayout(null);
         setFocusable(true);
         addKeyListener(this);
 
-        int cx = GalaxyDefender.W / 2;
+        int cx = AbyssDefender.W / 2;
 
         classicButton = makeButton("CLASSIC CAMPAIGN", 21, cx - 178, 224, 356, 52, cyan);
         endlessButton = makeButton("ENDLESS ABYSS", 21, cx - 178, 280, 356, 52, cyan);
@@ -75,7 +75,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         insaneButton = makeButton("INSANE", 14, cx + 107, 478, 95, 38, new Color(218, 135, 255));
 
         exitButton = makeButton("EXIT", 15, cx - 66, 586, 132, 38, new Color(150, 170, 200));
-        exitButton.setVisible(!GalaxyDefender.WEB);
+        exitButton.setVisible(!AbyssDefender.WEB);
 
         updateDifficultyButtons();
         updateToggleLabels();
@@ -247,7 +247,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     void buildSettings() {
         int width = 432;
         int mid = width / 2;
-        settings = PixelButton.layer(width, GalaxyDefender.WEB ? 228 : 184);
+        settings = PixelButton.layer(width, AbyssDefender.WEB ? 228 : 184);
         Graphics2D g = PixelButton.painter(settings);
         Color edge = PixelButton.highlight();
         PixelButton.panel(g, 0, 0, width, 138, edge, 0);
@@ -259,13 +259,13 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         PixelButton.label(g, "DIFFICULTY   " + info, mid, 74, PixelButton.LIGHT);
         int height = settings.getHeight() - 148;
         PixelButton.panel(g, 0, 148, width, height, edge, 0);
-        g.setFont(GalaxyDefender.WEB ? PixelButton.BODY : hintFont);
-        int y = GalaxyDefender.WEB ? 178 : 171;
-        PixelButton.label(g, GalaxyDefender.WEB ? "CLASSIC BEST" : "CLASSIC", GalaxyDefender.WEB ? 108 : 80, y, edge);
-        PixelButton.label(g, GalaxyDefender.WEB ? "ENDLESS BEST" : "ENDLESS", GalaxyDefender.WEB ? 324 : 286, y, edge);
+        g.setFont(AbyssDefender.WEB ? PixelButton.BODY : hintFont);
+        int y = AbyssDefender.WEB ? 178 : 171;
+        PixelButton.label(g, AbyssDefender.WEB ? "CLASSIC BEST" : "CLASSIC", AbyssDefender.WEB ? 108 : 80, y, edge);
+        PixelButton.label(g, AbyssDefender.WEB ? "ENDLESS BEST" : "ENDLESS", AbyssDefender.WEB ? 324 : 286, y, edge);
         g.setColor(PixelButton.band());
         g.fillRect(mid, 156, 2, height - 16);
-        if (GalaxyDefender.WEB) {
+        if (AbyssDefender.WEB) {
             g.setFont(classicButton.getFont());
             PixelButton.label(g, String.format("%06d", classicBest), 108, 207, Color.WHITE);
             PixelButton.label(g, String.format("%06d", endlessBest), 324, 207, Color.WHITE);
@@ -280,7 +280,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     }
 
     void buildHints() {
-        int width = GalaxyDefender.W - 36;
+        int width = AbyssDefender.W - 36;
         hints = PixelButton.layer(width, 68);
         Graphics2D g = PixelButton.painter(hints);
         PixelButton.panel(g, 0, 0, width, 68, PixelButton.highlight(), 29);
@@ -292,7 +292,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     }
 
     protected void paintComponent(Graphics g) {
-        if (GalaxyDefender.WEB && !readySent && ++readyPaints >= 10) {
+        if (AbyssDefender.WEB && !readySent && ++readyPaints >= 10) {
             readySent = true;
             System.out.println("ABYSS_READY");
         }
@@ -306,10 +306,10 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         } else if (shownDifficulty != difficulty || shownClassic != classicBest || shownEndless != endlessBest) {
             buildSettings();
         }
-        int cx = GalaxyDefender.W / 2;
+        int cx = AbyssDefender.W / 2;
         g2.drawImage(logo, cx - 240, 6 + (int) (Math.sin(tick / 28.0) * 2.5), null);
         g2.drawImage(settings, cx - 216, 392, null);
-        g2.drawImage(hints, 18, GalaxyDefender.H - 80, null);
+        g2.drawImage(hints, 18, AbyssDefender.H - 80, null);
 
         for (int i = 0; i < 4; i++) {
             ShipType s = ShipType.ALL[i];

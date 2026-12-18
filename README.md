@@ -51,7 +51,7 @@ Open the project in NetBeans and run it, or from the terminal:
 
 ```
 javac -encoding UTF-8 -d build/classes src/proje/*.java
-java -cp build/classes proje.GalaxyDefender
+java -cp build/classes proje.AbyssDefender
 ```
 
 On Windows, `OyunuBaslat.bat` builds and starts the game.
@@ -64,7 +64,7 @@ The page is in `docs/` and is served with GitHub Pages. To update it, rebuild th
 
 ```
 javac --release 8 -encoding UTF-8 -d build/web src/proje/*.java
-jar cfe docs/AbyssDefender.jar proje.GalaxyDefender -C build/web .
+jar cfe docs/AbyssDefender.jar proje.AbyssDefender -C build/web .
 ```
 
 then commit and push `docs/AbyssDefender.jar`. The site updates a few minutes after the push.
