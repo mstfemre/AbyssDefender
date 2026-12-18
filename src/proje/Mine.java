@@ -73,9 +73,9 @@ public class Mine {
         }
 
         g.setStroke(new BasicStroke(3));
-        g.setColor(Theme.isOcean() ? new Color(55, 70, 82) : new Color(120, 110, 145));
+        g.setColor(new Color(55, 70, 82));
         for (int i = 0; i < 8; i++) {
-            double a = i * Math.PI / 4.0 + (Theme.isOcean() ? 0 : t * 0.02);
+            double a = i * Math.PI / 4.0;
             int x1 = cx + (int) (Math.cos(a) * 9);
             int y1 = cy + (int) (Math.sin(a) * 9);
             int x2 = cx + (int) (Math.cos(a) * 16);
@@ -84,19 +84,12 @@ public class Mine {
         }
         g.setStroke(new BasicStroke(1));
 
-        if (Theme.isOcean()) {
-            g.setColor(new Color(34, 46, 56));
-            g.fillOval(cx - 12, cy - 12, 24, 24);
-            g.setColor(new Color(75, 95, 110));
-            g.fillOval(cx - 9, cy - 10, 11, 8);
-            g.setColor(new Color(20, 26, 34));
-            g.drawOval(cx - 12, cy - 12, 24, 24);
-        } else {
-            g.setColor(new Color(52, 46, 74));
-            g.fillOval(cx - 12, cy - 12, 24, 24);
-            g.setColor(new Color(145, 135, 185));
-            g.drawOval(cx - 12, cy - 12, 24, 24);
-        }
+        g.setColor(new Color(34, 46, 56));
+        g.fillOval(cx - 12, cy - 12, 24, 24);
+        g.setColor(new Color(75, 95, 110));
+        g.fillOval(cx - 9, cy - 10, 11, 8);
+        g.setColor(new Color(20, 26, 34));
+        g.drawOval(cx - 12, cy - 12, 24, 24);
 
         if (blink) {
             Color led = magnetic ? new Color(255, 60, 220) : new Color(255, 55, 55);

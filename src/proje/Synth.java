@@ -127,46 +127,6 @@ public class Synth {
         HashMap<String, short[]> m = new HashMap<String, short[]>();
         float[] b;
 
-        b = buf(0.1);
-        sweep(b, 0, 0.1, 1500, 320, 0.5, 1, 0);
-        m.put("shoot0", pcm(b, 0.17));
-
-        b = buf(0.06);
-        sweep(b, 0, 0.06, 2400, 1000, 0.25, 1, 0);
-        m.put("shoot1", pcm(b, 0.13));
-
-        b = buf(0.14);
-        sweep(b, 0, 0.14, 800, 160, 0.5, 1, 0);
-        noiseBurst(b, 0, 0.08, 0.6, 0.6, 0.2, 1);
-        m.put("shoot2", pcm(b, 0.2));
-
-        b = buf(0.1);
-        sweep(b, 0, 0.1, 1100, 360, 0.25, 0.7, 0);
-        sweep(b, 0, 0.1, 1150, 380, 0.25, 0.7, 0);
-        m.put("shoot3", pcm(b, 0.15));
-
-        b = buf(0.06);
-        sweep(b, 0, 0.06, 2000, 700, 0.125, 1, 0);
-        m.put("shoot4", pcm(b, 0.14));
-
-        b = buf(0.09);
-        sweep(b, 0, 0.09, 420, 900, 0.5, 1, 1);
-        m.put("eshoot", pcm(b, 0.14));
-
-        b = buf(0.09);
-        sweep(b, 0, 0.09, 300, 650, 0.5, 1, 1);
-        m.put("bshoot", pcm(b, 0.1));
-
-        b = buf(0.4);
-        noiseBurst(b, 0, 0.4, 1, 0.5, 0.03, 2);
-        sweep(b, 0, 0.25, 200, 40, 0.5, 0.6, 3);
-        m.put("explode", pcm(b, 0.42));
-
-        b = buf(1.4);
-        noiseBurst(b, 0, 1.4, 1, 0.35, 0.01, 3);
-        sweep(b, 0, 0.9, 110, 28, 0.5, 1, 3);
-        m.put("bigboom", pcm(b, 0.8));
-
         b = buf(0.2);
         noiseBurst(b, 0, 0.2, 1, 0.4, 0.05, 5);
         m.put("rock", pcm(b, 0.4));
@@ -180,21 +140,12 @@ public class Synth {
         tone(b, 0, 0.03, 900, 0.5, 1, 0);
         m.put("tick", pcm(b, 0.09));
 
-        b = buf(0.45);
-        sweep(b, 0, 0.45, 700, 110, 0.5, 1, 2);
-        noiseBurst(b, 0, 0.3, 0.7, 0.5, 0.05, 2);
-        m.put("hurt", pcm(b, 0.45));
-
         b = buf(0.4);
         tone(b, 0, 0.35, 2093, 0.5, 0.4, 3);
         tone(b, 0, 0.3, 2637, 0.5, 0.35, 3);
         tone(b, 0, 0.25, 3322, 0.5, 0.3, 3);
         noiseBurst(b, 0, 0.12, 0.6, 0.9, 0.5, 1);
         m.put("shieldbreak", pcm(b, 0.35));
-
-        b = buf(0.32);
-        notes(b, new int[]{84, 88, 91, 96}, 0.055, 0.1, 0.25, 0.8, 0);
-        m.put("powerup", pcm(b, 0.22));
 
         b = buf(0.45);
         notes(b, new int[]{79, 83, 86, 91, 95, 98}, 0.05, 0.12, 0.25, 0.8, 0);
@@ -228,18 +179,6 @@ public class Synth {
         sweep(b, 0, 0.6, 400, 2400, 0.25, 0.25, 0);
         noiseBurst(b, 0, 0.6, 0.6, 0.3, 0.02, 2);
         m.put("ab3", pcm(b, 0.55));
-
-        b = buf(1.45);
-        for (int k = 0; k < 8; k++) {
-            double f;
-            if (k % 2 == 0) {
-                f = 660;
-            } else {
-                f = 880;
-            }
-            tone(b, at(k * 0.18), 0.18, f, 0.5, 0.8, 0);
-        }
-        m.put("siren", pcm(b, 0.2));
 
         b = buf(1.0);
         double ph = 0;
@@ -291,11 +230,6 @@ public class Synth {
         b = buf(0.55);
         notes(b, new int[]{76, 79, 83, 88, 91, 96}, 0.06, 0.14, 0.5, 0.8, 1);
         m.put("levelup", pcm(b, 0.28));
-
-        b = buf(0.75);
-        noiseBurst(b, 0, 0.75, 1, 0.45, 0.02, 2);
-        sweep(b, 0, 0.55, 150, 32, 0.5, 0.9, 3);
-        m.put("mineboom", pcm(b, 0.65));
 
         b = buf(0.5);
         notes(b, new int[]{72, 76, 79, 84}, 0.07, 0.14, 0.5, 0.8, 3);

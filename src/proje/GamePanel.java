@@ -43,7 +43,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     GalaxyDefender frame;
     Random rnd = new Random();
-    Starfield stars = new Starfield();
+    Ocean stars = new Ocean();
 
     Timer gameTimer = new Timer(16, this);
     Timer alienShootTimer = new Timer(1000, this);
@@ -345,7 +345,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             createWave();
             alienShootTimer.setDelay(shootDelay());
             alienShootTimer.start();
-            showBanner(Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1), chap.getTitle(), 170);
+            showBanner("ZONE " + (chapter + 1), chap.getTitle(), 170);
             Sound.music("battle" + chapter);
         } else {
             stars.setTheme(null);
@@ -355,7 +355,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             spawnCounter = 0;
             bonus = 0;
             speedTimer.start();
-            showBanner(Theme.pick("SURVIVE!", "DIVE DEEP!"), "", 100);
+            showBanner("DIVE DEEP!", "", 100);
             Sound.music("endless");
         }
         lastStep = 0;
@@ -887,10 +887,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         } else if (ship.id == ShipType.SHIP_SIPHON) {
             // Ship 4 Q: Time Dilation (4.5s slow)
             slowTime = Math.max(slowTime, ship.qDuration);
-            Sound.play(Theme.isOcean() ? "sonar" : "ab1");
+            Sound.play("sonar");
         } else if (ship.id == ShipType.SHIP_SIEGE) {
             // Ship 5 Q: Radial Shockwave clearing bullets + 6s full-screen Magnet
-            Sound.play(Theme.isOcean() ? "sonar" : "ab3");
+            Sound.play("sonar");
             radialPulseBlast(p, 210, 55, true);
         }
     }
@@ -986,7 +986,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     public void spawnBossLaser(boolean vertical, double pos, double thickness, int warnFrames, int activeFrames) {
         bossLasers.add(new double[]{vertical ? 1 : 0, pos, thickness, warnFrames, activeFrames, activeFrames});
-        Sound.play(Theme.isOcean() ? "sonar" : "siren");
+        Sound.play("sonar");
     }
 
     public void bossThrowMine(double x, double y, double vx, double vy, boolean mag) {
@@ -1036,8 +1036,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         int baseInt = difficulty == 0 ? 18 : (difficulty == 1 ? 13 : (difficulty == 2 ? 10 : 7));
         spawnInterval = Math.max(6, baseInt - chapter);
         spawnCounter = 0;
-        showBanner(Theme.pick("ASTEROID BELT!", "MINEFIELD!"),
-                MINEFIELD_SECONDS + "s - " + Theme.pick("CLEAR ROCKS & AVOID MINES", "SHATTER ROCKS & DODGE MINES"), 115);
+        showBanner("MINEFIELD!",
+                MINEFIELD_SECONDS + "s - " + "SHATTER ROCKS & DODGE MINES", 115);
         Sound.play("wave");
     }
 
@@ -1069,7 +1069,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     void triggerBossWarning() {
         bossWarning = 170;
         Sound.music(null);
-        Sound.play(Theme.isOcean() ? "sonar" : "siren");
+        Sound.play("sonar");
     }
 
     void reviveDownedAfterWave() {
@@ -1228,7 +1228,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             if (!a.minion && a.state == 0 && a.homeY + Alien.HEIGHT >= H - 20) {
                 shake = 20;
                 flash = 20;
-                endGame(Theme.pick("THE ALIENS BREACHED THE PERIMETER", "THE SWARM OVERRAN THE REEF"));
+                endGame("THE SWARM OVERRAN THE REEF");
                 return;
             }
         }
@@ -1236,7 +1236,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (bossWarning > 0) {
             bossWarning--;
             if (bossWarning == 85) {
-                Sound.play(Theme.isOcean() ? "sonar" : "siren");
+                Sound.play("sonar");
             }
             if (bossWarning == 0) {
                 boss = new Boss(chap.bossType, difficulty, playerCount);
@@ -2023,7 +2023,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
         Sound.play("hurt");
         p.hp = Math.max(0, p.hp - dmg);
-        String dmgLabel = dmg >= 900 ? Theme.pick("LASER LETHAL!", "TORPEDO HIT!") : ("-" + dmg + " HP");
+        String dmgLabel = dmg >= 900 ? "TORPEDO HIT!" : ("-" + dmg + " HP");
         popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 10, dmgLabel, red));
         explosions.add(new Explosion(p.x + Player.WIDTH / 2, p.y + Player.HEIGHT / 2, 24, null));
         p.invincible = 68;
@@ -2033,13 +2033,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (p.hp <= 0) {
             p.fire = false;
             if (playerCount == 1) {
-                endGame(Theme.pick("HULL INTEGRITY LOST", "SUBMARINE CRUSHED BY THE DEEP"));
+                endGame("SUBMARINE CRUSHED BY THE DEEP");
             } else {
                 p.downed = true;
                 p.reviveProgress = 0;
                 Player ally = getPartner(p);
                 if (ally == null || !ally.isAlive()) {
-                    endGame(Theme.pick("BOTH SHIPS DESTROYED", "BOTH SUBMARINES LOST AT SEA"));
+                    endGame("BOTH SUBMARINES LOST AT SEA");
                 } else {
                     popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 18, "P" + (p.index + 1) + " DOWN! ALLY REVIVE!", gold));
                 }
@@ -2513,7 +2513,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                     g.drawLine(pos + thick / 2, 0, pos + thick / 2, H);
                     g.setStroke(new BasicStroke(1));
                     g.setFont(tinyFont);
-                    text(g, Theme.pick("! LASER !", "! SONAR BEAM !"), pos - 28, H - 150, new Color(255, 110, 110));
+                    text(g, "! SONAR BEAM !", pos - 28, H - 150, new Color(255, 110, 110));
                 } else {
                     g.fillRect(0, pos - thick / 2, W, thick);
                     g.setStroke(new BasicStroke(2));
@@ -2522,7 +2522,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                     g.drawLine(0, pos + thick / 2, W, pos + thick / 2);
                     g.setStroke(new BasicStroke(1));
                     g.setFont(tinyFont);
-                    center(g, Theme.pick("!!! DANGER: GIANT LASER !!!", "!!! DANGER: SONAR BEAM !!!"), pos + 4, new Color(255, 120, 120));
+                    center(g, "!!! DANGER: SONAR BEAM !!!", pos + 4, new Color(255, 120, 120));
                 }
             } else if (act > 0) {
                 if (vert) {
@@ -2564,7 +2564,6 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     BufferedImage resultPanel;
     BufferedImage levelPanel;
     Color resultEdge;
-    int uiTheme = -1;
     int uiPlayers;
     int warningChapter;
     String lastScore;
@@ -2573,10 +2572,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     int shownBest = -1;
 
     void checkPanels() {
-        if (uiTheme == Theme.current && uiPlayers == playerCount) {
+        if (uiPlayers == playerCount) {
             return;
         }
-        uiTheme = Theme.current;
         uiPlayers = playerCount;
         hudPanel = bossPanel = warningPanel = hintPanel = resultPanel = levelPanel = null;
         for (int i = 0; i < 2; i++) {
@@ -2622,7 +2620,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                 b.fillPolygon(PixelButton.chamfer(x, 93, 16, 5, 4));
             }
             b.setFont(PixelButton.BODY);
-            PixelButton.label(b, Theme.pick("3-PHASE BOSS   ", "3-PHASE LEVIATHAN   ") + chap.getBossName(),
+            PixelButton.label(b, "3-PHASE LEVIATHAN   " + chap.getBossName(),
                     W / 2 - 32, 84, Color.WHITE);
             b.dispose();
         }
@@ -2716,7 +2714,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (mode != CLASSIC || inMinefieldTransition) {
             return formatStageLabel();
         }
-        String zone = Theme.pick("CH ", "ZONE ") + (chapter + 1) + " · ";
+        String zone = "ZONE " + (chapter + 1) + " · ";
         if (boss != null || bossWarning > 0) {
             return zone + "BOSS";
         }
@@ -2731,14 +2729,14 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             if (boss != null || bossWarning > 0) {
                 return "CH " + (chapter + 1) + " BOSS";
             } else if (inMinefieldTransition) {
-                return Theme.pick("BELT ", "MINES ") + (minefieldTimer / 60 + 1) + "s";
+                return "MINES " + (minefieldTimer / 60 + 1) + "s";
             } else if (subWavesTotal > 1) {
                 return "CH" + (chapter + 1) + " W" + wave + " (" + subWave + "/" + subWavesTotal + ")";
             } else {
                 return "CH " + (chapter + 1) + " WAVE " + wave + "/3";
             }
         }
-        return Theme.pick("DIST ", "DEPTH -") + (int) distance + "m";
+        return "DEPTH -" + (int) distance + "m";
     }
 
     void drawHpFill(Graphics2D g, int x, int y, double ratio, int color) {
@@ -3179,7 +3177,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     void drawGameOver(Graphics2D g) {
         drawCard(g, danger);
         g.setFont(resultFont);
-        PixelButton.label(g, Theme.pick("GAME OVER", "SUB LOST"), W / 2, 215, danger);
+        PixelButton.label(g, "SUB LOST", W / 2, 215, danger);
         drawCardText(g, overReason, W, 262, PixelButton.BODY, PixelButton.LIGHT);
         g.setFont(scoreFont);
         PixelButton.label(g, "FINAL SCORE  " + scoreDigits(score), W / 2, 310, Color.WHITE);
@@ -3193,7 +3191,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
         if (mode == CLASSIC) {
             g.setFont(stageFont);
-            PixelButton.label(g, Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1) + " · " + chap.getTitle()
+            PixelButton.label(g, "ZONE " + (chapter + 1) + " · " + chap.getTitle()
                     + "   LV " + teamLevel, W / 2, 453, PixelButton.highlight());
         }
         g.setFont(PixelButton.BODY);
@@ -3204,13 +3202,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (victory) {
             drawCard(g, gold);
             g.setFont(resultFont);
-            PixelButton.label(g, Theme.pick("VICTORY!", "ABYSS SECURED!"), W / 2, 215, gold);
+            PixelButton.label(g, "ABYSS SECURED!", W / 2, 215, gold);
             g.setFont(PixelButton.BODY);
-            PixelButton.label(g, Theme.pick("GALAXY SAFE! DREADNOUGHT UNLOCKED!", "OCEAN SAFE! LEVIATHAN UNLOCKED!"), W / 2, 259, Color.WHITE);
+            PixelButton.label(g, "OCEAN SAFE! LEVIATHAN UNLOCKED!", W / 2, 259, Color.WHITE);
         } else {
             drawCard(g, chap.getColor());
             g.setFont(resultFont);
-            PixelButton.label(g, Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1) + " CLEAR", W / 2, 215, PixelButton.highlight());
+            PixelButton.label(g, "ZONE " + (chapter + 1) + " CLEAR", W / 2, 215, PixelButton.highlight());
             g.setFont(PixelButton.BODY);
             center(g, chap.getBossName() + " DEFEATED", 256, Color.WHITE);
         }
@@ -3227,7 +3225,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         g.setFont(tinyFont);
         if (!victory) {
             Chapter next = Chapter.ALL[chapter + 1];
-            center(g, Theme.pick("NEXT: CHAPTER ", "NEXT: ZONE ") + (chapter + 2) + " - " + next.getTitle(), 436, next.getColor());
+            center(g, "NEXT: ZONE " + (chapter + 2) + " - " + next.getTitle(), 436, next.getColor());
             center(g, "ENTER: NEXT CHAPTER   ESC: MENU", 538, new Color(150, 150, 190));
         } else {
             center(g, "ALL CHAPTERS COMPLETE", 436, gold);

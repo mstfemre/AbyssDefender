@@ -51,16 +51,16 @@ public class Boss {
         double hpDiff = difficulty == 0 ? 0.80 : (difficulty == 1 ? 1.15 : (difficulty == 2 ? 1.65 : 2.35));
         int base;
         if (type == MOTHERSHIP) {
-            name = Theme.pick("MOTHERSHIP", "KING CLAW");
+            name = "KING CLAW";
             base = 1850;
         } else if (type == QUEEN) {
-            name = Theme.pick("HIVE QUEEN", "JELLY QUEEN");
+            name = "JELLY QUEEN";
             base = 2550;
         } else if (type == FORTRESS) {
-            name = Theme.pick("WAR FORTRESS", "IRON JAW");
+            name = "IRON JAW";
             base = 3400;
         } else {
-            name = Theme.pick("VOID EYE", "THE KRAKEN");
+            name = "THE KRAKEN";
             base = 4400;
             t = 30;
         }
@@ -150,7 +150,7 @@ public class Boss {
     void updateMothership(GamePanel g) {
         double period = (phase == 1 ? 88 : (phase == 2 ? 68 : 54)) / speedK;
         x = baseX + Math.sin(t / period) * 205;
-        if (Theme.isOcean() && phase >= 2) {
+        if (phase >= 2) {
             y = 114 + Math.max(0, Math.sin(t / 28.0) * (phase == 3 ? 34 : 20));
         }
         double cx = x + w / 2.0;
@@ -213,7 +213,7 @@ public class Boss {
         }
 
         if (t % 240 == 120) {
-            int mType = phase == 3 ? 6 : (Theme.isOcean() ? 0 : 3);
+            int mType = phase == 3 ? 6 : 0;
             g.spawnMinion(cx - 64, cy, mType);
             g.spawnMinion(cx - 16, cy, 3);
             g.spawnMinion(cx + 32, cy, mType);
@@ -249,9 +249,7 @@ public class Boss {
     void updateFortress(GamePanel g) {
         double sweep = phase == 3 ? 195 : 155;
         x = baseX + Math.sin(t * speedK / 92.0) * sweep;
-        if (Theme.isOcean()) {
-            y = 114 + Math.sin(t * speedK / 24.0) * (phase >= 2 ? 22 : 10);
-        }
+        y = 114 + Math.sin(t * speedK / 24.0) * (phase >= 2 ? 22 : 10);
         double cx = x + w / 2.0;
 
         int rate = scaledRate(phase == 1 ? 46 : (phase == 2 ? 34 : 26));
@@ -306,15 +304,13 @@ public class Boss {
     void updateEye(GamePanel g) {
         int cycle = (phase == 1 ? 360 : (phase == 2 ? 290 : 235));
         int tt = t % cycle;
-        if (tt == cycle - 30 && Theme.isOcean()) {
+        if (tt == cycle - 30) {
             g.explosions.add(new Explosion(x + w / 2.0, y + h / 2.0, 22, new Color(35, 18, 55)));
         }
         if (tt == 0) {
             baseX = 24 + g.rnd.nextInt(W - w - 48);
             x = baseX;
-            if (Theme.isOcean()) {
-                g.explosions.add(new Explosion(x + w / 2.0, y + h / 2.0, 22, new Color(45, 22, 70)));
-            }
+            g.explosions.add(new Explosion(x + w / 2.0, y + h / 2.0, 22, new Color(45, 22, 70)));
         }
         if (tt < 30) {
             alpha = tt / 30f;
@@ -343,7 +339,7 @@ public class Boss {
                     fire(g, cx, cy, a + i * 0.14, 3.9 * speedK, -1);
                 }
             }
-            if (phase >= 2 && Theme.isOcean() && t % 230 == 115) {
+            if (phase >= 2 && t % 230 == 115) {
                 g.triggerInkSplat();
             }
             if (phase >= 2 && t % 250 == 90) {
@@ -393,21 +389,20 @@ public class Boss {
     }
 
     void drawTentacles(Graphics2D g) {
-        boolean ocean = Theme.isOcean();
-        int count = ocean ? 6 : 4;
-        int spacing = ocean ? 18 : 27;
-        int startOff = ocean ? 15 : 22;
+        int count = 6;
+        int spacing = 18;
+        int startOff = 15;
         for (int i = 0; i < count; i++) {
             double bx = x + startOff + i * spacing;
-            int segs = ocean ? 9 : 7;
+            int segs = 9;
             for (int s = 0; s < segs; s++) {
                 double ox = Math.sin(t / 9.0 + i * 1.4 + s * 0.55) * s * 2.0;
                 int sw = Math.max(4, 11 - s);
                 int sx = (int) (bx + ox);
                 int sy = (int) (y + h - 10 + s * 6);
-                g.setColor(ocean ? new Color(135, 38, 120) : new Color(110, 40, 150));
+                g.setColor(new Color(135, 38, 120));
                 g.fillRect(sx, sy, sw, 6);
-                if (ocean && s % 2 == 1) {
+                if (s % 2 == 1) {
                     g.setColor(new Color(235, 165, 215));
                     g.fillRect(sx + sw - 2, sy + 2, 2, 2);
                 }
@@ -417,25 +412,16 @@ public class Boss {
 
     void drawIris(Graphics2D g, double px, double py) {
         double cx = x + w / 2.0;
-        double cy = y + h / 2.0 + (Theme.isOcean() ? 4 : 0);
+        double cy = y + h / 2.0 + 4;
         double dx = px - cx;
         double dy = py - cy;
         double d = Math.sqrt(dx * dx + dy * dy) + 0.01;
         double ox = dx / d * 12;
         double oy = dy / d * 7;
-        Color iris;
-        if (Theme.isOcean()) {
-            iris = phase == 1 ? new Color(255, 195, 45) : (phase == 2 ? new Color(255, 100, 40) : new Color(255, 30, 75));
-        } else {
-            iris = phase == 1 ? new Color(170, 60, 200) : (phase == 2 ? new Color(230, 70, 80) : new Color(255, 30, 90));
-        }
+        Color iris = phase == 1 ? new Color(255, 195, 45) : (phase == 2 ? new Color(255, 100, 40) : new Color(255, 30, 75));
         pixelCircle(g, cx + ox, cy + oy, 3, iris);
-        if (Theme.isOcean()) {
-            g.setColor(new Color(15, 5, 20));
-            g.fillRect((int) (cx + ox) - 2, (int) (cy + oy) - 11, 5, 22);
-        } else {
-            pixelCircle(g, cx + ox, cy + oy, 1, new Color(15, 5, 25));
-        }
+        g.setColor(new Color(15, 5, 20));
+        g.fillRect((int) (cx + ox) - 2, (int) (cy + oy) - 11, 5, 22);
         g.setColor(Color.WHITE);
         g.fillRect((int) (cx + ox) - 9, (int) (cy + oy) - 9, 5, 5);
     }

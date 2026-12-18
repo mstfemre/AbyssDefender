@@ -6,51 +6,6 @@ import java.awt.image.BufferedImage;
 
 public class Sprites {
 
-    static String[] UFO = {
-        "...CCCCC...",
-        "..CWWCCCC..",
-        ".PPPPPPPPP.",
-        "PPYPPYPPYPP",
-        ".PPPPPPPPP.",
-        "..D.D.D.D.."
-    };
-
-    static String[] DIVER = {
-        "R.........R",
-        ".R..RRR..R.",
-        "..RRYRYRR..",
-        ".RRRRRRRRR.",
-        "RR.RRRRR.RR",
-        "R...R.R...R"
-    };
-
-    static String[] ARMOR = {
-        "..SSSSSSS..",
-        ".SLLSSSLLS.",
-        "SSSSRRRSSSS",
-        "SDSSSSSSSDS",
-        "SDDSSSSSDDS",
-        ".DD.....DD."
-    };
-
-    static String[] SHOOTER = {
-        "...GGGGG...",
-        "..GWGGGWG..",
-        ".GGGGGGGGG.",
-        "GGYGGGGGYGG",
-        "..G..O..G..",
-        ".....O....."
-    };
-
-    static String[] SPIKER = {
-        "..R..R..R..",
-        "...DDDDD...",
-        "R.DDYRYDD.R",
-        "...DDDDD...",
-        "..R.DDD.R..",
-        ".....R....."
-    };
-
     static String[] JELLY_A = {
         "...CCCCC...",
         "..CWWCCCC..",
@@ -141,16 +96,6 @@ public class Sprites {
         ".W...O...W."
     };
 
-    static String[] COIN = {
-        "..YYY..",
-        ".YWYYY.",
-        "YWYOYYY",
-        "YYYOYYO",
-        "YYYOYYO",
-        ".YYYYO.",
-        "..OOO.."
-    };
-
     static String[] PEARL = {
         "..SSS..",
         ".SPWPS.",
@@ -160,70 +105,6 @@ public class Sprites {
         ".SCCCS.",
         "..SSS.."
     };
-
-    static String[] MOTHERSHIP = mirror(new String[]{
-        "..........CCC",
-        "........CCWWC",
-        ".......CCWCCC",
-        ".....PPPPPPPP",
-        "...PPPPPPPPPP",
-        ".PPYPPPYPPPYP",
-        "PPPPPPPPPPPPP",
-        "DPPDPPPDPPPDP",
-        ".DDDDDDDDDDDD",
-        "...GG....DDDD",
-        "...GG.....RRR",
-        "..........RRR",
-        "...........R."
-    });
-
-    static String[] QUEEN = mirror(new String[]{
-        ".....O.......",
-        "......O....RR",
-        ".......O..RRR",
-        "........RRRYR",
-        "WW.....RRRRRR",
-        "WWW...RROORRR",
-        ".WWWWRRRRRRRR",
-        "..WWWWRROORRR",
-        "...WWWWRRRRRR",
-        "....WW..ROORR",
-        "........RRRRR",
-        ".........ROOR",
-        "..........RRR",
-        "............R"
-    });
-
-    static String[] FORTRESS = mirror(new String[]{
-        "..TT.......SS",
-        "..TT......SSS",
-        ".SSSS....SSLS",
-        "SSSSSSSSSSSSS",
-        "SLLSSDSSSSRRR",
-        "SSSSSDSSSRRYR",
-        "SDDSSDSSSSRRR",
-        "SSSSSSSSSSSSS",
-        ".SSDDSSSDDSSS",
-        "..SS.....SSSS",
-        "..GG......GGG",
-        "..GG.......G."
-    });
-
-    static String[] EYE = mirror(new String[]{
-        ".........PPPP",
-        "......PPPMMMM",
-        "....PPMMMMMMM",
-        "...PMMWWWWWWW",
-        "..PMWWWWWWWWW",
-        ".PMWWWWWWWWWW",
-        "PPMWWWWWWWWWW",
-        ".PMWWWWWWWWWW",
-        "..PMWWWWWWWWW",
-        "...PMMWWWWWWW",
-        "....PPMMMMMMM",
-        "......PPPMMMM",
-        ".........PPPP"
-    });
 
     static String[] KING_CLAW = mirror(new String[]{
         "CC...........",
@@ -292,15 +173,10 @@ public class Sprites {
         "D..RR....RR.."
     });
 
-    public static BufferedImage coin;
     public static BufferedImage pearl;
-    public static BufferedImage[][] ufo = new BufferedImage[7][2];
-    public static BufferedImage[] ufoWhite = new BufferedImage[7];
     public static BufferedImage[][] sea = new BufferedImage[7][2];
     public static BufferedImage[] seaWhite = new BufferedImage[7];
 
-    public static BufferedImage[] boss = new BufferedImage[4];
-    public static BufferedImage[] bossWhite = new BufferedImage[4];
     public static BufferedImage[] seaBoss = new BufferedImage[4];
     public static BufferedImage[] seaBossWhite = new BufferedImage[4];
 
@@ -367,38 +243,22 @@ public class Sprites {
             new char[]{'W', 'C'}, new Color[]{Color.WHITE, new Color(135, 245, 255, 180)}, 1);
 
     static {
-        coin = make(COIN, new char[]{'Y', 'W', 'O'}, new Color[]{
-            new Color(255, 200, 40), new Color(255, 250, 200), new Color(200, 130, 20)
-        }, 3);
-
         pearl = make(PEARL, new char[]{'S', 'P', 'W', 'C'}, new Color[]{
             new Color(120, 175, 210), new Color(220, 240, 255), Color.WHITE, new Color(175, 215, 240)
         }, 3);
 
         Color[] bodies = {new Color(230, 70, 160), new Color(160, 80, 235), new Color(60, 120, 255)};
-        char[] ufoKeys = {'C', 'W', 'P', 'Y', 'D'};
+        char[] jellyKeys = {'C', 'W', 'P', 'Y', 'D'};
         for (int i = 0; i < 3; i++) {
-            ufo[i][0] = make(UFO, ufoKeys, new Color[]{
-                new Color(110, 230, 255), Color.WHITE, bodies[i], new Color(255, 230, 80), bodies[i].darker()
-            }, 3);
-            ufo[i][1] = make(UFO, ufoKeys, new Color[]{
-                new Color(110, 230, 255), Color.WHITE, bodies[i], new Color(255, 120, 40), bodies[i].darker()
-            }, 3);
-            ufoWhite[i] = white(UFO, 3);
-
             Color jellyTop = i == 0 ? new Color(255, 150, 215) : (i == 1 ? new Color(200, 145, 255) : new Color(120, 235, 255));
-            sea[i][0] = make(JELLY_A, ufoKeys, new Color[]{
+            sea[i][0] = make(JELLY_A, jellyKeys, new Color[]{
                 jellyTop, Color.WHITE, bodies[i], new Color(255, 240, 130), jellyTop.darker()
             }, 3);
-            sea[i][1] = make(JELLY_B, ufoKeys, new Color[]{
+            sea[i][1] = make(JELLY_B, jellyKeys, new Color[]{
                 jellyTop, Color.WHITE, bodies[i], new Color(140, 255, 230), jellyTop.darker()
             }, 3);
             seaWhite[i] = white(JELLY_A, 3);
         }
-
-        ufo[3][0] = make(DIVER, new char[]{'R', 'Y'}, new Color[]{new Color(230, 50, 60), new Color(255, 230, 80)}, 3);
-        ufo[3][1] = make(DIVER, new char[]{'R', 'Y'}, new Color[]{new Color(230, 50, 60), new Color(255, 120, 40)}, 3);
-        ufoWhite[3] = white(DIVER, 3);
 
         char[] crabKeys = {'C', 'R', 'W', 'Y'};
         sea[3][0] = make(CRAB_A, crabKeys, new Color[]{
@@ -408,15 +268,6 @@ public class Sprites {
             new Color(255, 140, 75), new Color(225, 48, 55), Color.WHITE, new Color(255, 230, 70)
         }, 3);
         seaWhite[3] = white(CRAB_A, 3);
-
-        char[] armorKeys = {'S', 'L', 'R', 'D'};
-        ufo[4][0] = make(ARMOR, armorKeys, new Color[]{
-            new Color(130, 140, 165), new Color(210, 220, 235), new Color(230, 60, 60), new Color(70, 75, 95)
-        }, 3);
-        ufo[4][1] = make(ARMOR, armorKeys, new Color[]{
-            new Color(130, 140, 165), new Color(210, 220, 235), new Color(255, 150, 60), new Color(70, 75, 95)
-        }, 3);
-        ufoWhite[4] = white(ARMOR, 3);
 
         char[] turtleKeys = {'G', 'L', 'D', 'F', 'W', 'Y'};
         sea[4][0] = make(TURTLE_A, turtleKeys, new Color[]{
@@ -429,15 +280,6 @@ public class Sprites {
         }, 3);
         seaWhite[4] = white(TURTLE_A, 3);
 
-        char[] shooterKeys = {'G', 'W', 'Y', 'O'};
-        ufo[5][0] = make(SHOOTER, shooterKeys, new Color[]{
-            new Color(70, 190, 90), Color.WHITE, new Color(255, 230, 80), new Color(255, 140, 40)
-        }, 3);
-        ufo[5][1] = make(SHOOTER, shooterKeys, new Color[]{
-            new Color(70, 190, 90), Color.WHITE, new Color(150, 255, 160), new Color(255, 200, 60)
-        }, 3);
-        ufoWhite[5] = white(SHOOTER, 3);
-
         char[] anglerKeys = {'Y', 'O', 'B', 'W'};
         sea[5][0] = make(ANGLER_A, anglerKeys, new Color[]{
             new Color(140, 255, 180), new Color(80, 180, 190), new Color(48, 88, 150), Color.WHITE
@@ -447,15 +289,6 @@ public class Sprites {
         }, 3);
         seaWhite[5] = white(ANGLER_A, 3);
 
-        char[] spikerKeys = {'R', 'D', 'Y'};
-        ufo[6][0] = make(SPIKER, spikerKeys, new Color[]{
-            new Color(255, 120, 45), new Color(110, 95, 130), new Color(255, 235, 90)
-        }, 3);
-        ufo[6][1] = make(SPIKER, spikerKeys, new Color[]{
-            new Color(255, 65, 65), new Color(110, 95, 130), new Color(255, 180, 60)
-        }, 3);
-        ufoWhite[6] = white(SPIKER, 3);
-
         char[] pufferKeys = {'W', 'Y', 'B', 'O'};
         sea[6][0] = make(PUFFER_A, pufferKeys, new Color[]{
             new Color(245, 250, 255), new Color(245, 195, 65), new Color(25, 35, 55), new Color(220, 135, 45)
@@ -464,26 +297,6 @@ public class Sprites {
             new Color(255, 255, 200), new Color(255, 210, 80), new Color(25, 35, 55), new Color(230, 145, 50)
         }, 3);
         seaWhite[6] = white(PUFFER_A, 3);
-
-        boss[0] = make(MOTHERSHIP, new char[]{'C', 'W', 'P', 'Y', 'D', 'G', 'R'}, new Color[]{
-            new Color(110, 230, 255), Color.WHITE, new Color(215, 60, 170), new Color(255, 230, 80),
-            new Color(110, 30, 100), new Color(110, 115, 135), new Color(255, 60, 60)
-        }, 5);
-        boss[1] = make(QUEEN, new char[]{'O', 'R', 'Y', 'W'}, new Color[]{
-            new Color(255, 150, 40), new Color(200, 40, 55), new Color(255, 240, 90), new Color(255, 180, 200, 170)
-        }, 5);
-        boss[2] = make(FORTRESS, new char[]{'S', 'L', 'D', 'T', 'R', 'Y', 'G'}, new Color[]{
-            new Color(130, 140, 160), new Color(200, 210, 225), new Color(60, 65, 85), new Color(95, 100, 120),
-            new Color(225, 50, 50), new Color(255, 230, 90), new Color(75, 80, 95)
-        }, 5);
-        boss[3] = make(EYE, new char[]{'P', 'M', 'W'}, new Color[]{
-            new Color(80, 30, 120), new Color(170, 60, 200), new Color(235, 230, 245)
-        }, 5);
-
-        String[][] bossRows = {MOTHERSHIP, QUEEN, FORTRESS, EYE};
-        for (int i = 0; i < 4; i++) {
-            bossWhite[i] = white(bossRows[i], 5);
-        }
 
         seaBoss[0] = make(KING_CLAW, new char[]{'C', 'R', 'O', 'D', 'W', 'Y', 'B'}, new Color[]{
             new Color(255, 115, 55), new Color(215, 45, 50), new Color(255, 175, 80),
@@ -508,25 +321,25 @@ public class Sprites {
     }
 
     public static BufferedImage getCurrency() {
-        return Theme.isOcean() ? pearl : coin;
+        return pearl;
     }
 
     public static BufferedImage getEnemy(int type, int frameIdx) {
         int t = Math.max(0, Math.min(6, type));
-        return Theme.isOcean() ? sea[t][frameIdx % 2] : ufo[t][frameIdx % 2];
+        return sea[t][frameIdx % 2];
     }
 
     public static BufferedImage getEnemyWhite(int type) {
         int t = Math.max(0, Math.min(6, type));
-        return Theme.isOcean() ? seaWhite[t] : ufoWhite[t];
+        return seaWhite[t];
     }
 
     public static BufferedImage getBoss(int type) {
-        return Theme.isOcean() ? seaBoss[type] : boss[type];
+        return seaBoss[type];
     }
 
     public static BufferedImage getBossWhite(int type) {
-        return Theme.isOcean() ? seaBossWhite[type] : bossWhite[type];
+        return seaBossWhite[type];
     }
 
     static String[] mirror(String[] half) {

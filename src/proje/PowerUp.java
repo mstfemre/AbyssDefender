@@ -23,9 +23,6 @@ public class PowerUp {
     // Compatibility aliases if referenced externally
     public static final int BARRIER = HIT_SHIELD;
 
-    static String[] SPACE_NAMES = {
-        "MULTISHOT (+2)", "SPEED x2", "50% SHIELD", "3-HIT SHIELD", "BULLET SPD x2", "PULSE BOMB", "MAGNET (10s)"
-    };
     static String[] OCEAN_NAMES = {
         "TRIPLE HARPOON", "TURBO FINS x2", "50% SHELL", "3-HIT BUBBLE", "TORPEDO SPD x2", "DEPTH BLAST", "MAGNET (10s)"
     };
@@ -145,7 +142,7 @@ public class PowerUp {
     }
 
     public static String getName(int type) {
-        return Theme.isOcean() ? OCEAN_NAMES[type] : SPACE_NAMES[type];
+        return OCEAN_NAMES[type];
     }
 
     public boolean update(double f) {
@@ -172,24 +169,14 @@ public class PowerUp {
         g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), glow));
         g.fillOval(cx - 21, cy - 21, 42, 42);
 
-        if (Theme.isOcean()) {
-            g.setColor(new Color(10, 34, 60, 215));
-            g.fillOval(cx - 15, cy - 15, 30, 30);
-            g.setStroke(new BasicStroke(2));
-            g.setColor(c);
-            g.drawOval(cx - 15, cy - 15, 30, 30);
-            g.setColor(new Color(230, 255, 255, 180));
-            g.drawArc(cx - 11, cy - 11, 22, 22, 45, 70);
-            g.setStroke(new BasicStroke(1));
-        } else {
-            Polygon p = PixelButton.chamfer(cx - 14, cy - 14, 28, 28, 6);
-            g.setColor(new Color(14, 16, 42, 235));
-            g.fillPolygon(p);
-            g.setStroke(new BasicStroke(2));
-            g.setColor(c);
-            g.drawPolygon(p);
-            g.setStroke(new BasicStroke(1));
-        }
+        g.setColor(new Color(10, 34, 60, 215));
+        g.fillOval(cx - 15, cy - 15, 30, 30);
+        g.setStroke(new BasicStroke(2));
+        g.setColor(c);
+        g.drawOval(cx - 15, cy - 15, 30, 30);
+        g.setColor(new Color(230, 255, 255, 180));
+        g.drawArc(cx - 11, cy - 11, 22, 22, 45, 70);
+        g.setStroke(new BasicStroke(1));
 
         BufferedImage ic = ICONS[type];
         g.drawImage(ic, cx - ic.getWidth() / 2, cy - ic.getHeight() / 2 + 1, null);

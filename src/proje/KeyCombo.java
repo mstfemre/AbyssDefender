@@ -125,7 +125,7 @@ public class KeyCombo implements KeyEventDispatcher {
         }
         frame.game.megaBomb();
         used = true;
-        show(Theme.pick("PULSE BOMB", "DEPTH BLAST"));
+        show("DEPTH BLAST");
     }
 
     void boost() {

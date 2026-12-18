@@ -2,7 +2,6 @@
 
 Pixel-art arcade shooter written in pure Java Swing for the Visual Programming course.
 Pilot a submarine through four depth zones, fight sea-monster bosses and survive the endless abyss.
-The original space theme (Galaxy Defender) is still in the game and can be switched on with one key.
 
 **Play in the browser:** https://game.mustafaemrecelebi.com
 
@@ -25,7 +24,7 @@ The original space theme (Galaxy Defender) is still in the game and can be switc
 - 5 submarines with their own stats, weapons, two skills (E and Q) and a passive: Marlin, Barracuda, Tortuga, Medusa and Leviathan (unlocked by finishing the campaign)
 - XP and level-ups: pick one of three upgrades (damage, extra harpoon, fire rate, armor, regen, max hull, speed, cooldown, magnet)
 - 7 power-ups dropped by enemies
-- Two full themes: Ocean (default) and Space, with their own names, sprites, backgrounds, music and sound effects
+- Ocean theme with its own names, sprites, backgrounds, music and sound effects
 - Chiptune music and sound effects generated in code with `javax.sound`
 - All sprites drawn from code: there are no image or sound files
 - High scores and campaign progress are saved between runs
@@ -40,7 +39,6 @@ The original space theme (Galaxy Defender) is still in the game and can be switc
 
 | Key | Action |
 |---|---|
-| T | Switch theme (Ocean / Space) |
 | C | 1P / 2P |
 | B | Auto-fire |
 | M | Sound on/off |

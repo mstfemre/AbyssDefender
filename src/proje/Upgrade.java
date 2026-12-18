@@ -21,7 +21,7 @@ public class Upgrade {
     public static final int MAX_LEVEL = 3;
 
     int id;
-    String spaceTitle, oceanTitle;
+    String oceanTitle;
     int maxLevel = MAX_LEVEL;
     boolean rare;
     Color color;
@@ -31,7 +31,7 @@ public class Upgrade {
     public static Upgrade[] ALL = new Upgrade[COUNT];
 
     public String getTitle() {
-        return Theme.pick(spaceTitle, oceanTitle);
+        return oceanTitle;
     }
 
     public String getDesc1(int nextLv) {
@@ -189,21 +189,20 @@ public class Upgrade {
     };
 
     static {
-        add(DAMAGE, "DAMAGE UP", "SHARP HARPOON", false, new Color(255, 100, 85));
-        add(EXTRA_BULLET, "EXTRA SHOT", "EXTRA HARPOON", true, new Color(255, 210, 65));
-        add(FIRERATE, "RAPID FIRE", "FAST LOADER", false, new Color(255, 175, 70));
-        add(ARMOR, "SHIELD ARMOR", "SHELL ARMOR", false, new Color(100, 210, 255));
-        add(REGEN, "NANO REPAIR", "BIO REGEN", false, new Color(95, 250, 160));
-        add(MAX_HP, "MAX HULL", "THICK HULL", false, new Color(130, 245, 110));
-        add(MOVE_SPEED, "THRUSTERS", "SWIFT FINS", false, new Color(120, 235, 235));
-        add(COOLDOWN, "FAST SKILLS", "SKILL HASTE", false, new Color(195, 130, 255));
-        add(MAGNET, "MAGNET CORE", "TIDAL MAGNET", false, new Color(235, 120, 245));
+        add(DAMAGE, "SHARP HARPOON", false, new Color(255, 100, 85));
+        add(EXTRA_BULLET, "EXTRA HARPOON", true, new Color(255, 210, 65));
+        add(FIRERATE, "FAST LOADER", false, new Color(255, 175, 70));
+        add(ARMOR, "SHELL ARMOR", false, new Color(100, 210, 255));
+        add(REGEN, "BIO REGEN", false, new Color(95, 250, 160));
+        add(MAX_HP, "THICK HULL", false, new Color(130, 245, 110));
+        add(MOVE_SPEED, "SWIFT FINS", false, new Color(120, 235, 235));
+        add(COOLDOWN, "SKILL HASTE", false, new Color(195, 130, 255));
+        add(MAGNET, "TIDAL MAGNET", false, new Color(235, 120, 245));
     }
 
-    static void add(int id, String st, String ot, boolean rare, Color c) {
+    static void add(int id, String ot, boolean rare, Color c) {
         Upgrade u = new Upgrade();
         u.id = id;
-        u.spaceTitle = st;
         u.oceanTitle = ot;
         u.rare = rare;
         u.color = c;

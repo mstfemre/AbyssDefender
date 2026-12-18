@@ -60,17 +60,16 @@ public class PixelButton extends JButton implements MouseListener {
     boolean primary;
     BufferedImage face;
     int faceState;
-    int faceTheme;
     String caption;
     Color faceColor;
     Font faceFont;
 
     static Color highlight() {
-        return Theme.isOcean() ? AQUA : ICE;
+        return AQUA;
     }
 
     static Color band() {
-        return Theme.isOcean() ? TEAL : INDIGO;
+        return TEAL;
     }
 
     static BufferedImage layer(int w, int h) {
@@ -85,7 +84,7 @@ public class PixelButton extends JButton implements MouseListener {
 
     static void panel(Graphics2D g, int x, int y, int w, int h, Color edge, int header) {
         Polygon outline = chamfer(x, y, w - 1, h - 1, 9);
-        g.setColor(Theme.isOcean() ? SEA : SKY);
+        g.setColor(SEA);
         g.fillPolygon(outline);
         if (header > 0) {
             g.setColor(band());
@@ -125,10 +124,9 @@ public class PixelButton extends JButton implements MouseListener {
             face = layer(w, h);
             faceState = -1;
         }
-        if (state != faceState || faceTheme != Theme.current || faceColor != color
+        if (state != faceState || faceColor != color
                 || faceFont != getFont() || !getText().equals(caption)) {
             faceState = state;
-            faceTheme = Theme.current;
             caption = getText();
             faceColor = color;
             faceFont = getFont();

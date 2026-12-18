@@ -313,26 +313,15 @@ public class Player {
     }
 
     void drawTrail(Graphics2D g) {
-        Composite old = g.getComposite();
-        AffineTransform ot = g.getTransform();
-        BufferedImage spr = type.getSprite();
         for (int i = 7; i >= 0; i--) {
             if (tl[i] > 0) {
-                if (Theme.isOcean()) {
-                    int a = tl[i] * 14;
-                    g.setColor(new Color(180, 245, 255, Math.min(180, a)));
-                    int bx = (int) tx[i] + WIDTH / 2 - tl[i];
-                    int by = (int) ty[i] + HEIGHT / 2 - tl[i] / 2;
-                    g.drawOval(bx, by, tl[i] * 2, tl[i] * 2);
-                } else {
-                    g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, tl[i] / 10f * 0.32f));
-                    g.rotate(ta[i], tx[i] + WIDTH / 2.0, ty[i] + HEIGHT / 2.0);
-                    g.drawImage(spr, (int) tx[i], (int) ty[i], null);
-                    g.setTransform(ot);
-                }
+                int a = tl[i] * 14;
+                g.setColor(new Color(180, 245, 255, Math.min(180, a)));
+                int bx = (int) tx[i] + WIDTH / 2 - tl[i];
+                int by = (int) ty[i] + HEIGHT / 2 - tl[i] / 2;
+                g.drawOval(bx, by, tl[i] * 2, tl[i] * 2);
             }
         }
-        g.setComposite(old);
     }
 
     public void draw(Graphics2D g, int frame, boolean showCoopTag, boolean darkAbyss) {
@@ -341,7 +330,7 @@ public class Player {
             return;
         }
 
-        if (darkAbyss && Theme.isOcean()) {
+        if (darkAbyss) {
             int cx = (int) (x + WIDTH / 2.0);
             int topY = (int) y;
             Polygon beam = new Polygon(
@@ -458,31 +447,21 @@ public class Player {
     public static void drawShip(Graphics2D g, ShipType t, BufferedImage img, int x, int y, int k, int frame, int boost) {
         int len = Math.max(2, (6 + (frame % 4) * 2 + boost) * k);
         int fy = y + t.engineY * k;
-        if (Theme.isOcean()) {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            for (int i = 0; i < t.engines.length; i++) {
-                int ex = x + t.engines[i] * k;
-                int blade = ((frame % 4 < 2) ? 5 : 2) * k;
-                g.setColor(new Color(180, 205, 225));
-                g.fillRect(ex - blade, fy, blade * 2, 2 * k);
-                for (int b = 0; b < 3; b++) {
-                    int by = fy + ((frame * 2 + b * 5 + i * 3) % Math.max(4, len + 6 * k));
-                    int bx = ex + ((b % 2 == 0) ? -2 * k : k);
-                    int bs = (2 + (2 - b)) * k;
-                    g.setColor(new Color(170, 245, 255, 165 - b * 40));
-                    g.drawOval(bx - bs / 2, by, bs, bs);
-                }
-            }
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        } else {
-            for (int i = 0; i < t.engines.length; i++) {
-                int ex = x + t.engines[i] * k;
-                g.setColor(new Color(255, 110, 30));
-                g.fillRect(ex - 3 * k, fy, 6 * k, len);
-                g.setColor(new Color(255, 230, 120));
-                g.fillRect(ex - k, fy, 2 * k, Math.max(1, len - 3 * k));
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        for (int i = 0; i < t.engines.length; i++) {
+            int ex = x + t.engines[i] * k;
+            int blade = ((frame % 4 < 2) ? 5 : 2) * k;
+            g.setColor(new Color(180, 205, 225));
+            g.fillRect(ex - blade, fy, blade * 2, 2 * k);
+            for (int b = 0; b < 3; b++) {
+                int by = fy + ((frame * 2 + b * 5 + i * 3) % Math.max(4, len + 6 * k));
+                int bx = ex + ((b % 2 == 0) ? -2 * k : k);
+                int bs = (2 + (2 - b)) * k;
+                g.setColor(new Color(170, 245, 255, 165 - b * 40));
+                g.drawOval(bx - bs / 2, by, bs, bs);
             }
         }
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         g.drawImage(img, x, y, null);
     }
 }

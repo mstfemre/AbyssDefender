@@ -78,7 +78,7 @@ public class Sound implements Runnable {
             return;
         }
         String variant = "o_" + name;
-        if (Theme.isOcean() && sfx.containsKey(variant)) {
+        if (sfx.containsKey(variant)) {
             name = variant;
         }
         short[] d = sfx.get(name);
@@ -103,9 +103,7 @@ public class Sound implements Runnable {
 
     public static synchronized void music(String key) {
         if (key != null && Music.hasTrack(key)) {
-            if (Theme.isOcean()) {
-                key = "o_" + key;
-            }
+            key = "o_" + key;
             Music.request(key);
         }
         wanted = key;

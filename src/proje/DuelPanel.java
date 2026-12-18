@@ -36,7 +36,7 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
     static final BufferedImage currentWave = makeCurrentWave();
 
     GalaxyDefender frame;
-    Starfield stars = new Starfield();
+    Ocean stars = new Ocean();
     Timer timer = new Timer(16, this);
     Random rnd = new Random();
     boolean[] rawKeys = new boolean[1024];
@@ -114,7 +114,7 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         round = 1;
         matchOver = false;
         paused = false;
-        stars.setTheme(Theme.isOcean() ? new Color(45, 185, 220) : new Color(140, 80, 220));
+        stars.setTheme(new Color(45, 185, 220));
         Sound.music("battle2");
         startRound();
         timer.start();
@@ -755,18 +755,7 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         stars.draw(w);
 
         // Central River / Asteroid Belt Divider Zone
-        if (Theme.isOcean()) {
-            drawCurrent(w);
-        } else {
-            w.setColor(new Color(90, 200, 255, 22));
-            w.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            w.fillRect(0, MID_Y - 30, W, 60);
-            w.setStroke(new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{10, 8}, 0));
-            w.setColor(new Color(140, 220, 255, 95));
-            w.drawLine(0, MID_Y, W, MID_Y);
-            w.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-            w.setStroke(new BasicStroke(1));
-        }
+        drawCurrent(w);
 
         for (Asteroid r : beltRocks) r.draw(w);
         for (Mine m : beltMines) m.draw(w);

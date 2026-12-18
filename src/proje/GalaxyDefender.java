@@ -27,7 +27,7 @@ public class GalaxyDefender extends JFrame {
 
     public GalaxyDefender() {
         Progress.getUnlocked();
-        setTitle(Theme.windowTitle());
+        setTitle("Abyss Defender");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setResizable(false);
         if (WEB) {
@@ -100,10 +100,6 @@ public class GalaxyDefender extends JFrame {
         if (duel != null) {
             duel.stop();
         }
-    }
-
-    public void refreshThemeTitle() {
-        setTitle(Theme.windowTitle());
     }
 
     public void openChapters(int difficulty, int players) {

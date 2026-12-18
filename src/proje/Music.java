@@ -7,7 +7,6 @@ public class Music {
     static final int SR = GalaxyDefender.WEB ? Sound.SR / 2 : Sound.SR;
     static long bootAt = System.currentTimeMillis();
     static HashMap<String, short[]> tracks = new HashMap<String, short[]>();
-    static ThreadLocal<Boolean> ocean = new ThreadLocal<Boolean>();
     static java.util.HashSet<String> loading = new java.util.HashSet<String>();
     static String[] ORDER = {"menu", "battle0", "boss", "endless", "clear", "gameover", "battle1", "battle2", "battle3", "victory"};
 
@@ -101,10 +100,6 @@ public class Music {
         t.start();
     }
 
-    static boolean isOceanRender() {
-        return Boolean.TRUE.equals(ocean.get());
-    }
-
     static void waitBoot() {
         if (GalaxyDefender.WEB) {
             long left = bootAt + 2500 - System.currentTimeMillis();
@@ -126,9 +121,7 @@ public class Music {
         if (d != null) {
             return d;
         }
-        boolean o = key.startsWith("o_");
-        ocean.set(o ? Boolean.TRUE : Boolean.FALSE);
-        d = make(o ? key.substring(2) : key);
+        d = make(key.substring(2));
         saveCache(key, d);
         return d;
     }
@@ -216,24 +209,20 @@ public class Music {
         Thread t = new Thread(new Runnable() {
             public void run() {
                 waitBoot();
-                boolean sea = Theme.isOcean();
-                for (int pass = 0; pass < (GalaxyDefender.WEB ? 1 : 2); pass++) {
-                    boolean o = (pass == 0) == sea;
-                    for (int i = 0; i < ORDER.length; i++) {
-                        String key = o ? "o_" + ORDER[i] : ORDER[i];
-                        synchronized (Music.class) {
-                            if (tracks.containsKey(key) || loading.contains(key)) {
-                                continue;
-                            }
-                            loading.add(key);
+                for (int i = 0; i < ORDER.length; i++) {
+                    String key = "o_" + ORDER[i];
+                    synchronized (Music.class) {
+                        if (tracks.containsKey(key) || loading.contains(key)) {
+                            continue;
                         }
-                        short[] d = obtain(key);
-                        put(key, d);
-                        synchronized (Music.class) {
-                            loading.remove(key);
-                        }
-                        Sound.trackReady(key);
+                        loading.add(key);
                     }
+                    short[] d = obtain(key);
+                    put(key, d);
+                    synchronized (Music.class) {
+                        loading.remove(key);
+                    }
+                    Sound.trackReady(key);
                 }
             }
         }, "music-loader");
@@ -309,7 +298,7 @@ public class Music {
                 ff = f * (1 + 0.006 * Math.sin(2 * Math.PI * 5.5 * t));
             }
             ph += ff / SR;
-            b[start + i] += (float) ((isOceanRender() ? Math.sin(ph * 2 * Math.PI) : Synth.square(ph, duty)) * env * vol);
+            b[start + i] += (float) (Math.sin(ph * 2 * Math.PI) * env * vol);
         }
     }
 
@@ -332,49 +321,12 @@ public class Music {
         for (int i = 0; i < dur && start + i < b.length; i++) {
             double env = 1.0 - (double) i / dur;
             ph += f / SR;
-            b[start + i] += (float) ((isOceanRender() ? Synth.tri(ph) : Synth.square(ph, 0.125)) * env * vol);
-        }
-    }
-
-    static void kick(float[] b, int start, double vol) {
-        breathe();
-        int n = (int) (SR * 0.14);
-        double ph = 0;
-        for (int i = 0; i < n && start + i < b.length; i++) {
-            double t = (double) i / SR;
-            double f = 150 * Math.exp(-t * 30) + 45;
-            ph += f / SR;
-            b[start + i] += (float) (Math.sin(ph * 2 * Math.PI) * Math.exp(-t * 18) * vol);
-        }
-    }
-
-    static void snare(float[] b, int start, double vol) {
-        breathe();
-        int n = (int) (SR * 0.13);
-        double ph = 0;
-        for (int i = 0; i < n && start + i < b.length; i++) {
-            double t = (double) i / SR;
-            ph += 180.0 / SR;
-            double v = Synth.noise() * Math.exp(-t * 25) * 0.7 + Math.sin(ph * 2 * Math.PI) * Math.exp(-t * 30) * 0.4;
-            b[start + i] += (float) (v * vol);
-        }
-    }
-
-    static void hat(float[] b, int start, double vol) {
-        breathe();
-        int n = (int) (SR * 0.03);
-        double prev = 0;
-        for (int i = 0; i < n && start + i < b.length; i++) {
-            double t = (double) i / SR;
-            double x = Synth.noise();
-            b[start + i] += (float) ((x - prev) * 0.5 * Math.exp(-t * 120) * vol);
-            prev = x;
+            b[start + i] += (float) (Synth.tri(ph) * env * vol);
         }
     }
 
     static short[] render(String[] chords, String lead, int bpm, int tr, double duty, int drums, int bassStyle, int passes) {
-        boolean sea = isOceanRender();
-        double step = SR * 60.0 / (sea ? bpm * 0.78 : bpm) / 4;
+        double step = SR * 60.0 / (bpm * 0.78) / 4;
         int bars = chords.length;
         int spp = bars * 16;
         int len = (int) (spp * passes * step);
@@ -417,7 +369,7 @@ public class Music {
                 breathe();
                 int pc = ((rootOf(chords[b]) + tr) % 12 + 12) % 12;
                 boolean minor = chords[b].endsWith("m");
-                int bn = 40 + ((pc - 4 + 12) % 12) - (sea ? 12 : 0);
+                int bn = 40 + ((pc - 4 + 12) % 12) - 12;
                 int an = 64 + ((pc - 4 + 12) % 12);
                 int bs = (int) ((p * spp + b * 16) * step);
                 if (bassStyle == 0) {
@@ -445,46 +397,16 @@ public class Music {
                 for (int s = 0; s < 16; s++) {
                     arpNote(out, bs + (int) (s * step), (int) (step * 0.8), Synth.freq(an + ch[s % 4]), 0.045);
                 }
-                if (drums != 2 && !sea) {
-                    for (int s = 0; s < 16; s++) {
-                        int ss = bs + (int) (s * step);
-                        if (drums == 0) {
-                            if (s == 0 || s == 8 || s == 10) {
-                                kick(out, ss, 0.55);
-                            }
-                            if (s == 4 || s == 12) {
-                                snare(out, ss, 0.35);
-                            }
-                            if (s % 2 == 0) {
-                                hat(out, ss, 0.1);
-                            }
-                        } else {
-                            if (s % 4 == 0) {
-                                kick(out, ss, 0.6);
-                            }
-                            if (s == 4 || s == 12) {
-                                snare(out, ss, 0.38);
-                            }
-                            if (s % 2 == 0) {
-                                hat(out, ss, 0.1);
-                            } else {
-                                hat(out, ss, 0.05);
-                            }
-                        }
-                    }
-                }
             }
         }
 
-        if (sea) {
-            for (int p = 0; p < passes; p++) {
-                for (int b = 0; b < bars; b += 4) {
-                    Synth.tone(out, (int) ((p * spp + b * 16) * step), 1.4 * SR / Sound.SR, 1250.0 * Sound.SR / SR, 0.5, 0.09, 3);
-                }
+        for (int p = 0; p < passes; p++) {
+            for (int b = 0; b < bars; b += 4) {
+                Synth.tone(out, (int) ((p * spp + b * 16) * step), 1.4 * SR / Sound.SR, 1250.0 * Sound.SR / SR, 0.5, 0.09, 3);
             }
-            int delay = (int) (SR * 0.32);
-            for (int i = delay; i < out.length; i++) out[i] += out[i - delay] * 0.2f;
         }
+        int delay = (int) (SR * 0.32);
+        for (int i = delay; i < out.length; i++) out[i] += out[i - delay] * 0.2f;
         float peak = 0.01f;
         for (int i = 0; i < out.length; i++) {
             if ((i & 4095) == 0) {

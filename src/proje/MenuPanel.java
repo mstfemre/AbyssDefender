@@ -19,7 +19,7 @@ import javax.swing.Timer;
 public class MenuPanel extends JPanel implements ActionListener, KeyListener {
 
     GalaxyDefender frame;
-    Starfield stars = new Starfield();
+    Ocean stars = new Ocean();
     Timer timer = new Timer(16, this);
     int tick = 0;
     int difficulty = 1; // 0=EASY, 1=NORMAL, 2=HARD, 3=INSANE
@@ -31,7 +31,6 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     PixelButton endlessButton;
     PixelButton duelButton;
     PixelButton playersButton;
-    PixelButton themeButton;
     PixelButton autoFireButton;
     PixelButton easyButton;
     PixelButton normalButton;
@@ -47,7 +46,6 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     BufferedImage logo;
     BufferedImage settings;
     BufferedImage hints;
-    int menuTheme = -1;
     int shownDifficulty = -1;
     int shownClassic;
     int shownEndless;
@@ -68,9 +66,8 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         classicButton.primary = true;
         endlessButton.primary = true;
 
-        playersButton = makeButton("1P SOLO", 14, cx - 202, 406, 128, 38, new Color(255, 200, 75));
-        themeButton = makeButton("OCEAN", 14, cx - 66, 406, 132, 38, cyan);
-        autoFireButton = makeButton("AUTOFIRE:OFF", 13, cx + 74, 406, 128, 38, new Color(165, 195, 255));
+        playersButton = makeButton("1P SOLO", 14, cx - 136, 406, 128, 38, new Color(255, 200, 75));
+        autoFireButton = makeButton("AUTOFIRE:OFF", 13, cx + 8, 406, 128, 38, new Color(165, 195, 255));
 
         easyButton = makeButton("EASY", 14, cx - 202, 478, 95, 38, new Color(120, 230, 145));
         normalButton = makeButton("NORMAL", 14, cx - 99, 478, 95, 38, new Color(255, 209, 96));
@@ -109,24 +106,12 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     }
 
     void updateToggleLabels() {
-        endlessButton.setText(Theme.pick("ENDLESS ASTEROIDS", "ENDLESS ABYSS"));
-        themeButton.setText(Theme.isOcean() ? "THEME:OCEAN" : "THEME:SPACE");
-        themeButton.setChosen(Theme.isOcean());
+        endlessButton.setText("ENDLESS ABYSS");
         playersButton.setText(playerCount == 2 ? "2P CO-OP" : "1P SOLO");
         playersButton.setChosen(playerCount == 2);
         autoFireButton.setText(GamePanel.autoFire ? "AUTOFIRE:ON" : "AUTOFIRE:OFF");
         autoFireButton.setChosen(GamePanel.autoFire);
-        if (frame != null) {
-            frame.refreshThemeTitle();
-        }
         repaint();
-    }
-
-    void toggleTheme() {
-        Theme.toggle();
-        Sound.music("menu");
-        Sound.play("move");
-        updateToggleLabels();
     }
 
     void togglePlayers() {
@@ -154,8 +139,6 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
             frame.openHangar(DuelPanel.DUEL_MODE, difficulty, 0, 2);
         } else if (e.getSource() == playersButton) {
             togglePlayers();
-        } else if (e.getSource() == themeButton) {
-            toggleTheme();
         } else if (e.getSource() == autoFireButton) {
             toggleAutoFire();
         } else if (e.getSource() == easyButton) {
@@ -178,9 +161,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
 
     public void keyPressed(KeyEvent e) {
         int k = e.getKeyCode();
-        if (k == KeyEvent.VK_T) {
-            toggleTheme();
-        } else if (k == KeyEvent.VK_C) {
+        if (k == KeyEvent.VK_C) {
             togglePlayers();
         } else if (k == KeyEvent.VK_B) {
             toggleAutoFire();
@@ -241,8 +222,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     void buildLogo() {
         logo = PixelButton.layer(480, 176);
         Graphics2D g = PixelButton.painter(logo);
-        boolean ocean = Theme.isOcean();
-        g.setColor(ocean ? new Color(43, 177, 184, 105) : new Color(143, 136, 255, 130));
+        g.setColor(new Color(43, 177, 184, 105));
         for (int r = 40; r <= 80; r += 20) {
             g.drawOval(240 - r, 88 - r, r * 2, r * 2);
         }
@@ -251,21 +231,16 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         for (int side = 0; side < 2; side++) {
             int x = side == 0 ? 30 : 390;
             for (int i = 0; i < 60; i += 3) {
-                int wave = ocean ? (int) (5 * Math.sin(i * Math.PI / 15)) : 0;
+                int wave = (int) (5 * Math.sin(i * Math.PI / 15));
                 g.fillRect(x + i, 60 + wave, 3, 2);
                 g.fillRect(x + i, 67 + wave, 3, 2);
             }
-            if (ocean) {
-                g.drawOval(x + 24, 32, 11, 11);
-                g.drawOval(x + 36, 23, 6, 6);
-            } else {
-                g.fillRect(x + 30, 28, 3, 15);
-                g.fillRect(x + 24, 34, 15, 3);
-            }
+            g.drawOval(x + 24, 32, 11, 11);
+            g.drawOval(x + 36, 23, 6, 6);
         }
-        drawWord(g, Theme.gameTitleTop(), 24, 8, PixelButton.LIGHT, PixelButton.highlight());
-        drawWord(g, Theme.gameTitleBottom(), 96, 8, ocean ? cyan : new Color(255, 229, 129),
-                ocean ? new Color(50, 153, 235) : new Color(255, 153, 56));
+        drawWord(g, "ABYSS", 24, 8, PixelButton.LIGHT, PixelButton.highlight());
+        drawWord(g, "DEFENDER", 96, 8, cyan,
+                new Color(50, 153, 235));
         g.dispose();
     }
 
@@ -312,7 +287,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         g.setFont(hintFont);
         PixelButton.label(g, "P1   WASD   SPACE/F   E/Q", width / 4, 22, Color.WHITE);
         PixelButton.label(g, "P2   ARROWS   ENTER/J   K/L", width * 3 / 4, 22, Color.WHITE);
-        PixelButton.label(g, "[T] Theme     [C] Players     [B] Auto-fire     [M] Mute", width / 2, 54, PixelButton.highlight());
+        PixelButton.label(g, "[C] Players     [B] Auto-fire     [M] Mute", width / 2, 54, PixelButton.highlight());
         g.dispose();
     }
 
@@ -324,8 +299,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
         stars.draw(g2);
-        if (menuTheme != Theme.current) {
-            menuTheme = Theme.current;
+        if (logo == null) {
             buildLogo();
             buildHints();
             buildSettings();
@@ -342,16 +316,10 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
             int x = (tick * 2 + i * 190) % 760 - 60;
             int y = 177 + (int) (Math.sin((tick + i * 30) / 15.0) * 3);
             g2.setColor(trail);
-            if (Theme.isOcean()) {
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.drawOval(x - 24, y + 14, 8, 8);
-                g2.drawOval(x - 38, y + 16, 5, 5);
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-            } else {
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.fillRect(x - 52, y + 17, 44, 3);
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-            }
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.drawOval(x - 24, y + 14, 8, 8);
+            g2.drawOval(x - 38, y + 16, 5, 5);
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             AffineTransform old = g2.getTransform();
             g2.rotate(Math.PI / 2, x + Player.WIDTH / 2.0, y + Player.HEIGHT / 2.0);
             Player.drawShip(g2, s, s.getSprite(), x, y, 1, tick / 3, -2);

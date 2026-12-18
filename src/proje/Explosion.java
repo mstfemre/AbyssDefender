@@ -39,10 +39,10 @@ public class Explosion {
     }
 
     public boolean update() {
-        boolean oceanBubbles = Theme.isOcean() && rock == null;
+        boolean bubbles = rock == null;
         for (int i = 0; i < x.length; i++) {
             x[i] += vx[i];
-            y[i] += vy[i] - (oceanBubbles ? 0.35 : 0);
+            y[i] += vy[i] - (bubbles ? 0.35 : 0);
             vx[i] *= 0.95;
             vy[i] *= 0.95;
         }
@@ -58,19 +58,14 @@ public class Explosion {
 
     void drawParts(Graphics2D g) {
         double t = (double) life / maxLife;
-        boolean ocean = Theme.isOcean();
         if (life > maxLife - 6 && rock == null) {
             int rad = (maxLife - life) * 5 + 6;
-            g.setColor(ocean ? new Color(180, 245, 255, 145) : new Color(255, 255, 220, 160));
-            if (ocean) {
-                g.drawOval((int) cx - rad, (int) cy - rad, rad * 2, rad * 2);
-                g.setColor(new Color(220, 255, 255, 90));
-                g.fillOval((int) cx - rad / 2, (int) cy - rad / 2, rad, rad);
-            } else {
-                g.fillOval((int) cx - rad, (int) cy - rad, rad * 2, rad * 2);
-            }
+            g.setColor(new Color(180, 245, 255, 145));
+            g.drawOval((int) cx - rad, (int) cy - rad, rad * 2, rad * 2);
+            g.setColor(new Color(220, 255, 255, 90));
+            g.fillOval((int) cx - rad / 2, (int) cy - rad / 2, rad, rad);
         }
-        if (ocean && rock == null) {
+        if (rock == null) {
             int alpha = Math.min(230, (int) (t * 240));
             for (int i = 0; i < x.length; i++) {
                 int s = size[i] + 1;

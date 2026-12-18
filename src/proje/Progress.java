@@ -26,7 +26,7 @@ public class Progress {
                 unlockedChapters = sc.nextInt();
             }
             if (sc.hasNextInt()) {
-                Theme.current = sc.nextInt() == 0 ? Theme.SPACE : Theme.OCEAN;
+                sc.nextInt();
             }
             if (sc.hasNextInt()) {
                 fifthShipUnlocked = sc.nextInt() == 1;
@@ -49,7 +49,7 @@ public class Progress {
         try {
             PrintWriter pw = new PrintWriter(FILE);
             pw.println(unlockedChapters);
-            pw.println(Theme.current);
+            pw.println(1);
             pw.println(fifthShipUnlocked ? 1 : 0);
             pw.close();
         } catch (Exception e) {
@@ -95,11 +95,5 @@ public class Progress {
             fifthShipUnlocked = true;
             saveAll();
         }
-    }
-
-    public static void saveTheme(int theme) {
-        ensureLoaded();
-        Theme.current = theme;
-        saveAll();
     }
 }
