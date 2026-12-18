@@ -186,7 +186,7 @@ public class Boss {
 
     void fire(GamePanel g, double fx, double fy, double ang, double speed, int style) {
         g.enemyBullets.add(new Bullet(fx, fy, Math.cos(ang) * speed, Math.sin(ang) * speed, style));
-        Sound.play("bshoot");
+        Sound.play(style == -4 ? "zap" : (type == QUEEN ? "hiss" : "bshoot"));
     }
 
     double aim(GamePanel g, double fx, double fy) {

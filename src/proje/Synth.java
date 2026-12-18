@@ -261,6 +261,42 @@ public class Synth {
         sweep(b, 0, 0.5, 180, 45, 0.5, 1, 3);
         noiseBurst(b, 0, 0.5, 0.7, 0.05, 0.01, 1);
         m.put("o_hurt", pcm(b, 0.5));
+
+        b = buf(0.32);
+        noiseBurst(b, 0, 0.28, 0.55, 0.6, 0.15, 4);
+        sweep(b, 0, 0.25, 1600, 320, 0.3, 0.45, 0);
+        tone(b, at(0.02), 0.1, 2400, 0.5, 0.2, 0);
+        m.put("o_zap", pcm(b, 0.3));
+
+        b = buf(0.9);
+        noiseBurst(b, 0, 0.6, 0.9, 0.05, 0.4, 2);
+        noiseBurst(b, at(0.1), 0.7, 0.7, 0.35, 0.02, 3);
+        sweep(b, at(0.05), 0.6, 900, 120, 0.5, 0.35, 0);
+        m.put("o_thunder", pcm(b, 0.5));
+
+        b = buf(0.5);
+        double prev = 0;
+        for (int i = 0; i < b.length; i++) {
+            double t = (double) i / b.length;
+            double x = noise();
+            double env = Math.min(1, t * 6) * Math.pow(1 - t, 1.5);
+            b[i] += (float) ((x - prev) * 0.6 * env);
+            prev = x;
+        }
+        sweep(b, 0, 0.45, 260, 90, 0.5, 0.25, 2);
+        m.put("o_hiss", pcm(b, 0.35));
+
+        b = buf(1.1);
+        double rp = 0;
+        for (int i = 0; i < b.length; i++) {
+            double t = (double) i / SR;
+            double f = 62 * (1 + 0.2 * Math.sin(2 * Math.PI * 5 * t));
+            rp += f / SR;
+            double env = Math.min(1, t * 8) * (1 - (double) i / b.length);
+            b[i] += (float) (saw(rp) * env * 0.8);
+        }
+        noiseBurst(b, at(0.05), 1.0, 0.55, 0.3, 0.03, 2);
+        m.put("o_serpentroar", pcm(b, 0.5));
         return m;
     }
 }

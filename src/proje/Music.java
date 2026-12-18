@@ -8,7 +8,7 @@ public class Music {
     static long bootAt = System.currentTimeMillis();
     static HashMap<String, short[]> tracks = new HashMap<String, short[]>();
     static java.util.HashSet<String> loading = new java.util.HashSet<String>();
-    static String[] ORDER = {"menu", "battle0", "boss", "endless", "clear", "gameover", "battle1", "battle2", "battle3", "victory"};
+    static String[] ORDER = {"menu", "battle0", "boss", "endless", "clear", "gameover", "battle1", "battle2", "battle3", "battle4", "victory"};
 
     static String[] MENU_CH = {"Am", "F", "C", "G", "Am", "F", "G", "E"};
     static String MENU_LEAD =
@@ -236,9 +236,9 @@ public class Music {
             return render(MENU_CH, MENU_LEAD, 112, 0, 0.25, 0, 0, 2);
         } else if (k.startsWith("battle")) {
             int n = k.charAt(6) - '0';
-            int[] tr = {0, 2, -3, 1};
-            int[] bpm = {136, 144, 128, 152};
-            double[] duty = {0.25, 0.5, 0.25, 0.125};
+            int[] tr = {0, 2, -3, 1, 4};
+            int[] bpm = {136, 144, 128, 152, 160};
+            double[] duty = {0.25, 0.5, 0.25, 0.125, 0.5};
             return render(BATTLE_CH, BATTLE_LEAD, bpm[n], tr[n], duty[n], 0, 0, 2);
         } else if (k.equals("boss")) {
             return render(BOSS_CH, BOSS_LEAD, 156, 0, 0.5, 1, 1, 2);

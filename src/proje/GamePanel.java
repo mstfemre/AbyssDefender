@@ -351,7 +351,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             alienShootTimer.setDelay(shootDelay());
             alienShootTimer.start();
             showBanner("ZONE " + (chapter + 1), chap.getTitle(), 170);
-            Sound.music(chap.bossType == Boss.QUEEN ? "battle3" : "battle" + chapter);
+            Sound.music(chap.bossType == Boss.VOLT ? "battle4" : (chap.bossType == Boss.QUEEN ? "battle3" : "battle" + chapter));
         } else {
             stars.setTheme(null);
             distance = 0;
@@ -983,7 +983,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         int adjWarn = difficulty == 0 ? warnFrames + 20 : (difficulty == 1 ? warnFrames : (difficulty == 2 ? Math.max(48, warnFrames - 24) : Math.max(38, warnFrames - 36)));
         double adjThick = difficulty == 0 ? thickness * 0.85 : (difficulty == 1 ? thickness : (difficulty == 2 ? thickness * 1.18 : thickness * 1.32));
         bossLasers.add(new double[]{vertical ? 1 : 0, pos, adjThick, adjWarn, activeFrames, activeFrames});
-        Sound.play("sonar");
+        Sound.play(boss != null && boss.type == Boss.VOLT ? "thunder" : "sonar");
     }
 
     public void bossThrowMine(double x, double y, double vx, double vy, boolean mag) {
@@ -1630,7 +1630,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         popups.add(new Popup(boss.x + boss.w / 2, boss.y + boss.h + 24, msg, red));
         shake = 20;
         whiteFlash = 8;
-        Sound.play("roar");
+        Sound.play(boss.type == Boss.QUEEN ? "serpentroar" : (boss.type == Boss.VOLT ? "thunder" : "roar"));
         dropPowerUp(boss.x + boss.w / 2 - 30, boss.y + boss.h, newPhase == 3 ? PowerUp.HIT_SHIELD : PowerUp.HALF_SHIELD);
         dropPowerUp(boss.x + boss.w / 2 + 30, boss.y + boss.h, randomType());
         spawnXp(boss.x + boss.w / 2.0, boss.y + boss.h, 22);
@@ -1760,7 +1760,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             double ay = a.y + Alien.HEIGHT;
             if (a.type == 7) {
                 enemyBullets.add(new Bullet(ax, ay, 0, 2.25 * speedMult, -4));
-                Sound.play("eshoot");
+                Sound.play("zap");
                 continue;
             }
             Player target = nearestTargetPlayer(ax, ay);
