@@ -346,7 +346,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             alienShootTimer.setDelay(shootDelay());
             alienShootTimer.start();
             showBanner("ZONE " + (chapter + 1), chap.getTitle(), 170);
-            Sound.music("battle" + chapter);
+            Sound.music(chap.bossType == Boss.QUEEN ? "battle3" : "battle" + chapter);
         } else {
             stars.setTheme(null);
             distance = 0;
@@ -2358,7 +2358,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             p.draw(w);
         }
 
-        boolean darkAbyss = mode == CLASSIC && chapter == 3;
+        boolean darkAbyss = mode == CLASSIC && chapter == Chapter.ALL.length - 1;
         for (Player p : players) {
             if (p == null) {
                 continue;

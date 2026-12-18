@@ -13,6 +13,7 @@ public class Boss {
     public static final int QUEEN = 1;      // Sea Serpent
     public static final int FORTRESS = 2;   // Iron Jaw
     public static final int EYE = 3;        // The Kraken
+    public static final int VOLT = 4;
 
     static final int W = AbyssDefender.W;
     static final int H = AbyssDefender.H;
@@ -67,6 +68,9 @@ public class Boss {
         } else if (type == FORTRESS) {
             name = "IRON JAW";
             base = 2550;
+        } else if (type == VOLT) {
+            name = "VOLT RAY";
+            base = 3900;
         } else {
             name = "THE KRAKEN";
             base = 3400;
@@ -225,6 +229,8 @@ public class Boss {
             updateQueen(g);
         } else if (type == FORTRESS) {
             updateFortress(g);
+        } else if (type == VOLT) {
+            updateVolt(g);
         } else {
             updateEye(g);
         }
@@ -450,6 +456,40 @@ public class Boss {
         }
     }
 
+    void updateVolt(GamePanel g) {
+        x = baseX + Math.sin(t * speedK / 80.0) * 200;
+        y = 110 + Math.abs(Math.sin(t * speedK / 55.0)) * 70;
+        double cx = x + w / 2.0;
+        double cy = y + h / 2.0;
+
+        int orbRate = scaledRate(phase == 1 ? 98 : (phase == 2 ? 85 : 68));
+        if (t % orbRate == 0) {
+            double a = aim(g, cx, cy);
+            for (int i = -1; i <= 1; i++) {
+                fire(g, cx, cy, a + i * 0.23, 3.1 * speedK, -4);
+            }
+        }
+        if (t % 260 == 130) {
+            g.spawnMinion(cx - 55, cy, 7);
+            g.spawnMinion(cx + 25, cy, 7);
+        }
+        if (phase >= 2 && t % scaledRate(148) == 62) {
+            for (int i = 0; i < 10; i++) {
+                fire(g, cx, cy, t * 0.013 + i * Math.PI / 5, 2.6 * speedK, -2);
+            }
+        }
+        if (phase >= 2 && t % 300 == 100) {
+            Player target = g.nearestTargetPlayer(cx, cy);
+            double lx = target != null ? target.x + Player.WIDTH / 2.0 : W / 2.0;
+            if (phase == 2) {
+                g.spawnBossLaser(true, lx, 58, 95, 42);
+            } else {
+                g.spawnBossLaser(true, Math.max(0, lx - 110), 52, 95, 40);
+                g.spawnBossLaser(true, Math.min(W, lx + 110), 52, 95, 40);
+            }
+        }
+    }
+
     public void draw(Graphics2D g, double px, double py) {
         img = Sprites.getBoss(type);
         white = Sprites.getBossWhite(type);
@@ -465,7 +505,7 @@ public class Boss {
                 }
             }
         }
-        if (phase >= 2) {
+        if (phase >= 2 && type != VOLT) {
             int a = 30 + (t % 20) * 3;
             Color aura = phase == 3 ? new Color(255, 20, 140, a + 20) : new Color(255, 50, 60, a);
             g.setColor(aura);

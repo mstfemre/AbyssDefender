@@ -12,7 +12,7 @@ public class Chapter {
     int bossType;
     String[][] waves;
 
-    public static Chapter[] ALL = new Chapter[4];
+    public static Chapter[] ALL = new Chapter[5];
 
     public String getTitle() {
         return oceanTitle;
@@ -74,6 +74,20 @@ public class Chapter {
         ALL[2] = c;
 
         c = new Chapter();
+        c.oceanTitle = "STORM CURRENT";
+        c.oceanStory = "Electric rays hunt through the charged currents.";
+        c.oceanBoss = "VOLT RAY";
+        c.bossType = Boss.VOLT;
+        c.oceanColor = new Color(120, 200, 255);
+        c.speed = 0.85;
+        c.waves = new String[][]{
+            {"7.7..7.7", "55555555", "33333333", "11111111"},
+            {"77.44.77", "53333335", "44444444", "22222222"},
+            {"77777777", "64.77.46", "55555555", "33333333"}
+        };
+        ALL[3] = c;
+
+        c = new Chapter();
         c.oceanTitle = "DARK ABYSS";
         c.oceanStory = "An ancient serpent coils through the black deep.";
         c.oceanBoss = "SEA SERPENT";
@@ -85,6 +99,6 @@ public class Chapter {
             {"53735373", "44444444", "63333336", "55555555"},
             {"44444444", "55677655", "33333333", "33333333", "44444444"}
         };
-        ALL[3] = c;
+        ALL[4] = c;
     }
 }

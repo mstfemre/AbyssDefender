@@ -6,6 +6,7 @@ import java.util.Scanner;
 
 public class Progress {
 
+    static final int CAMPAIGN_COMPLETE = Chapter.ALL.length + 1;
     static String FILE = "progress.txt";
     static boolean loaded = false;
     static int unlockedChapters = 1;
@@ -37,10 +38,10 @@ public class Progress {
         if (unlockedChapters < 1) {
             unlockedChapters = 1;
         }
-        if (unlockedChapters > 5) {
-            unlockedChapters = 5;
+        if (unlockedChapters > CAMPAIGN_COMPLETE) {
+            unlockedChapters = CAMPAIGN_COMPLETE;
         }
-        if (unlockedChapters >= 5) {
+        if (unlockedChapters >= CAMPAIGN_COMPLETE) {
             fifthShipUnlocked = true;
         }
     }
@@ -64,15 +65,15 @@ public class Progress {
 
     public static void unlock(int n) {
         ensureLoaded();
-        if (n > 5) {
-            n = 5;
+        if (n > CAMPAIGN_COMPLETE) {
+            n = CAMPAIGN_COMPLETE;
         }
         boolean changed = false;
         if (n > unlockedChapters) {
             unlockedChapters = n;
             changed = true;
         }
-        if (n >= 5 && !fifthShipUnlocked) {
+        if (n >= CAMPAIGN_COMPLETE && !fifthShipUnlocked) {
             fifthShipUnlocked = true;
             changed = true;
         }
@@ -86,7 +87,7 @@ public class Progress {
         if (shipIndex < 4) {
             return true;
         }
-        return fifthShipUnlocked || unlockedChapters >= 5;
+        return fifthShipUnlocked || unlockedChapters >= CAMPAIGN_COMPLETE;
     }
 
     public static void unlockFifthShip() {

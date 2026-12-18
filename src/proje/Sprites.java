@@ -188,6 +188,23 @@ public class Sprites {
         ".F.F."
     };
 
+    static String[] VOLT_RAY = mirror(new String[]{
+        "..........C..",
+        ".........CC..",
+        "........CBBLL",
+        ".......CBWBLL",
+        "C.....CBBBBLL",
+        "CC..CCBBYBBLL",
+        ".CCCBBBYBYBLL",
+        "..CBBBBBYBBLL",
+        "...CCBBBBBBLL",
+        ".....CCBBDBLL",
+        ".......CCBDLL",
+        ".........CBDL",
+        "............D",
+        "............Y"
+    });
+
     static String[] IRON_JAW = mirror(new String[]{
         "...........DD",
         "..........DBB",
@@ -225,8 +242,8 @@ public class Sprites {
     public static BufferedImage[][] sea = new BufferedImage[8][2];
     public static BufferedImage[] seaWhite = new BufferedImage[8];
 
-    public static BufferedImage[] seaBoss = new BufferedImage[4];
-    public static BufferedImage[] seaBossWhite = new BufferedImage[4];
+    public static BufferedImage[] seaBoss = new BufferedImage[5];
+    public static BufferedImage[] seaBossWhite = new BufferedImage[5];
     public static BufferedImage[] serpentSeg = new BufferedImage[3];
     public static BufferedImage[] serpentSegWhite = new BufferedImage[3];
 
@@ -396,8 +413,13 @@ public class Sprites {
             new Color(75, 22, 85), new Color(155, 42, 130), new Color(90, 245, 220), new Color(240, 235, 245)
         }, 5);
 
-        String[][] seaBossRows = {KING_CLAW, SERPENT, IRON_JAW, KRAKEN_HEAD};
-        for (int i = 0; i < 4; i++) {
+        seaBoss[4] = make(VOLT_RAY, new char[]{'C', 'B', 'L', 'W', 'Y', 'D'}, new Color[]{
+            new Color(110, 245, 255), new Color(55, 115, 225), new Color(95, 165, 245), Color.WHITE,
+            new Color(255, 230, 80), new Color(25, 45, 110)
+        }, 5);
+
+        String[][] seaBossRows = {KING_CLAW, SERPENT, IRON_JAW, KRAKEN_HEAD, VOLT_RAY};
+        for (int i = 0; i < 5; i++) {
             seaBossWhite[i] = white(seaBossRows[i], 5);
         }
     }

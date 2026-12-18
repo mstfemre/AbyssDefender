@@ -36,7 +36,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
     int hover = -1;
     int tick = 0;
     int unlocked = 1;
-    Rectangle[] cards = new Rectangle[4];
+    Rectangle[] cards = new Rectangle[Chapter.ALL.length];
     PixelButton backButton;
     PixelButton nextButton;
 
@@ -53,8 +53,8 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         addMouseListener(this);
         addMouseMotionListener(this);
 
-        for (int i = 0; i < 4; i++) {
-            cards[i] = new Rectangle(30, 112 + i * 120, 580, 108);
+        for (int i = 0; i < cards.length; i++) {
+            cards[i] = new Rectangle(30, 106 + i * 100, 580, 92);
         }
 
         backButton = new PixelButton("< BACK", 18, new Color(150, 160, 200));
@@ -84,7 +84,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         playerCount = players;
         unlocked = Progress.getUnlocked();
         if (selected >= unlocked) {
-            selected = Math.min(unlocked, 4) - 1;
+            selected = Math.min(unlocked, cards.length) - 1;
         }
         nextButton.setText("SELECT SUB >");
         tick = 0;
@@ -96,7 +96,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
     }
 
     void select(int i) {
-        if (i >= 0 && i < 4 && isOpen(i)) {
+        if (i >= 0 && i < cards.length && isOpen(i)) {
             if (i != selected) {
                 Sound.play("move");
             }
@@ -139,7 +139,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
     }
 
     public void mousePressed(MouseEvent e) {
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < cards.length; i++) {
             if (cards[i].contains(e.getPoint()) && isOpen(i)) {
                 if (i == selected && e.getClickCount() >= 2) {
                     frame.openHangar(GamePanel.CLASSIC, difficulty, selected, playerCount);
@@ -153,7 +153,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
 
     public void mouseMoved(MouseEvent e) {
         hover = -1;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < cards.length; i++) {
             if (cards[i].contains(e.getPoint())) {
                 hover = i;
             }
@@ -206,7 +206,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
 
         int bob = (int) (Math.sin(tick / 20.0) * 4);
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < cards.length; i++) {
             Chapter c = Chapter.ALL[i];
             Color cc = c.getColor();
             Rectangle r = cards[i];
@@ -239,28 +239,28 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
 
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 40));
             g2.setColor(open ? cc : (dim));
-            g2.drawString("0" + (i + 1), r.x + 22, r.y + 68);
+            g2.drawString("0" + (i + 1), r.x + 22, r.y + 62);
 
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 22));
             g2.setColor(open ? Color.WHITE : dim);
-            g2.drawString(c.getTitle(), r.x + 110, r.y + 38);
+            g2.drawString(c.getTitle(), r.x + 110, r.y + 32);
 
             g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
             if (open) {
                 g2.setColor(gray);
-                g2.drawString(c.getStory(), r.x + 110, r.y + 60);
+                g2.drawString(c.getStory(), r.x + 110, r.y + 52);
             } else {
                 g2.setColor(dim);
-                g2.drawString("Clear chapter " + i + " to unlock", r.x + 110, r.y + 60);
+                g2.drawString("Clear chapter " + i + " to unlock", r.x + 110, r.y + 52);
             }
 
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
             if (open) {
                 g2.setColor(new Color(255, 150, 145));
-                g2.drawString("BOSS: " + c.getBossName(), r.x + 110, r.y + 86);
+                g2.drawString("BOSS: " + c.getBossName(), r.x + 110, r.y + 74);
             } else {
                 g2.setColor(dim);
-                g2.drawString("BOSS: ???", r.x + 110, r.y + 86);
+                g2.drawString("BOSS: ???", r.x + 110, r.y + 74);
             }
 
             String tag = cleared ? "CLEARED" : (!open ? "LOCKED" : "NEW");
@@ -268,12 +268,12 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
             g2.setColor(tagColor);
             FontMetrics fm = g2.getFontMetrics();
-            g2.drawString(tag, r.x + r.width - 18 - fm.stringWidth(tag), r.y + 22);
+            g2.drawString(tag, r.x + r.width - 18 - fm.stringWidth(tag), r.y + 18);
 
             BufferedImage img = open ? Sprites.getBoss(c.bossType) : Sprites.getBossWhite(c.bossType);
             int tw = img.getWidth() * 6 / 10;
             int th = img.getHeight() * 6 / 10;
-            int ty = r.y + (r.height - th) / 2 + 10 + (i == selected ? bob : 0);
+            int ty = r.y + (r.height - th) / 2 + (i == selected ? bob : 0);
             Composite old = g2.getComposite();
             if (!open) {
                 g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.12f));

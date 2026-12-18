@@ -147,7 +147,7 @@ public class KeyCombo implements KeyEventDispatcher {
     }
 
     void unlockAll() {
-        Progress.unlock(5);
+        Progress.unlock(Progress.CAMPAIGN_COMPLETE);
         Progress.unlockFifthShip();
         if (frame.chapters != null) {
             frame.chapters.unlocked = Progress.getUnlocked();
