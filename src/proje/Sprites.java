@@ -96,6 +96,24 @@ public class Sprites {
         ".W...O...W."
     };
 
+    static String[] RAY_A = {
+        "....CCC....",
+        "..CCWWWCC..",
+        ".CBBBBBBBC.",
+        "CBWBBBBBWBC",
+        ".C.BBBBB.C.",
+        ".....B....."
+    };
+
+    static String[] RAY_B = {
+        "....CCC....",
+        "..CCWWWCC..",
+        ".CBBBBBBBC.",
+        "CBYBBBBBYBC",
+        "C..BBBBB..C",
+        "....B.B...."
+    };
+
     static String[] PEARL = {
         "..SSS..",
         ".SPWPS.",
@@ -204,8 +222,8 @@ public class Sprites {
     });
 
     public static BufferedImage pearl;
-    public static BufferedImage[][] sea = new BufferedImage[7][2];
-    public static BufferedImage[] seaWhite = new BufferedImage[7];
+    public static BufferedImage[][] sea = new BufferedImage[8][2];
+    public static BufferedImage[] seaWhite = new BufferedImage[8];
 
     public static BufferedImage[] seaBoss = new BufferedImage[4];
     public static BufferedImage[] seaBossWhite = new BufferedImage[4];
@@ -221,6 +239,22 @@ public class Sprites {
         new Color(255, 45, 105, 105), new Color(255, 60, 110), new Color(255, 180, 185),
         new Color(220, 15, 90, 125), Color.WHITE
     }, 1);
+
+    static final BufferedImage[] electricOrb = {makeElectricOrb(22), makeElectricOrb(18)};
+
+    private static BufferedImage makeElectricOrb(int size) {
+        BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        int center = size / 2;
+        g.setColor(new Color(80, 235, 255, 130));
+        g.fillOval(0, 0, size, size);
+        g.setColor(new Color(200, 250, 255));
+        g.fillOval(center - 5, center - 5, 10, 10);
+        g.setColor(new Color(255, 95, 210));
+        g.fillOval(center - 2, center - 2, 4, 4);
+        g.dispose();
+        return image;
+    }
 
     static final String[] urchin = {
         "......hh......", ".h....rr....h.", "..r.rrrrrr.r..",
@@ -330,6 +364,15 @@ public class Sprites {
         }, 3);
         seaWhite[6] = white(PUFFER_A, 3);
 
+        char[] rayKeys = {'C', 'W', 'B', 'Y'};
+        sea[7][0] = make(RAY_A, rayKeys, new Color[]{
+            new Color(110, 245, 255), Color.WHITE, new Color(55, 115, 225), new Color(255, 230, 80)
+        }, 3);
+        sea[7][1] = make(RAY_B, rayKeys, new Color[]{
+            new Color(165, 255, 255), Color.WHITE, new Color(75, 145, 245), new Color(255, 160, 60)
+        }, 3);
+        seaWhite[7] = white(RAY_A, 3);
+
         seaBoss[0] = make(KING_CLAW, new char[]{'C', 'R', 'O', 'D', 'W', 'Y', 'B'}, new Color[]{
             new Color(255, 115, 55), new Color(215, 45, 50), new Color(255, 175, 80),
             new Color(125, 25, 35), Color.WHITE, new Color(255, 235, 80), new Color(20, 20, 30)
@@ -364,12 +407,12 @@ public class Sprites {
     }
 
     public static BufferedImage getEnemy(int type, int frameIdx) {
-        int t = Math.max(0, Math.min(6, type));
+        int t = Math.max(0, Math.min(7, type));
         return sea[t][frameIdx % 2];
     }
 
     public static BufferedImage getEnemyWhite(int type) {
-        int t = Math.max(0, Math.min(6, type));
+        int t = Math.max(0, Math.min(7, type));
         return seaWhite[t];
     }
 

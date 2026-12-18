@@ -44,6 +44,9 @@ public class Alien {
         } else if (type == 5) {
             points = 50;
             baseHp = 22;
+        } else if (type == 7) {
+            points = 55;
+            baseHp = 24;
         } else {
             points = 55;
             baseHp = 26;

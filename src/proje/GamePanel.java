@@ -1306,6 +1306,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     void updateEnemyBulletsCollision(double sf) {
         for (int i = enemyBullets.size() - 1; i >= 0; i--) {
             Bullet b = enemyBullets.get(i);
+            if (b.style == -4) {
+                b.steerEnemyToward(nearestTargetPlayer(b.x, b.y), sf);
+            }
             b.update(sf);
             if (b.isOut()) {
                 enemyBullets.remove(i);
@@ -1755,6 +1758,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             double speed = (3.4 + chapter * 0.35) * speedMult;
             double ax = a.x + Alien.WIDTH / 2;
             double ay = a.y + Alien.HEIGHT;
+            if (a.type == 7) {
+                enemyBullets.add(new Bullet(ax, ay, 0, 2.25 * speedMult, -4));
+                Sound.play("eshoot");
+                continue;
+            }
             Player target = nearestTargetPlayer(ax, ay);
             double vx = 0;
             if (target != null) {

@@ -30,6 +30,10 @@ public class Bullet {
             explosive = true;
             skillBomb = true;
             blastRadius = 140;
+        } else if (style == -4) {
+            w = 10;
+            h = 10;
+            damage = 9;
         } else if (style <= -2) {
             w = 10;
             h = 10;
@@ -75,6 +79,21 @@ public class Bullet {
         y += vy * f;
     }
 
+    public void steerEnemyToward(Player target, double timeScale) {
+        if (style != -4 || target == null || !target.isAlive() || tick > 130) {
+            return;
+        }
+        double dx = target.x + Player.WIDTH / 2.0 - (x + w / 2.0);
+        double dy = target.y + Player.HEIGHT / 2.0 - (y + h / 2.0);
+        double distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance > 10 && distance < 360) {
+            double homingSpeed = 2.25;
+            double turnRate = 0.045 * timeScale;
+            vx += (dx / distance * homingSpeed - vx) * turnRate;
+            vy += (dy / distance * homingSpeed - vy) * turnRate;
+        }
+    }
+
     public boolean isOut() {
         return y < -28 || y > AbyssDefender.H + 28 || x < -28 || x > AbyssDefender.W + 28;
     }
@@ -88,7 +107,11 @@ public class Bullet {
         int top = (int) y;
         BufferedImage shot;
         if (enemy) {
-            shot = style == -1 ? Sprites.poisonBubble : (style == -2 ? Sprites.coralUrchin : Sprites.inkUrchin);
+            if (style == -4) {
+                shot = Sprites.electricOrb[tick % 8 < 4 ? 0 : 1];
+            } else {
+                shot = style == -1 ? Sprites.poisonBubble : (style == -2 ? Sprites.coralUrchin : Sprites.inkUrchin);
+            }
             g.drawImage(shot, cx - shot.getWidth() / 2, top + (h - shot.getHeight()) / 2, null);
             return;
         }
