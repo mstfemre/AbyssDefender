@@ -19,13 +19,13 @@ public class Alien {
         this(x, y, type, 1.0);
     }
 
-    public Alien(double x, double y, int type, double hpMult) {
+    public Alien(double x, double y, int type, double hpMultiplier) {
         this.x = x;
         this.y = y;
         homeX = x;
         homeY = y;
         this.type = type;
-        int baseHp = 14;
+        int baseHp;
         if (type == 0) {
             points = 30;
             baseHp = 16;
@@ -39,26 +39,29 @@ public class Alien {
             points = 40;
             baseHp = 18;
         } else if (type == 4) {
-            points = 65;
-            baseHp = 46;
+            points = 70;
+            baseHp = 56; // Full Tank
         } else if (type == 5) {
             points = 50;
-            baseHp = 22;
+            baseHp = 22; // 3-Shot
+        } else if (type == 6) {
+            points = 60;
+            baseHp = 32; // Half-Tank Spiker
         } else {
             points = 55;
-            baseHp = 26;
+            baseHp = 24; // Homing Shooter
         }
-        hp = Math.max(6, (int) Math.round(baseHp * hpMult));
+        hp = Math.max(6, (int) Math.round(baseHp * hpMultiplier));
         maxHp = hp;
     }
 
-    public boolean hit(int dmg) {
-        hp -= dmg;
+    public boolean hit(int damage) {
+        hp -= damage;
         flash = 5;
         return hp <= 0;
     }
 
-    public void update(double targetX, double f) {
+    public void update(double targetX, double timeScale) {
         if (flash > 0) {
             flash--;
         }
@@ -66,10 +69,10 @@ public class Alien {
             x = homeX;
             y = homeY;
         } else if (state == 1) {
-            y += diveSpeed * f;
-            double vx = (targetX - x - WIDTH / 2) * 0.03;
-            vx = Math.max(-3, Math.min(3, vx));
-            x += (vx + Math.sin(y / 25.0) * 1.5) * f;
+            y += diveSpeed * timeScale;
+            double horizontalVel = (targetX - x - WIDTH / 2) * 0.03;
+            horizontalVel = Math.max(-3, Math.min(3, horizontalVel));
+            x += (horizontalVel + Math.sin(y / 25.0) * 1.5) * timeScale;
             if (y > GalaxyDefender.H + 30) {
                 if (minion) {
                     dead = true;
@@ -80,8 +83,8 @@ public class Alien {
                 }
             }
         } else {
-            x += (homeX - x) * 0.1 * f;
-            y += (homeY - y) * 0.08 * f;
+            x += (homeX - x) * 0.1 * timeScale;
+            y += (homeY - y) * 0.08 * timeScale;
             if (Math.abs(homeX - x) < 2 && Math.abs(homeY - y) < 2) {
                 state = 0;
             }
@@ -92,20 +95,20 @@ public class Alien {
         return new Rectangle((int) x, (int) y, WIDTH, HEIGHT);
     }
 
-    public void draw(Graphics2D g, int frame) {
-        int bob = (state == 0 && (frame / 20) % 2 == 0) ? 2 : 0;
-        g.drawImage(Sprites.getEnemy(type, (frame / 15) % 2), (int) x, (int) y + bob, null);
+    public void draw(Graphics2D graphics, int frame) {
+        int bobOffset = (state == 0 && (frame / 20) % 2 == 0) ? 2 : 0;
+        graphics.drawImage(Sprites.getEnemy(type, (frame / 15) % 2), (int) x, (int) y + bobOffset, null);
         if (flash > 0) {
-            g.drawImage(Sprites.getEnemyWhite(type), (int) x, (int) y + bob, null);
+            graphics.drawImage(Sprites.getEnemyWhite(type), (int) x, (int) y + bobOffset, null);
         }
         if (hp < maxHp) {
-            int bw = 24;
-            int bx = (int) x + (WIDTH - bw) / 2;
-            int by = (int) y + bob - 6;
-            g.setColor(new Color(20, 20, 40, 180));
-            g.fillRect(bx, by, bw, 3);
-            g.setColor(new Color(255, 90, 90));
-            g.fillRect(bx, by, Math.max(2, bw * hp / maxHp), 3);
+            int barWidth = 24;
+            int barX = (int) x + (WIDTH - barWidth) / 2;
+            int barY = (int) y + bobOffset - 6;
+            graphics.setColor(new Color(20, 20, 40, 180));
+            graphics.fillRect(barX, barY, barWidth, 3);
+            graphics.setColor(new Color(255, 90, 90));
+            graphics.fillRect(barX, barY, Math.max(2, barWidth * hp / maxHp), 3);
         }
     }
 }

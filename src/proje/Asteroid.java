@@ -49,26 +49,15 @@ public class Asteroid {
         BufferedImage im = new BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = im.createGraphics();
 
-        boolean ocean = Theme.isOcean();
         int r, gr, b;
-        if (ocean) {
-            if (rnd.nextBoolean()) {
-                r = 68;
-                gr = 112;
-                b = 118;
-            } else {
-                r = 82;
-                gr = 102;
-                b = 92;
-            }
-        } else if (rnd.nextBoolean()) {
-            r = 125;
-            gr = 88;
-            b = 60;
-        } else {
-            r = 118;
+        if (rnd.nextBoolean()) {
+            r = 68;
             gr = 112;
-            b = 108;
+            b = 118;
+        } else {
+            r = 82;
+            gr = 102;
+            b = 92;
         }
 
         double a1 = rnd.nextDouble() * 6.28;
@@ -102,11 +91,7 @@ public class Asteroid {
                     double ex = xx - cx[i];
                     double ey = yy - cy[i];
                     if (ex * ex + ey * ey < cr[i] * cr[i]) {
-                        if (ocean) {
-                            mossSpot = true;
-                        } else {
-                            light -= 0.3;
-                        }
+                        mossSpot = true;
                     }
                 }
                 if (rnd.nextInt(9) == 0) {
@@ -118,7 +103,7 @@ public class Asteroid {
                 if (light > 1.4) {
                     light = 1.4;
                 }
-                if (ocean && mossSpot) {
+                if (mossSpot) {
                     if ((xx + yy) % 3 == 0) {
                         g.setColor(new Color(clamp(220 * light), clamp(105 * light), clamp(135 * light)));
                     } else {

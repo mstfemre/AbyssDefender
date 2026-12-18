@@ -26,13 +26,13 @@ public class Popup {
         return life > 0;
     }
 
-    public void draw(Graphics2D g) {
-        int a = Math.min(255, life * 8);
-        g.setFont(font);
-        int w = g.getFontMetrics().stringWidth(text);
-        g.setColor(new Color(0, 0, 0, a / 2));
-        g.drawString(text, (int) x - w / 2 + 1, (int) y + 1);
-        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), a));
-        g.drawString(text, (int) x - w / 2, (int) y);
+    public void draw(Graphics2D graphics) {
+        int alpha = Math.min(255, life * 8);
+        graphics.setFont(font);
+        int textWidth = graphics.getFontMetrics().stringWidth(text);
+        graphics.setColor(new Color(0, 0, 0, alpha / 2));
+        graphics.drawString(text, (int) x - textWidth / 2 + 1, (int) y + 1);
+        graphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha));
+        graphics.drawString(text, (int) x - textWidth / 2, (int) y);
     }
 }

@@ -77,9 +77,6 @@ public class KeyCombo implements KeyEventDispatcher {
     }
 
     boolean inGame() {
-        if (frame.game == null) {
-            return false;
-        }
         GamePanel g = frame.game;
         return frame.screen.equals("game") && g.hasPlayers() && !g.gameOver && !g.chapterClear && !g.paused && !g.levelUpActive;
     }
@@ -125,7 +122,7 @@ public class KeyCombo implements KeyEventDispatcher {
         }
         frame.game.megaBomb();
         used = true;
-        show(Theme.pick("PULSE BOMB", "DEPTH BLAST"));
+        show("DEPTH BLAST");
     }
 
     void boost() {
@@ -149,9 +146,7 @@ public class KeyCombo implements KeyEventDispatcher {
     void unlockAll() {
         Progress.unlock(5);
         Progress.unlockFifthShip();
-        if (frame.chapters != null) {
-            frame.chapters.unlocked = Progress.getUnlocked();
-        }
+        frame.chapters.unlocked = Progress.getUnlocked();
         frame.repaint();
         show("ALL CHAPTERS & 5TH SHIP UNLOCKED");
     }

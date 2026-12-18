@@ -17,21 +17,18 @@ public class Progress {
         }
         loaded = true;
         try {
-            File f = new File(FILE);
-            if (!f.exists()) {
+            File file = new File(FILE);
+            if (!file.exists()) {
                 return;
             }
-            Scanner sc = new Scanner(f);
-            if (sc.hasNextInt()) {
-                unlockedChapters = sc.nextInt();
+            Scanner scanner = new Scanner(file);
+            if (scanner.hasNextInt()) {
+                unlockedChapters = scanner.nextInt();
             }
-            if (sc.hasNextInt()) {
-                Theme.current = sc.nextInt() == 0 ? Theme.SPACE : Theme.OCEAN;
+            if (scanner.hasNextInt()) {
+                fifthShipUnlocked = scanner.nextInt() == 1;
             }
-            if (sc.hasNextInt()) {
-                fifthShipUnlocked = sc.nextInt() == 1;
-            }
-            sc.close();
+            scanner.close();
         } catch (Exception e) {
         }
         if (unlockedChapters < 1) {
@@ -47,11 +44,10 @@ public class Progress {
 
     static void saveAll() {
         try {
-            PrintWriter pw = new PrintWriter(FILE);
-            pw.println(unlockedChapters);
-            pw.println(Theme.current);
-            pw.println(fifthShipUnlocked ? 1 : 0);
-            pw.close();
+            PrintWriter writer = new PrintWriter(FILE);
+            writer.println(unlockedChapters);
+            writer.println(fifthShipUnlocked ? 1 : 0);
+            writer.close();
         } catch (Exception e) {
             System.out.println("Ilerleme kaydedilemedi");
         }
@@ -95,11 +91,5 @@ public class Progress {
             fifthShipUnlocked = true;
             saveAll();
         }
-    }
-
-    public static void saveTheme(int theme) {
-        ensureLoaded();
-        Theme.current = theme;
-        saveAll();
     }
 }

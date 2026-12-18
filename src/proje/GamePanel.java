@@ -43,9 +43,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     GalaxyDefender frame;
     Random rnd = new Random();
-    Starfield stars = new Starfield();
+    Ocean stars = new Ocean();
 
-    Timer gameTimer = new Timer(16, this);
+    Timer gameTimer = new Timer(GalaxyDefender.webMode ? 32 : 16, this);
     Timer alienShootTimer = new Timer(1000, this);
     Timer speedTimer = new Timer(15000, this);
 
@@ -65,19 +65,20 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     ArrayList<Popup> popups = new ArrayList<Popup>();
     ArrayList<PowerUp> powerUps = new ArrayList<PowerUp>();
 
-    // {x, y, vx, vy, val}
+    // xpOrbs elemanlari:     {x, y, vx, vy, xpDegeri}
     ArrayList<double[]> xpOrbs = new ArrayList<double[]>();
-    // {x, y, r, maxR, life}
+    // shockRings elemanlari: {merkezX, merkezY, suAnkiYaricap, hedefYaricap, kalanOmur}
     ArrayList<double[]> shockRings = new ArrayList<double[]>();
-    // {x, y, r, life}
+    // inkSplats elemanlari:  {merkezX, merkezY, yaricap, kalanOmur}
     ArrayList<double[]> inkSplats = new ArrayList<double[]>();
-    // {vertical(1/0), pos, thickness, warnLeft, activeLeft, maxActive}
+    // bossLasers elemanlari: {dikeyMi(1=dikey,0=yatay), konum, kalinlik, uyariSuresi, aktifSure, maxAktifSure}
     ArrayList<double[]> bossLasers = new ArrayList<double[]>();
 
     int mode;
     int difficulty; // 0=EASY, 1=NORMAL, 2=HARD, 3=INSANE
     double enemyHpMult = 1.0;
     double enemyDmgMult = 1.0;
+    double playerDmgMult = 1.0;
     double speedMult = 1.0; // >1 only on INSANE
 
     int score, highScore, level, frames;
@@ -223,21 +224,25 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     void setupDifficultyMultipliers() {
         if (difficulty == 0) { // EASY
-            enemyHpMult = 0.80;
-            enemyDmgMult = 0.65;
+            enemyHpMult = 0.70;
+            enemyDmgMult = 0.50;
+            playerDmgMult = 1.15;
             speedMult = 1.0;
         } else if (difficulty == 1) { // NORMAL
-            enemyHpMult = 1.15;
-            enemyDmgMult = 1.00;
+            enemyHpMult = 0.90;
+            enemyDmgMult = 0.78;
+            playerDmgMult = 1.00;
             speedMult = 1.0;
         } else if (difficulty == 2) { // HARD
-            enemyHpMult = 1.65;
-            enemyDmgMult = 1.35;
+            enemyHpMult = 1.28;
+            enemyDmgMult = 1.12;
+            playerDmgMult = 0.95;
             speedMult = 1.0;
         } else { // INSANE
-            enemyHpMult = 2.30;
-            enemyDmgMult = 1.65;
-            speedMult = 1.30;
+            enemyHpMult = 1.75;
+            enemyDmgMult = 1.38;
+            playerDmgMult = 0.90;
+            speedMult = 1.28;
         }
     }
 
@@ -345,7 +350,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             createWave();
             alienShootTimer.setDelay(shootDelay());
             alienShootTimer.start();
-            showBanner(Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1), chap.getTitle(), 170);
+            showBanner("CHAPTER " + (chapter + 1), chap.getTitle(), 170);
             Sound.music("battle" + chapter);
         } else {
             stars.setTheme(null);
@@ -355,29 +360,24 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             spawnCounter = 0;
             bonus = 0;
             speedTimer.start();
-            showBanner(Theme.pick("SURVIVE!", "DIVE DEEP!"), "", 100);
+            showBanner("DIVE DEEP!", "", 100);
             Sound.music("endless");
         }
-        lastStep = 0;
-        stepAcc = 0;
         gameTimer.start();
     }
 
     int computeSubWavesTotal() {
-        // Easy Ch 1 has 1 subwave. Higher chapters and higher difficulties add 2 or 3 subwaves per wave!
-        if (difficulty == 0 && chapter == 0) {
+        // Wave sub-parts grow directly by Chapter: Ch1=1, Ch2=2, Ch3=2-3, Ch4=3!
+        if (chapter == 0) {
             return 1;
         }
-        if (difficulty == 0) {
-            return chapter >= 3 ? 3 : 2;
+        if (chapter == 1) {
+            return 2;
         }
-        if (difficulty == 1) {
-            return chapter == 0 ? 1 : (chapter >= 3 ? 3 : 2);
+        if (chapter == 2) {
+            return difficulty >= 2 ? 3 : 2;
         }
-        if (difficulty == 2) {
-            return chapter >= 2 ? 3 : 2;
-        }
-        return chapter == 0 ? 2 : 3; // INSANE
+        return 3;
     }
 
     public void stop() {
@@ -401,7 +401,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     void createWave() {
         aliens.clear();
         String[] baseRows = chap.waves[wave - 1];
-        double chapterHpScale = enemyHpMult * (1.0 + chapter * 0.24 + (subWave - 1) * 0.12);
+        double chapterHpScale = enemyHpMult;
 
         // Increase columns in later chapters / subwaves so creature counts grow!
         int extraCols = Math.min(2, (chapter >= 2 ? 1 : 0) + (subWave >= 2 && difficulty >= 2 ? 1 : 0));
@@ -447,33 +447,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         return Math.max(260, d);
     }
 
-    long lastStep = 0;
-    double stepAcc = 0;
-
-    void runSteps() {
-        long now = System.nanoTime();
-        if (lastStep == 0 || now - lastStep > 250000000L) {
-            lastStep = now - 16666667L;
-        }
-        stepAcc += (now - lastStep) / 16666667.0;
-        lastStep = now;
-        int steps = 0;
-        while (stepAcc >= 1 && steps < 4) {
-            update();
-            stepAcc -= 1;
-            steps++;
-        }
-        if (stepAcc > 1) {
-            stepAcc = 0;
-        }
-        if (steps > 0) {
-            repaint();
-        }
-    }
-
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == gameTimer) {
-            runSteps();
+            update();
+            if (GalaxyDefender.webMode) {
+                update();
+            }
+            repaint();
         } else if (e.getSource() == alienShootTimer) {
             alienShoot();
         } else if (e.getSource() == speedTimer) {
@@ -779,7 +759,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
 
         double bSpeed = p.getBulletSpeed();
-        int dmg = Math.max(1, (int) Math.round(ship.baseDamage * p.getDamageMult()));
+        int dmg = Math.max(1, (int) Math.round(ship.baseDamage * p.getDamageMult() * playerDmgMult));
         int baseCount = ship.weapon == ShipType.TWIN ? 2 : 1;
         int totalBullets = baseCount + p.getExtraBullets();
 
@@ -887,10 +867,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         } else if (ship.id == ShipType.SHIP_SIPHON) {
             // Ship 4 Q: Time Dilation (4.5s slow)
             slowTime = Math.max(slowTime, ship.qDuration);
-            Sound.play(Theme.isOcean() ? "sonar" : "ab1");
+            Sound.play("sonar");
         } else if (ship.id == ShipType.SHIP_SIEGE) {
             // Ship 5 Q: Radial Shockwave clearing bullets + 6s full-screen Magnet
-            Sound.play(Theme.isOcean() ? "sonar" : "ab3");
+            Sound.play("sonar");
             radialPulseBlast(p, 210, 55, true);
         }
     }
@@ -949,8 +929,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     void explodePlayerBomb(Bullet b) {
-        double cx = b.x + b.w / 2.0;
-        double cy = b.y + b.h / 2.0;
+        double cx = b.x + b.width / 2.0;
+        double cy = b.y + b.height / 2.0;
         double rad = b.blastRadius;
         shockRings.add(new double[]{cx, cy, 8, rad, 18});
         explosions.add(new Explosion(cx, cy, b.skillBomb ? 24 : 14, null));
@@ -985,8 +965,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     public void spawnBossLaser(boolean vertical, double pos, double thickness, int warnFrames, int activeFrames) {
-        bossLasers.add(new double[]{vertical ? 1 : 0, pos, thickness, warnFrames, activeFrames, activeFrames});
-        Sound.play(Theme.isOcean() ? "sonar" : "siren");
+        int adjWarn = difficulty == 0 ? warnFrames + 20 : (difficulty == 1 ? warnFrames : (difficulty == 2 ? Math.max(48, warnFrames - 24) : Math.max(38, warnFrames - 36)));
+        double adjThick = difficulty == 0 ? thickness * 0.85 : (difficulty == 1 ? thickness : (difficulty == 2 ? thickness * 1.18 : thickness * 1.32));
+        bossLasers.add(new double[]{vertical ? 1 : 0, pos, adjThick, adjWarn, activeFrames, activeFrames});
+        Sound.play("sonar");
     }
 
     public void bossThrowMine(double x, double y, double vx, double vy, boolean mag) {
@@ -1011,9 +993,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                         : new Rectangle(0, (int) (ls[1] - thick / 2.0), W, thick);
                 for (Player p : players) {
                     if (p.isAlive() && p.canBeHit() && beamRect.intersects(p.hitBox())) {
-                        // One-shot lethal on Normal/Hard/Insane (999), heavy 65 dmg on Easy!
-                        int laserDmg = difficulty == 0 ? 65 : 999;
-                        playerHit(p, laserDmg, true);
+                        // Fixed moderate damage (no one-shot); difficulty scales dodge difficulty + damage
+                        playerHit(p, 22, true);
                     }
                 }
                 if (ls[4] <= 0) {
@@ -1036,8 +1017,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         int baseInt = difficulty == 0 ? 18 : (difficulty == 1 ? 13 : (difficulty == 2 ? 10 : 7));
         spawnInterval = Math.max(6, baseInt - chapter);
         spawnCounter = 0;
-        showBanner(Theme.pick("ASTEROID BELT!", "MINEFIELD!"),
-                MINEFIELD_SECONDS + "s - " + Theme.pick("CLEAR ROCKS & AVOID MINES", "SHATTER ROCKS & DODGE MINES"), 115);
+        showBanner("MINEFIELD!",
+                MINEFIELD_SECONDS + "s - SHATTER ROCKS & DODGE MINES", 115);
         Sound.play("wave");
     }
 
@@ -1069,7 +1050,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     void triggerBossWarning() {
         bossWarning = 170;
         Sound.music(null);
-        Sound.play(Theme.isOcean() ? "sonar" : "siren");
+        Sound.play("sonar");
     }
 
     void reviveDownedAfterWave() {
@@ -1194,7 +1175,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                     if (bossDying == 0) {
                         for (Player p : players) {
                             if (p.isAlive() && boss.getBounds().intersects(p.hitBox()) && p.canBeHit()) {
-                                playerHit(p, 28, false);
+                                playerHit(p, 18, false);
                                 if (gameOver) {
                                     return;
                                 }
@@ -1228,7 +1209,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             if (!a.minion && a.state == 0 && a.homeY + Alien.HEIGHT >= H - 20) {
                 shake = 20;
                 flash = 20;
-                endGame(Theme.pick("THE ALIENS BREACHED THE PERIMETER", "THE SWARM OVERRAN THE REEF"));
+                endGame("THE SWARM OVERRAN THE REEF");
                 return;
             }
         }
@@ -1236,7 +1217,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (bossWarning > 0) {
             bossWarning--;
             if (bossWarning == 85) {
-                Sound.play(Theme.isOcean() ? "sonar" : "siren");
+                Sound.play("sonar");
             }
             if (bossWarning == 0) {
                 boss = new Boss(chap.bossType, difficulty, playerCount);
@@ -1306,6 +1287,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     void updateEnemyBulletsCollision(double sf) {
         for (int i = enemyBullets.size() - 1; i >= 0; i--) {
             Bullet b = enemyBullets.get(i);
+            if (b.style == -4) {
+                b.steerEnemyToward(nearestTargetPlayer(b.x, b.y), sf);
+            }
             b.update(sf);
             if (b.isOut()) {
                 enemyBullets.remove(i);
@@ -1457,11 +1441,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             int upgId = playerCardChoices[idx][slot];
             Player p = players[idx];
             p.applyUpgrade(upgId);
+            p.downed = false;
+            p.reviveProgress = 0;
+            p.hp = p.maxHp;
+            p.displayHp = p.maxHp;
             Upgrade u = Upgrade.ALL[upgId];
-            popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 14, u.getTitle() + " LV" + p.upg[upgId], u.color));
-            if (p.isAlive()) {
-                p.invincible = Math.max(p.invincible, 50);
-            }
+            popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 14, u.getTitle() + " + FULL HP!", u.color));
+            p.invincible = Math.max(p.invincible, 50);
         }
         Sound.play("powerup");
         levelUpActive = false;
@@ -1500,7 +1486,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                 double pull = magnetP.isFullMagnetActive() ? 3.2 * magnetP.getMagnetBonusMult() : 2.2 * magnetP.getMagnetBonusMult();
                 pu.x += Math.cos(ang) * pull;
                 pu.y += Math.sin(ang) * pull;
-                pu.t++;
+                pu.tick++;
             } else if (!pu.update(1)) {
                 powerUps.remove(i);
                 continue;
@@ -1606,7 +1592,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     public void spawnMinion(double x, double y, int type) {
-        Alien a = new Alien(x, y, type, enemyHpMult * (1.0 + chapter * 0.18));
+        Alien a = new Alien(x, y, type, enemyHpMult);
         a.minion = true;
         a.state = 1;
         a.diveSpeed = 3.1 * speedMult;
@@ -1745,35 +1731,50 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (slowTime > 0 && rnd.nextBoolean()) {
             return;
         }
-        // Difficulty scales shot count & spread!
         int shots = 1 + (difficulty >= 1 && stage() >= 4 ? 1 : 0) + (difficulty >= 2 ? 1 : 0) + (difficulty == 3 ? 1 : 0);
         for (int s = 0; s < shots; s++) {
             Alien a = aliens.get(rnd.nextInt(aliens.size()));
             if (a.state != 0 && rnd.nextBoolean()) {
                 continue;
             }
-            double speed = (3.4 + chapter * 0.35) * speedMult;
+            // Tank (4) shoots less frequently so it feels heavy, not spammy
+            if (a.type == 4 && rnd.nextInt(2) == 0) {
+                continue;
+            }
+            double speed = (3.3 + chapter * 0.28) * speedMult;
             double ax = a.x + Alien.WIDTH / 2;
             double ay = a.y + Alien.HEIGHT;
             Player target = nearestTargetPlayer(ax, ay);
             double vx = 0;
-            if (target != null) {
-                double dy = target.y - ay;
-                if ((a.type == 5 || difficulty >= 2 || rnd.nextInt(3) == 0) && dy > 60) {
-                    vx = (target.x + Player.WIDTH / 2 - ax) / dy * speed;
-                    vx = Math.max(-2.6, Math.min(2.6, vx));
+
+            if (a.type == 7) {
+                // Type 7: Slow Homing Orb
+                enemyBullets.add(new Bullet(ax, ay, 0, 2.25 * speedMult, -4));
+                Sound.play("eshoot");
+                continue;
+            }
+
+            if (a.type == 5) {
+                // Type 5: 3-Way Spread Shooter
+                if (target != null && target.y - ay > 60) {
+                    vx = Math.max(-2.0, Math.min(2.0, (target.x + Player.WIDTH / 2 - ax) / (target.y - ay) * speed));
+                }
+                enemyBullets.add(new Bullet(ax, ay, vx, speed, -1));
+                enemyBullets.add(new Bullet(ax, ay, vx - 1.15, speed * 0.92, -1));
+                enemyBullets.add(new Bullet(ax, ay, vx + 1.15, speed * 0.92, -1));
+                Sound.play("eshoot");
+                continue;
+            }
+
+            if ((a.type == 0 || a.type == 4) && target != null && target.y - ay > 60) {
+                // Type 0 (some basic) & Type 4 (Tank) aim toward player's current position
+                if (a.type == 4 || rnd.nextBoolean()) {
+                    vx = (target.x + Player.WIDTH / 2 - ax) / (target.y - ay) * speed;
+                    vx = Math.max(-2.5, Math.min(2.5, vx));
                 }
             }
+            // Type 1, 2 (basic) and Type 6 (spiker) fire straight down (vx = 0)
             enemyBullets.add(new Bullet(ax, ay, vx, speed, -1));
-            if (a.type == 5 || difficulty >= 2) {
-                double spread = difficulty >= 3 ? 1.15 : 0.85;
-                if (a.type == 5) {
-                    enemyBullets.add(new Bullet(ax, ay, vx - spread, speed * 0.92, -1));
-                    if (difficulty >= 2) {
-                        enemyBullets.add(new Bullet(ax, ay, vx + spread, speed * 0.92, -1));
-                    }
-                }
-            }
             Sound.play("eshoot");
         }
     }
@@ -2023,7 +2024,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
         Sound.play("hurt");
         p.hp = Math.max(0, p.hp - dmg);
-        String dmgLabel = dmg >= 900 ? Theme.pick("LASER LETHAL!", "TORPEDO HIT!") : ("-" + dmg + " HP");
+        String dmgLabel = dmg >= 900 ? "LASER LETHAL!" : ("-" + dmg + " HP");
         popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 10, dmgLabel, red));
         explosions.add(new Explosion(p.x + Player.WIDTH / 2, p.y + Player.HEIGHT / 2, 24, null));
         p.invincible = 68;
@@ -2033,13 +2034,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (p.hp <= 0) {
             p.fire = false;
             if (playerCount == 1) {
-                endGame(Theme.pick("HULL INTEGRITY LOST", "SUBMARINE CRUSHED BY THE DEEP"));
+                endGame("SUBMARINE CRUSHED BY THE DEEP");
             } else {
                 p.downed = true;
                 p.reviveProgress = 0;
                 Player ally = getPartner(p);
                 if (ally == null || !ally.isAlive()) {
-                    endGame(Theme.pick("BOTH SHIPS DESTROYED", "BOTH SUBMARINES LOST AT SEA"));
+                    endGame("BOTH SUBMARINES LOST AT SEA");
                 } else {
                     popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 18, "P" + (p.index + 1) + " DOWN! ALLY REVIVE!", gold));
                 }
@@ -2120,6 +2121,27 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             return;
         }
 
+        if (k == KeyEvent.VK_F1) {
+            KeyCombo.guard = !KeyCombo.guard;
+            if (KeyCombo.guard) {
+                KeyCombo.used = true;
+            }
+            KeyCombo.show(KeyCombo.guard ? "GOD MODE ON [F1]" : "GOD MODE OFF [F1]");
+            return;
+        }
+        if (k == KeyEvent.VK_F2 && hasPlayers() && !gameOver && !chapterClear && !levelUpActive) {
+            KeyCombo.used = true;
+            teamXp = xpToNext;
+            checkLevelUpTrigger();
+            return;
+        }
+        if (k == KeyEvent.VK_F3 && mode == CLASSIC && hasPlayers() && !gameOver && !chapterClear) {
+            KeyCombo.used = true;
+            if (skipToBoss()) {
+                KeyCombo.show("SKIP TO BOSS [F3]");
+            }
+            return;
+        }
         if (k == KeyEvent.VK_M) {
             Sound.toggleMute();
             return;
@@ -2397,7 +2419,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             w.fillOval((int) ink[0] - ir / 2 + 24, (int) ink[1] - ir + 12, ir, ir);
         }
 
-        w.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        if (!GalaxyDefender.webMode) {
+            w.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        }
         for (Popup p : popups) {
             p.draw(w);
         }
@@ -2413,16 +2437,16 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
         if (flash > 0) {
             g2.setColor(new Color(255, 40, 40, flash * 6));
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.fillRect(0, 0, W, H);
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         }
         if (whiteFlash > 0) {
             g2.setColor(new Color(255, 255, 255, Math.min(200, whiteFlash * 10)));
             g2.fillRect(0, 0, W, H);
         }
 
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        if (!GalaxyDefender.webMode) {
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        }
         if (hasPlayers()) {
             drawHud(g2);
         }
@@ -2472,7 +2496,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
 
         KeyCombo.drawToast(g2);
-        Toolkit.getDefaultToolkit().sync();
+        if (!GalaxyDefender.webMode) {
+            Toolkit.getDefaultToolkit().sync();
+        }
     }
 
     // Tiny upward arrow / double-chevron power-up mote for XP!
@@ -2513,7 +2539,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                     g.drawLine(pos + thick / 2, 0, pos + thick / 2, H);
                     g.setStroke(new BasicStroke(1));
                     g.setFont(tinyFont);
-                    text(g, Theme.pick("! LASER !", "! SONAR BEAM !"), pos - 28, H - 150, new Color(255, 110, 110));
+                    text(g, "! LASER !", pos - 28, H - 150, new Color(255, 110, 110));
                 } else {
                     g.fillRect(0, pos - thick / 2, W, thick);
                     g.setStroke(new BasicStroke(2));
@@ -2522,7 +2548,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                     g.drawLine(0, pos + thick / 2, W, pos + thick / 2);
                     g.setStroke(new BasicStroke(1));
                     g.setFont(tinyFont);
-                    center(g, Theme.pick("!!! DANGER: GIANT LASER !!!", "!!! DANGER: SONAR BEAM !!!"), pos + 4, new Color(255, 120, 120));
+                    center(g, "!!! DANGER: GIANT LASER !!!", pos + 4, new Color(255, 120, 120));
                 }
             } else if (act > 0) {
                 if (vert) {
@@ -2544,186 +2570,103 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
     }
 
-    final Font scoreFont = new Font(Font.MONOSPACED, Font.BOLD, 24);
-    final Font stageFont = new Font(Font.MONOSPACED, Font.BOLD, 13);
-    final Font resultFont = new Font(Font.MONOSPACED, Font.BOLD, 34);
-    final Color danger = new Color(255, 83, 94);
-    final Color lowHp = new Color(214, 49, 68);
-    final Color healthy = new Color(85, 236, 157);
-    final Color rage = new Color(255, 91, 168);
-    final Color amber = new Color(255, 189, 65);
-    final Color uiShine = new Color(255, 255, 255, 105);
-    final Color[] hpColors = {healthy, amber, danger, lowHp, PixelButton.MUTED};
-    final BufferedImage[] hpBars = new BufferedImage[5];
-    final BufferedImage[] owned = new BufferedImage[2];
-    final int[][] ownedLevels = new int[2][];
-    BufferedImage hudPanel;
-    BufferedImage bossPanel;
-    BufferedImage warningPanel;
-    BufferedImage hintPanel;
-    BufferedImage resultPanel;
-    BufferedImage levelPanel;
-    Color resultEdge;
-    int uiTheme = -1;
-    int uiPlayers;
-    int warningChapter;
-    String lastScore;
-    String lastBest;
-    int shownScore = -1;
-    int shownBest = -1;
-
-    void checkPanels() {
-        if (uiTheme == Theme.current && uiPlayers == playerCount) {
-            return;
-        }
-        uiTheme = Theme.current;
-        uiPlayers = playerCount;
-        hudPanel = bossPanel = warningPanel = hintPanel = resultPanel = levelPanel = null;
-        for (int i = 0; i < 2; i++) {
-            owned[i] = null;
-        }
-        for (int i = 0; i < skills.length; i++) {
-            skills[i].base = null;
-        }
-        for (int i = 0; i < upgradeCards.length; i++) {
-            upgradeCards[i].image = null;
-        }
-        java.util.Arrays.fill(buffIcons, null);
-    }
-
     void drawControlHintStrip(Graphics2D g, int alpha) {
-        checkPanels();
-        if (hintPanel == null) {
-            hintPanel = PixelButton.layer(W - 24, 26);
-            Graphics2D h = PixelButton.painter(hintPanel);
-            PixelButton.panel(h, 0, 0, W - 24, 26, PixelButton.highlight(), 0);
-            h.setFont(PixelButton.LABEL);
-            String hint = playerCount == 2
-                    ? "P1  WASD  SPACE/F  E/Q    |    P2  ARROWS  ENTER/J  K/L    |    [B] Auto-fire"
-                    : "WASD/Arrows  Move    SPACE/F  Fire    E/Q  Skills    [B] Auto-fire    ESC  Pause";
-            PixelButton.label(h, hint, W / 2 - 12, 17, PixelButton.LIGHT);
-            h.dispose();
+        int y = H - 72;
+        g.setColor(new Color(6, 12, 32, Math.min(210, alpha)));
+        g.fillRoundRect(12, y - 14, W - 24, 22, 8, 8);
+        g.setFont(tinyFont);
+        String msg;
+        if (playerCount == 2) {
+            msg = "P1: WASD + SPACE/F + E/Q   |   P2: ARROWS + ENTER/J + K/L   |   [B] AutoFire";
+        } else {
+            msg = "MOVE: WASD/Arrows  FIRE: SPACE/F  SKILLS: E & Q (15s)  [B] AutoFire  [ESC] Pause";
         }
-        java.awt.Composite old = g.getComposite();
-        g.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.max(0, Math.min(255, alpha)) / 255f));
-        g.drawImage(hintPanel, 12, H - 88, null);
-        g.setComposite(old);
+        center(g, msg, y + 1, new Color(205, 225, 255, Math.min(255, alpha + 30)));
     }
 
     void drawWarning(Graphics2D g) {
-        checkPanels();
-        if (warningPanel == null || warningChapter != chapter) {
-            warningChapter = chapter;
-            warningPanel = PixelButton.layer(W - 64, 102);
-            Graphics2D b = PixelButton.painter(warningPanel);
-            PixelButton.panel(b, 0, 0, W - 64, 102, danger, 60);
-            for (int x = 18; x < W - 90; x += 24) {
-                b.setColor(danger);
-                b.fillPolygon(PixelButton.chamfer(x, 93, 16, 5, 4));
-            }
-            b.setFont(PixelButton.BODY);
-            PixelButton.label(b, Theme.pick("3-PHASE BOSS   ", "3-PHASE LEVIATHAN   ") + chap.getBossName(),
-                    W / 2 - 32, 84, Color.WHITE);
-            b.dispose();
+        int a = ((bossWarning / 8) % 2 == 0) ? 200 : 90;
+        g.setColor(new Color(255, 30, 30, 45));
+        g.fillRect(0, H / 2 - 80, W, 120);
+        g.setColor(new Color(255, 40, 40, a));
+        for (int x = -40 + (bossWarning * 2) % 40; x < W; x += 40) {
+            g.fillPolygon(new int[]{x, x + 20, x + 30, x + 10}, new int[]{H / 2 - 80, H / 2 - 80, H / 2 - 70, H / 2 - 70}, 4);
+            g.fillPolygon(new int[]{x, x + 20, x + 30, x + 30}, new int[]{H / 2 + 30, H / 2 + 30, H / 2 + 40, H / 2 + 40}, 4);
         }
-        g.drawImage(warningPanel, 32, H / 2 - 68, null);
-        g.setFont(resultFont);
-        PixelButton.label(g, "WARNING", W / 2, H / 2 - 24, (bossWarning / 8) % 2 == 0 ? danger : Color.WHITE);
-    }
-
-    void buildHudPanel() {
-        int height = playerCount == 2 ? 86 : 68;
-        hudPanel = PixelButton.layer(W, height);
-        Graphics2D b = PixelButton.painter(hudPanel);
-        PixelButton.panel(b, 5, 2, W - 10, height - 3, PixelButton.highlight(), 0);
-        b.setColor(PixelButton.band());
-        b.fillRect(214, 11, 2, 48);
-        b.fillRect(W - 216, 11, 2, 48);
-        if (playerCount == 2) {
-            b.fillRect(20, 64, W - 40, 1);
-        }
-        b.setColor(PixelButton.INK);
-        b.fillRect(W / 2 - 88, 34, 176, 8);
-        b.fillRect(17, 24, 120, 10);
-        if (playerCount == 2) {
-            b.fillRect(W - 207, 24, 120, 10);
-        }
-        b.drawImage(Sprites.getCurrency(), W / 2 - 67, 9, null);
-        b.dispose();
-        for (int i = 0; i < hpBars.length; i++) {
-            hpBars[i] = PixelButton.layer(120, 10);
-            b = PixelButton.painter(hpBars[i]);
-            for (int x = 0; x < 120; x += 12) {
-                b.setColor(hpColors[i]);
-                b.fillRect(x, 0, 10, 10);
-                b.setColor(uiShine);
-                b.fillRect(x, 0, 10, 2);
-            }
-            b.dispose();
-        }
-    }
-
-    String scoreDigits(int value) {
-        String digits = Integer.toString(value);
-        return digits.length() >= 6 ? digits : "000000".substring(digits.length()) + digits;
+        g.setFont(bigFont);
+        center(g, "WARNING", H / 2 - 20, new Color(255, 60, 60, a + 55));
+        g.setFont(smallFont);
+        center(g, "3-PHASE LEVIATHAN: " + chap.getBossName(), H / 2 + 16, Color.WHITE);
     }
 
     void drawHud(Graphics2D g) {
-        checkPanels();
-        if (hudPanel == null) {
-            buildHudPanel();
+        if (GalaxyDefender.webMode) {
+            g.setColor(new Color(0, 0, 0, 175));
+            g.fillRect(0, 0, W, 76);
+        } else {
+            g.setPaint(new GradientPaint(0, 0, new Color(0, 0, 0, 205), 0, 96, new Color(0, 0, 0, 0)));
+            g.fillRect(0, 0, W, 96);
         }
-        g.drawImage(hudPanel, 0, 0, null);
-        drawPlayerHpAndCards(g, players[0], 17, 5);
-        boolean coop = playerCount == 2;
-        if (coop) {
-            drawPlayerHpAndCards(g, players[1], W - 207, 5);
+
+        drawPlayerHpAndCards(g, players[0], 12, 10);
+
+        if (playerCount == 2) {
+            drawPlayerHpAndCards(g, players[1], W - 196, 10);
+        } else {
+            g.setFont(tinyFont);
+            String hs = "BEST " + String.format("%06d", Math.max(score, highScore));
+            FontMetrics fm = g.getFontMetrics();
+            text(g, hs, W - 14 - fm.stringWidth(hs), 20, green);
+            String stg = formatStageLabel();
+            g.setFont(smallFont);
+            fm = g.getFontMetrics();
+            text(g, stg, W - 14 - fm.stringWidth(stg), 40, gold);
+            if (autoFire) {
+                g.setFont(tinyFont);
+                text(g, "AUTO-FIRE ON [B]", W - 130, 58, cyan);
+            }
         }
-        if (shownScore != score || lastScore == null) {
-            shownScore = score;
-            lastScore = scoreDigits(score);
+
+        g.drawImage(Sprites.getCurrency(), W / 2 - 66, 8, null);
+        g.setFont(hudFont);
+        text(g, String.format("%06d", score), W / 2 - 38, 28, green);
+
+        int xw = 180;
+        int xx = (W - xw) / 2;
+        int xy = 35;
+        g.setColor(new Color(12, 18, 42, 210));
+        g.fillRect(xx, xy, xw, 10);
+        g.setColor(new Color(115, 245, 130));
+        int fill = Math.min(xw - 2, (int) ((xw - 2) * (double) teamXp / Math.max(1, xpToNext)));
+        g.fillRect(xx + 1, xy + 1, fill, 8);
+        g.setColor(new Color(180, 215, 240));
+        g.drawRect(xx, xy, xw, 10);
+        g.setFont(tinyFont);
+        center(g, "LV " + teamLevel + " (" + teamXp + "/" + xpToNext + ")", xy + 21, cyan);
+
+        if (playerCount == 2) {
+            g.setFont(tinyFont);
+            center(g, formatStageLabel(), 70, gold);
         }
-        int best = Math.max(score, highScore);
-        if (shownBest != best || lastBest == null) {
-            shownBest = best;
-            lastBest = "BEST  " + scoreDigits(best);
-        }
-        g.setFont(scoreFont);
-        PixelButton.label(g, lastScore, W / 2 + 10, 29, Color.WHITE);
-        PixelButton.bar(g, W / 2 - 88, 34, 176, 8, (double) teamXp / Math.max(1, xpToNext), PixelButton.highlight());
-        g.setFont(PixelButton.LABEL);
-        PixelButton.label(g, "LV " + teamLevel + "   XP " + teamXp + "/" + xpToNext, W / 2, 57, PixelButton.LIGHT);
-        int right = W - 112;
-        g.setFont(coop ? PixelButton.LABEL : PixelButton.BODY);
-        PixelButton.label(g, lastBest, coop ? 106 : right, coop ? 79 : 22, healthy);
-        g.setFont(stageFont);
-        PixelButton.label(g, hudStage(), right, coop ? 79 : 42, gold);
-        if (autoFire) {
-            g.setFont(PixelButton.LABEL);
-            PixelButton.label(g, "[B] AUTO-FIRE ON", coop ? W / 2 : right, coop ? 79 : 59, PixelButton.highlight());
-        }
+
         if (inMinefieldTransition) {
-            PixelButton.bar(g, W / 2 - 120, coop ? 88 : 70, 240, 5,
-                    minefieldTimer / (MINEFIELD_SECONDS * 60.0), amber);
+            int mw = 240;
+            int mx = (W - mw) / 2;
+            int my = 76;
+            double mp = (double) minefieldTimer / (MINEFIELD_SECONDS * 60.0);
+            g.setColor(new Color(15, 20, 45, 200));
+            g.fillRect(mx, my, mw, 7);
+            g.setColor(new Color(255, 185, 65));
+            g.fillRect(mx + 1, my + 1, (int) ((mw - 2) * mp), 5);
+            g.setColor(gold);
+            g.drawRect(mx, my, mw, 7);
         }
+
         if (boss != null && bossDying == 0) {
             drawBossBar(g);
         }
-        drawBottomSkillBars(g);
-    }
 
-    String hudStage() {
-        if (mode != CLASSIC || inMinefieldTransition) {
-            return formatStageLabel();
-        }
-        String zone = Theme.pick("CH ", "ZONE ") + (chapter + 1) + " · ";
-        if (boss != null || bossWarning > 0) {
-            return zone + "BOSS";
-        }
-        if (subWavesTotal > 1) {
-            return zone + "W" + wave + "  " + subWave + "/" + subWavesTotal;
-        }
-        return zone + "WAVE " + wave + "/3";
+        drawBottomSkillBars(g);
     }
 
     String formatStageLabel() {
@@ -2731,81 +2674,75 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             if (boss != null || bossWarning > 0) {
                 return "CH " + (chapter + 1) + " BOSS";
             } else if (inMinefieldTransition) {
-                return Theme.pick("BELT ", "MINES ") + (minefieldTimer / 60 + 1) + "s";
+                return "MINES " + (minefieldTimer / 60 + 1) + "s";
             } else if (subWavesTotal > 1) {
                 return "CH" + (chapter + 1) + " W" + wave + " (" + subWave + "/" + subWavesTotal + ")";
             } else {
                 return "CH " + (chapter + 1) + " WAVE " + wave + "/3";
             }
         }
-        return Theme.pick("DIST ", "DEPTH -") + (int) distance + "m";
-    }
-
-    void drawHpFill(Graphics2D g, int x, int y, double ratio, int color) {
-        int w = Math.min(120, (int) Math.ceil(120 * ratio));
-        if (w > 0) {
-            g.drawImage(hpBars[color], x, y, x + w, y + 10, 0, 0, w, 10, null);
-        }
+        return "DEPTH -" + (int) distance + "m";
     }
 
     void drawPlayerHpAndCards(Graphics2D g, Player p, int x, int y) {
+        int bw = 184;
+        int bh = 13;
         int armor = p.getArmorPct();
-        String tag = playerCount == 2 ? "P" + (p.index + 1) + " " : "";
-        String name = tag + p.type.getName();
-        if (armor > 0) {
-            name += " " + armor + "% ARM";
-        }
-        if (p.hitShieldCharges > 0) {
-            name += " [+" + p.hitShieldCharges + "]";
-        }
-        g.setFont(PixelButton.LABEL);
-        if (g.getFontMetrics().stringWidth(name) > 190) {
-            g.setFont(tinyFont);
-        }
-        text(g, name, x, y + 14, p.index == 0 ? PixelButton.highlight() : gold);
-        int by = y + 19;
+        g.setFont(tinyFont);
+        Color tagC = p.index == 0 ? cyan : gold;
+        String armStr = armor > 0 ? (" [" + armor + "% ARM]") : "";
+        String title = (playerCount > 1 ? "P" + (p.index + 1) + " " : "") + p.type.getName() + armStr;
+        text(g, title, x, y + 10, tagC);
+
+        int by = y + 14;
+        g.setColor(new Color(12, 15, 36, 220));
+        g.fillRect(x, by, bw, bh);
+
         if (p.displayHp > p.hp) {
-            drawHpFill(g, x, by, (double) p.displayHp / p.maxHp, 4);
+            g.setColor(new Color(255, 255, 255, 175));
+            g.fillRect(x + 2, by + 2, (int) ((bw - 4) * (p.displayHp / p.maxHp)), bh - 4);
         }
-        double hp = (double) p.hp / p.maxHp;
-        int color = hp > 0.5 ? 0 : hp > 0.25 ? 1 : (frames / 14) % 2 == 0 ? 2 : 3;
-        drawHpFill(g, x, by, hp, color);
-        if (p.hitShieldCharges > 0) {
-            g.setColor(PixelButton.highlight());
-            g.drawRect(x - 1, by - 1, 120, 11);
-        }
-        g.setFont(PixelButton.LABEL);
-        text(g, p.downed ? "REVIVE!" : p.hp + "/" + p.maxHp, x + 125, by + 9, p.downed ? danger : Color.WHITE);
-        drawOwnedCardsStrip(g, p, x, by + 14);
+
+        double ratio = Math.max(0, (double) p.hp / p.maxHp);
+        Color hc = p.downed ? new Color(140, 60, 70)
+                : (ratio > 0.5 ? new Color(85, 235, 125)
+                : (ratio > 0.25 ? new Color(255, 195, 55)
+                : (((frames / 8) % 2 == 0) ? new Color(255, 60, 65) : new Color(180, 30, 40))));
+        g.setColor(hc);
+        g.fillRect(x + 2, by + 2, (int) ((bw - 4) * ratio), bh - 4);
+        g.setColor(p.hitShieldCharges > 0 ? cyan : new Color(200, 215, 235));
+        g.drawRect(x, by, bw, bh);
+
+        String hpTxt = p.downed ? "SOS REVIVE!" : (p.hp + "/" + p.maxHp + (p.hitShieldCharges > 0 ? " [+" + p.hitShieldCharges + "]" : ""));
+        centerInBox(g, hpTxt, x, bw, by + 10, Color.WHITE);
+
+        // Owned Permanent Level-Up Cards Strip (shows mini pixel icon + level 1..3!)
+        drawOwnedCardsStrip(g, p, x, by + 16);
     }
 
     void drawOwnedCardsStrip(Graphics2D g, Player p, int x, int y) {
-        int id = p.index;
-        if (owned[id] == null || !java.util.Arrays.equals(ownedLevels[id], p.upg)) {
-            ownedLevels[id] = p.upg.clone();
-            owned[id] = PixelButton.layer(190, 23);
-            Graphics2D b = PixelButton.painter(owned[id]);
-            b.setFont(tinyFont);
-            int ox = 0;
-            for (int i = 0; i < Upgrade.COUNT && ox < 190; i++) {
-                if (p.upg[i] <= 0) {
-                    continue;
-                }
-                Upgrade u = Upgrade.ALL[i];
-                b.setColor(PixelButton.INK);
-                b.fillRect(ox, 0, 22, 22);
-                b.setColor(u.color);
-                b.drawRect(ox, 0, 21, 22);
-                b.drawImage(u.hudIcon, ox + 2, 2, null);
-                b.setColor(PixelButton.INK);
-                b.fillRect(ox + 13, 12, 8, 10);
-                b.setColor(gold);
-                b.drawString(String.valueOf(p.upg[i]), ox + 14, 21);
-                ox += 24;
+        int ox = x;
+        g.setFont(tinyFont);
+        for (int i = 0; i < Upgrade.COUNT; i++) {
+            int lv = p.upg[i];
+            if (lv <= 0) {
+                continue;
             }
-            b.dispose();
+            Upgrade u = Upgrade.ALL[i];
+            g.setColor(new Color(10, 14, 38, 210));
+            g.fillRect(ox, y, 22, 22);
+            g.setColor(u.color);
+            g.drawRect(ox, y, 22, 22);
+            g.drawImage(u.hudIcon, ox + 2, y + 2, null);
+            g.setColor(Color.BLACK);
+            g.fillRect(ox + 14, y + 13, 8, 9);
+            g.setColor(gold);
+            g.drawString(String.valueOf(lv), ox + 15, y + 21);
+            ox += 24;
+            if (ox > x + 172) {
+                break;
+            }
         }
-        g.drawImage(owned[id], x, y, null);
     }
 
     void centerInBox(Graphics2D g, String s, int bx, int bw, int y, Color c) {
@@ -2814,241 +2751,134 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     void drawBossBar(Graphics2D g) {
-        int x = W / 2 - 220;
-        int y = playerCount == 2 ? 88 : 72;
-        if (bossPanel == null) {
-            bossPanel = PixelButton.layer(440, 42);
-            Graphics2D b = PixelButton.painter(bossPanel);
-            PixelButton.panel(b, 0, 0, 440, 42, danger, 17);
-            b.setColor(PixelButton.INK);
-            b.fillRect(10, 24, 420, 11);
-            b.setColor(PixelButton.MUTED);
-            b.drawRect(9, 23, 421, 12);
-            b.dispose();
-        }
-        g.drawImage(bossPanel, x, y, null);
-        Color c = boss.phase == 1 ? amber : boss.phase == 2 ? danger : rage;
-        String phase = boss.phase == 1 ? "PHASE 1/3" : boss.phase == 2 ? "PHASE 2/3  ENRAGED" : "PHASE 3/3  BERSERK";
-        g.setFont(stageFont);
-        text(g, boss.name, x + 14, y + 16, Color.WHITE);
-        text(g, phase, x + 426 - g.getFontMetrics().stringWidth(phase), y + 16, c);
-        PixelButton.bar(g, x + 10, y + 24, 420, 11, (double) boss.hp / boss.maxHp, c);
-        for (int i = 1; i <= 2; i++) {
-            int tx = x + 10 + i * 140;
-            g.setColor(PixelButton.INK);
-            g.fillRect(tx - 2, y + 23, 5, 13);
-            g.setColor(Color.WHITE);
-            g.fillRect(tx - 1, y + 21, 3, 8);
-        }
+        int bx = 110;
+        int by = 96;
+        int bw = 420;
+        int bh = 13;
+        String pTag = boss.phase == 1 ? " [PHASE 1/3]" : (boss.phase == 2 ? " [PHASE 2/3 - ENRAGED]" : " [PHASE 3/3 - BERSERK]");
+        g.setFont(tinyFont);
+        center(g, boss.name + pTag, by - 4, Color.WHITE);
+        g.setColor(new Color(10, 12, 35, 220));
+        g.fillRect(bx, by, bw, bh);
+        Color bc = boss.phase == 1 ? new Color(255, 165, 45) : (boss.phase == 2 ? new Color(255, 75, 65) : new Color(245, 40, 145));
+        g.setColor(bc);
+        g.fillRect(bx + 2, by + 2, (int) ((bw - 4) * (double) boss.hp / boss.maxHp), bh - 4);
+
+        // Phase threshold markers at 33% and 66%
+        g.setColor(Color.WHITE);
+        int t1 = bx + bw / 3;
+        int t2 = bx + bw * 2 / 3;
+        g.drawLine(t1, by, t1, by + bh);
+        g.drawLine(t2, by, t2, by + bh);
+
+        g.setColor(new Color(230, 230, 245));
+        g.drawRect(bx, by, bw, bh);
     }
 
     void drawBottomSkillBars(Graphics2D g) {
-        int y = H - 40;
         if (playerCount == 1) {
-            drawSkillBox(g, players[0], true, 12, y, 155, "E");
-            drawSkillBox(g, players[0], false, 173, y, 155, "Q");
-            drawTempBuffIcons(g, players[0], 336, y + 4);
+            Player p1 = players[0];
+            drawSkillBox(g, p1, true, 12, H - 36, 155, "[E]");
+            drawSkillBox(g, p1, false, 173, H - 36, 155, "[Q]");
+            drawTempBuffIcons(g, p1, 336, H - 36);
         } else {
-            drawSkillBox(g, players[0], true, 10, y, 108, "E");
-            drawSkillBox(g, players[0], false, 122, y, 108, "Q");
-            drawTempBuffIcons(g, players[0], 236, H - 56);
-            drawSkillBox(g, players[1], true, W - 230, y, 108, "K");
-            drawSkillBox(g, players[1], false, W - 118, y, 108, "L");
-            drawTempBuffIcons(g, players[1], W - 312, H - 56);
+            Player p1 = players[0];
+            Player p2 = players[1];
+            drawSkillBox(g, p1, true, 10, H - 34, 108, "E");
+            drawSkillBox(g, p1, false, 122, H - 34, 108, "Q");
+            drawTempBuffIcons(g, p1, 234, H - 34);
+
+            drawSkillBox(g, p2, true, W - 230, H - 34, 108, "K");
+            drawSkillBox(g, p2, false, W - 118, H - 34, 108, "L");
+            drawTempBuffIcons(g, p2, W - 318, H - 34);
         }
-    }
-
-    static class SkillFace {
-        BufferedImage base;
-        BufferedImage ready;
-        Player owner;
-        ShipType ship;
-        Color tint;
-        boolean waiting;
-        int shine = -1;
-    }
-
-    final SkillFace[] skills = {new SkillFace(), new SkillFace(), new SkillFace(), new SkillFace()};
-
-    void buildSkill(SkillFace face, Player pl, boolean isE, int w, String key, Color color) {
-        face.owner = pl;
-        face.ship = pl.type;
-        face.waiting = false;
-        face.shine = -1;
-        face.tint = new Color(color.getRed(), color.getGreen(), color.getBlue(), 80);
-        face.base = PixelButton.layer(w, 32);
-        Graphics2D b = PixelButton.painter(face.base);
-        PixelButton.panel(b, 0, 0, w, 32, color, 0);
-        b.setColor(color.darker());
-        b.fillRect(7, 7, 21, 20);
-        b.setColor(color);
-        b.fillRect(7, 5, 21, 19);
-        b.setFont(PixelButton.BODY);
-        b.setColor(PixelButton.INK);
-        b.drawString(key, 17 - b.getFontMetrics().stringWidth(key) / 2, 20);
-        b.dispose();
-        face.ready = PixelButton.layer(w, 32);
-        b = PixelButton.painter(face.ready);
-        b.drawImage(face.base, 0, 0, null);
-        b.setColor(face.tint);
-        b.fillRect(32, 4, w - 42, 24);
-        String name = isE ? pl.type.getEName() : pl.type.getQName();
-        b.setFont(PixelButton.LABEL);
-        int mid = w / 2 + 11;
-        if (b.getFontMetrics().stringWidth(name) <= w - 42) {
-            PixelButton.label(b, name, mid, 20, Color.WHITE);
-        } else {
-            int split = name.indexOf(' ');
-            b.setFont(tinyFont);
-            if (split < 0 && b.getFontMetrics().stringWidth(name) > w - 42) {
-                split = name.length() / 2;
-            }
-            if (split > 0) {
-                PixelButton.label(b, name.substring(0, split), mid, 13, Color.WHITE);
-                PixelButton.label(b, name.substring(split).trim(), mid, 25, Color.WHITE);
-            } else {
-                PixelButton.label(b, name, mid, 20, Color.WHITE);
-            }
-        }
-        b.dispose();
     }
 
     void drawSkillBox(Graphics2D g, Player pl, boolean isE, int x, int y, int w, String keyLabel) {
-        SkillFace face = skills[pl.index * 2 + (isE ? 0 : 1)];
+        int h = 24;
         ShipType ship = pl.type;
-        Color c = isE ? ship.color : PixelButton.highlight();
-        if (face.base == null || face.owner != pl || face.ship != ship) {
-            buildSkill(face, pl, isE, w, keyLabel, c);
-        }
-        int active = isE ? pl.eTimer : pl.qTimer;
+        Color c = isE ? ship.color : new Color(130, 225, 255);
+        int activeT = isE ? pl.eTimer : pl.qTimer;
+        int dur = Math.max(1, isE ? ship.eDuration : ship.qDuration);
         int cd = isE ? pl.eCooldown : pl.qCooldown;
-        if (active > 1) {
-            face.waiting = true;
-            g.drawImage(face.ready, x, y, null);
-            int duration = Math.max(1, isE ? ship.eDuration : ship.qDuration);
-            PixelButton.bar(g, x + 32, y + 27, w - 42, 2, (double) active / duration, c);
-        } else if (cd > 0) {
-            face.waiting = true;
-            g.drawImage(face.base, x, y, null);
-            int height = Math.max(0, 24 - 24 * cd / Math.max(1, pl.getSkillMaxCooldown()));
-            g.setColor(face.tint);
-            g.fillRect(x + 32, y + 28 - height, w - 42, height);
-            g.setFont(PixelButton.LABEL);
-            PixelButton.label(g, (cd + 59) / 60 + "s", x + w / 2 + 11, y + 20, Color.WHITE);
-        } else {
-            g.drawImage(face.ready, x, y, null);
-            if (face.waiting) {
-                face.waiting = false;
-                face.shine = frames;
-            }
-            int age = frames - face.shine;
-            if (face.shine >= 0 && age >= 0 && age < 16) {
-                g.setColor(uiShine);
-                g.fillRect(x + 32 + age * (w - 54) / 15, y + 4, 12, 24);
-            }
+        int maxCd = pl.getSkillMaxCooldown();
+        String skillName = isE ? ship.getEName() : ship.getQName();
+        if (w < 120 && skillName.length() > 9) {
+            skillName = skillName.substring(0, 9);
         }
+
+        double prog;
+        String label;
+        boolean ready = false;
+        if (activeT > 1) {
+            prog = (double) activeT / dur;
+            label = keyLabel + ":" + skillName;
+        } else if (cd > 0) {
+            prog = 1.0 - (double) cd / maxCd;
+            label = keyLabel + " " + (cd / 60 + 1) + "s";
+        } else {
+            prog = 1.0;
+            label = keyLabel + ":" + skillName;
+            ready = true;
+        }
+
+        Polygon box = PixelButton.chamfer(x, y, w, h, 6);
+        g.setColor(new Color(10, 12, 35, 205));
+        g.fillPolygon(box);
+        int a = ready ? (135 + (int) (Math.sin(frames / 8.0) * 50)) : (activeT > 1 ? 150 : 55);
+        g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.max(30, Math.min(235, a))));
+        g.fillRect(x + 2, y + 2, (int) ((w - 4) * Math.max(0, Math.min(1, prog))), h - 4);
+        g.setColor(c);
+        g.drawPolygon(box);
+        g.setFont(tinyFont);
+        text(g, label, x + 6, y + 16, Color.WHITE);
     }
 
-    final int[] buffTimes = new int[7];
-    final int[] buffLengths = {540, 540, 600, 600, 540, 1, 600};
-    final BufferedImage[] buffIcons = new BufferedImage[7];
-
     void drawTempBuffIcons(Graphics2D g, Player pl, int x, int y) {
-        buffTimes[0] = pl.multiShotTime;
-        buffTimes[1] = pl.speedBootTime;
-        buffTimes[2] = pl.halfShieldTime;
-        buffTimes[3] = pl.hitShieldCharges * 200;
-        buffTimes[4] = pl.fastBulletTime;
-        buffTimes[6] = pl.magnetTime;
-        int count = 0;
+        int[] times = {pl.multiShotTime, pl.speedBootTime, pl.halfShieldTime, pl.hitShieldCharges * 200, pl.fastBulletTime, 0, pl.magnetTime};
+        int[] maxes = {540, 540, 600, 600, 540, 1, 600};
         for (int t = 0; t < PowerUp.COUNT; t++) {
-            if (buffTimes[t] <= 0) {
+            if (times[t] <= 0) {
                 continue;
             }
             Color c = PowerUp.COLORS[t];
-            if (buffIcons[t] == null) {
-                buffIcons[t] = PixelButton.layer(25, 25);
-                Graphics2D b = PixelButton.painter(buffIcons[t]);
-                b.setColor(PixelButton.INK);
-                b.fillRect(0, 0, 25, 25);
-                b.setColor(c);
-                b.drawRect(0, 0, 24, 24);
-                b.drawImage(PowerUp.MINI_ICONS[t], 3, 2, null);
-                b.dispose();
-            }
-            int cols = playerCount == 2 ? 3 : 6;
-            int bx = x + count % cols * 26;
-            int by = y + count / cols * 26;
-            g.drawImage(buffIcons[t], bx, by, null);
-            PixelButton.bar(g, bx + 2, by + 20, 20, 3, (double) buffTimes[t] / buffLengths[t], c);
-            count++;
+            g.setColor(new Color(10, 14, 36, 215));
+            g.fillRect(x, y, 24, 24);
+            g.setColor(c);
+            g.drawRect(x, y, 24, 24);
+            BufferedImage ic = PowerUp.MINI_ICONS[t];
+            g.drawImage(ic, x + 3, y + 2, null);
+            double p = Math.min(1.0, (double) times[t] / maxes[t]);
+            g.fillRect(x + 2, y + 20, (int) (20 * p), 3);
+            x += 26;
         }
-    }
-
-    BufferedImage levelFooter;
-    BufferedImage coopHeading;
-
-    void buildLevelPanel() {
-        int width = W - 42;
-        boolean solo = playerCount == 1;
-        levelPanel = PixelButton.layer(solo ? width : W - 10, solo ? 116 : 106);
-        Graphics2D b = PixelButton.painter(levelPanel);
-        if (solo) {
-            PixelButton.panel(b, 0, 0, width, 116, PixelButton.highlight(), 52);
-            b.setFont(PixelButton.BODY);
-            PixelButton.label(b, "CHOOSE A PERMANENT UPGRADE   /   MAX LV 3", width / 2, 76, PixelButton.LIGHT);
-            levelFooter = PixelButton.layer(width, 36);
-            Graphics2D f = PixelButton.painter(levelFooter);
-            PixelButton.panel(f, 0, 0, width, 36, PixelButton.highlight(), 0);
-            f.setFont(PixelButton.LABEL);
-            PixelButton.label(f, "A/D or LEFT/RIGHT   Select      SPACE / ENTER / CLICK / 1-3   Confirm",
-                    width / 2, 22, Color.WHITE);
-            f.dispose();
-        } else {
-            b.setColor(PixelButton.INK);
-            b.fillPolygon(PixelButton.chamfer(0, 0, W - 11, 105, 9));
-            PixelButton.panel(b, 0, 0, W - 10, 106, PixelButton.highlight(), 34);
-            b.setFont(PixelButton.LABEL);
-            PixelButton.label(b, "BOTH PLAYERS CONFIRM", W / 2 - 5, 50, PixelButton.MUTED);
-            coopHeading = PixelButton.layer(width, 52);
-            Graphics2D h = PixelButton.painter(coopHeading);
-            PixelButton.panel(h, 0, 0, width, 52, PixelButton.highlight(), 19);
-            h.dispose();
-        }
-        b.dispose();
     }
 
     void drawLevelUpOverlay(Graphics2D g) {
-        checkPanels();
-        if (levelPanel == null) {
-            buildLevelPanel();
-        }
-        Color accent = PixelButton.highlight();
+        g.setColor(new Color(3, 8, 24, 215));
+        g.fillRect(0, 0, W, H);
+
         if (playerCount == 1) {
-            g.drawImage(levelPanel, 21, 76, null);
-            g.setFont(resultFont);
-            PixelButton.label(g, "LEVEL UP!   LV " + teamLevel, W / 2, 116, gold);
-            int count = 0;
-            for (int level : players[0].upg) {
-                if (level > 0) {
-                    count++;
-                }
-            }
-            drawOwnedCardsStrip(g, players[0], W / 2 - Math.min(count, 8) * 12, 161);
+            g.setFont(clearFont);
+            center(g, "LEVEL UP!  LV " + teamLevel, 115, gold);
+            g.setFont(smallFont);
+            center(g, "CHOOSE PERMANENT UPGRADE (MAX LV 3)", 148, cyan);
+            drawOwnedCardsStrip(g, players[0], W / 2 - 90, 162);
+
             for (int i = 0; i < 3; i++) {
-                boolean selected = i == playerCardCursor[0];
-                drawUpgradeCard(g, soloCardRects[i], players[0], playerCardChoices[0][i], selected,
-                        selected && playerCardConfirmed[0], accent);
+                drawUpgradeCard(g, soloCardRects[i], players[0], playerCardChoices[0][i], i == playerCardCursor[0], playerCardConfirmed[0] && i == playerCardCursor[0], cyan);
             }
-            g.drawImage(levelFooter, 21, 485, null);
+            g.setFont(tinyFont);
+            center(g, "A/D or LEFT/RIGHT: select   SPACE / ENTER / CLICK / 1-3: confirm", 505, new Color(180, 195, 230));
         } else {
-            g.drawImage(levelPanel, 5, 2, null);
+            // Simultaneous Dual Screen: Top 3 Cards for P1, Bottom 3 Cards for P2!
             g.setFont(hudFont);
-            PixelButton.label(g, "TEAM LEVEL UP!   LV " + teamLevel, W / 2, 29, gold);
-            g.drawImage(coopHeading, 21, 56, null);
-            g.drawImage(coopHeading, 21, 362, null);
-            drawCoopUpgradeSection(g, 0, 56, "P1 " + players[0].type.getName() + "   A/D Select   SPACE Confirm   Q Undo", accent);
-            drawCoopUpgradeSection(g, 1, 362, "P2 " + players[1].type.getName() + "   ARROWS Select   ENTER/K Confirm   L Undo", gold);
+            center(g, "TEAM LEVEL UP!  LV " + teamLevel + "  (BOTH PLAYERS CONFIRM)", 34, gold);
+
+            drawCoopUpgradeSection(g, 0, 56, "P1 (" + players[0].type.getName() + ") - A/D Select, SPACE Confirm, Q Undo", cyan);
+            g.setColor(new Color(90, 120, 180, 120));
+            g.drawLine(24, 362, W - 24, 362);
+            drawCoopUpgradeSection(g, 1, 362, "P2 (" + players[1].type.getName() + ") - ARROWS Select, ENTER/K Confirm, L Undo", gold);
         }
     }
 
@@ -3065,102 +2895,77 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
     }
 
-    static class UpgradeFace {
-        BufferedImage image;
-        int id;
-        int level;
-        boolean selected;
-        boolean confirmed;
-    }
-
-    final UpgradeFace[] upgradeCards = {new UpgradeFace(), new UpgradeFace(), new UpgradeFace(),
-            new UpgradeFace(), new UpgradeFace(), new UpgradeFace()};
-
     void drawUpgradeCard(Graphics2D g, Rectangle r, Player p, int upgId, boolean selected, boolean confirmed, Color playerAccent) {
-        Rectangle[] row = playerCount == 1 ? soloCardRects : coopCardRects[p.index];
-        int slot = r == row[0] ? 0 : r == row[1] ? 1 : 2;
-        UpgradeFace face = upgradeCards[p.index * 3 + slot];
-        int level = p.upg[upgId];
-        if (face.image == null || face.image.getWidth() != r.width || face.image.getHeight() != r.height) {
-            face.image = PixelButton.layer(r.width, r.height);
-            face.id = -1;
-        }
-        if (face.id != upgId || face.level != level || face.selected != selected || face.confirmed != confirmed) {
-            face.id = upgId;
-            face.level = level;
-            face.selected = selected;
-            face.confirmed = confirmed;
-            drawUpgradeFace(face, playerAccent);
-        }
-        g.drawImage(face.image, r.x, r.y, null);
-    }
+        Upgrade u = Upgrade.ALL[upgId];
+        int curLv = p.upg[upgId];
+        int nextLv = Math.min(u.maxLevel, curLv + 1);
+        boolean maxed = curLv >= u.maxLevel;
 
-    void drawCardText(Graphics2D g, String value, int w, int y, Font font, Color color) {
-        g.setFont(font);
-        if (g.getFontMetrics().stringWidth(value) > w - 12) {
-            g.setFont(PixelButton.LABEL);
+        Polygon card = PixelButton.chamfer(r.x, r.y, r.width, r.height, 12);
+        if (confirmed) {
+            g.setColor(new Color(22, 68, 48, 240));
+        } else if (selected) {
+            g.setColor(new Color(24, 38, 78, 240));
+        } else {
+            g.setColor(new Color(10, 15, 38, 225));
         }
-        if (g.getFontMetrics().stringWidth(value) > w - 12) {
+        g.fillPolygon(card);
+
+        g.setStroke(new BasicStroke(selected ? 3 : 2));
+        g.setColor(confirmed ? green : (selected ? playerAccent : (u.rare ? gold.darker() : new Color(65, 80, 125))));
+        g.drawPolygon(card);
+        g.setStroke(new BasicStroke(1));
+
+        if (u.rare) {
             g.setFont(tinyFont);
+            centerInBox(g, "* RARE *", r.x, r.width, r.y + 18, gold);
         }
-        PixelButton.label(g, value, w / 2, y, color);
-    }
 
-    void drawUpgradeFace(UpgradeFace face, Color accent) {
-        Upgrade u = Upgrade.ALL[face.id];
-        int next = Math.min(u.maxLevel, face.level + 1);
-        int w = face.image.getWidth();
-        int h = face.image.getHeight();
-        Graphics2D b = PixelButton.painter(face.image);
-        b.setBackground(new Color(0, true));
-        b.clearRect(0, 0, w, h);
-        Color edge = face.confirmed ? healthy : face.selected ? accent : u.rare ? gold : PixelButton.MUTED;
-        PixelButton.panel(b, 0, 0, w, h, edge, 24);
-        if (face.selected) {
-            b.setColor(edge);
-            b.drawPolygon(PixelButton.chamfer(2, 2, w - 5, h - 5, 8));
-            b.fillRect(6, h - 28, w - 16, 22);
+        int icx = r.x + r.width / 2;
+        int icy = r.y + (r.height > 250 ? 60 : 52);
+        g.setColor(new Color(u.color.getRed(), u.color.getGreen(), u.color.getBlue(), 45));
+        g.fillOval(icx - 24, icy - 24, 48, 48);
+        g.setColor(u.color);
+        g.drawOval(icx - 24, icy - 24, 48, 48);
+        g.drawImage(u.cardIcon, icx - u.cardIcon.getWidth() / 2, icy - u.cardIcon.getHeight() / 2, null);
+
+        int ty = icy + 38;
+        g.setFont(smallFont);
+        centerInBox(g, u.getTitle(), r.x, r.width, ty, u.color);
+
+        StringBuilder pips = new StringBuilder();
+        for (int s = 1; s <= u.maxLevel; s++) {
+            pips.append(s <= nextLv ? "[*] " : "[ ] ");
         }
-        drawCardText(b, u.getTitle(), w, 20, PixelButton.BODY, Color.WHITE);
-        int cx = w / 2;
-        int cy = h > 250 ? 76 : 60;
-        b.setColor(PixelButton.INK);
-        b.fillOval(cx - 26, cy - 26, 52, 52);
-        b.setColor(u.color);
-        b.drawOval(cx - 26, cy - 26, 52, 52);
-        b.drawImage(u.cardIcon, cx - u.cardIcon.getWidth() / 2, cy - u.cardIcon.getHeight() / 2, null);
-        String level = face.level >= u.maxLevel ? "MAX LV " + u.maxLevel : "LV " + face.level + " > " + next;
-        drawCardText(b, (u.rare ? "RARE   " : "") + level, w, cy + 42, PixelButton.LABEL, gold);
-        for (int i = 0; i < u.maxLevel; i++) {
-            b.setColor(i < next ? gold : PixelButton.band());
-            b.fillRect(cx - u.maxLevel * 13 + i * 26, cy + 50, 22, 5);
+        g.setFont(tinyFont);
+        String lvText = maxed ? "MAXED (LV 3)" : ("LV " + curLv + " -> LV " + nextLv + " / 3");
+        centerInBox(g, lvText, r.x, r.width, ty + 20, gold);
+        centerInBox(g, pips.toString().trim(), r.x, r.width, ty + 36, gold);
+
+        g.setFont(smallFont);
+        centerInBox(g, u.getDesc1(nextLv), r.x, r.width, ty + 62, Color.WHITE);
+        g.setFont(tinyFont);
+        centerInBox(g, u.getDesc2(nextLv), r.x, r.width, ty + 80, new Color(175, 190, 225));
+
+        if (confirmed) {
+            g.setFont(smallFont);
+            centerInBox(g, "READY [OK]", r.x, r.width, r.y + r.height - 14, green);
+        } else if (selected) {
+            g.setFont(tinyFont);
+            centerInBox(g, "> CONFIRM <", r.x, r.width, r.y + r.height - 14, playerAccent);
         }
-        int desc = cy + (h > 250 ? 88 : 76);
-        drawCardText(b, u.getDesc1(next), w, desc, PixelButton.BODY, Color.WHITE);
-        drawCardText(b, u.getDesc2(next), w, desc + 19, PixelButton.LABEL, PixelButton.LIGHT);
-        if (face.selected) {
-            String action = face.confirmed ? "READY [OK]" : "> CONFIRM <";
-            b.setFont(PixelButton.LABEL);
-            b.setColor(PixelButton.INK);
-            b.drawString(action, (w - b.getFontMetrics().stringWidth(action)) / 2, h - 13);
-        }
-        b.dispose();
     }
 
     void drawCard(Graphics2D g, Color border) {
-        checkPanels();
-        if (resultPanel == null || !border.equals(resultEdge)) {
-            resultEdge = border;
-            resultPanel = PixelButton.layer(478, 390);
-            Graphics2D b = PixelButton.painter(resultPanel);
-            PixelButton.panel(b, 0, 0, 478, 390, PixelButton.highlight(), 72);
-            b.setColor(border);
-            b.fillRect(143, 74, 192, 3);
-            b.setColor(PixelButton.band());
-            b.fillRect(24, 342, 430, 2);
-            b.dispose();
-        }
-        g.drawImage(resultPanel, W / 2 - 239, 165, null);
+        g.setColor(new Color(0, 0, 0, 160));
+        g.fillRect(0, 0, W, H);
+        Polygon card = PixelButton.chamfer(W / 2 - 215, 165, 430, 390, 18);
+        g.setColor(new Color(12, 14, 40, 235));
+        g.fillPolygon(card);
+        g.setStroke(new BasicStroke(2));
+        g.setColor(border);
+        g.drawPolygon(card);
+        g.setStroke(new BasicStroke(1));
     }
 
     void drawCoopMvp(Graphics2D g, int y) {
@@ -3177,41 +2982,40 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     void drawGameOver(Graphics2D g) {
-        drawCard(g, danger);
-        g.setFont(resultFont);
-        PixelButton.label(g, Theme.pick("GAME OVER", "SUB LOST"), W / 2, 215, danger);
-        drawCardText(g, overReason, W, 262, PixelButton.BODY, PixelButton.LIGHT);
-        g.setFont(scoreFont);
-        PixelButton.label(g, "FINAL SCORE  " + scoreDigits(score), W / 2, 310, Color.WHITE);
+        drawCard(g, red);
+        g.setFont(bigFont);
+        center(g, "GAME OVER", 226, red);
+        g.setFont(smallFont);
+        center(g, overReason, 256, new Color(200, 200, 230));
         g.setFont(hudFont);
-        PixelButton.label(g, "PERSONAL BEST  " + scoreDigits(highScore), W / 2, 342, healthy);
+        center(g, "FINAL SCORE: " + score, 304, Color.WHITE);
+        center(g, "PERSONAL BEST: " + highScore, 336, green);
         if (playerCount == 2) {
-            drawCoopMvp(g, 382);
-        } else if (newRecord) {
-            g.setFont(PixelButton.BODY);
-            PixelButton.label(g, "NEW RECORD!", W / 2, 388, (stars.tick / 20) % 2 == 0 ? gold : Color.WHITE);
+            drawCoopMvp(g, 370);
+        } else if (newRecord && (stars.tick / 20) % 2 == 0) {
+            g.setFont(smallFont);
+            center(g, "NEW RECORD!", 382, gold);
         }
         if (mode == CLASSIC) {
-            g.setFont(stageFont);
-            PixelButton.label(g, Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1) + " · " + chap.getTitle()
-                    + "   LV " + teamLevel, W / 2, 453, PixelButton.highlight());
+            g.setFont(tinyFont);
+            center(g, "CHAPTER " + (chapter + 1) + ": " + chap.getTitle() + "  (LV " + teamLevel + ")", 436, chap.getColor());
         }
-        g.setFont(PixelButton.BODY);
-        PixelButton.label(g, "R / ENTER   Retry      ESC   Menu", W / 2, 537, PixelButton.LIGHT);
+        g.setFont(tinyFont);
+        center(g, "R / ENTER: RETRY   ESC: MENU", 538, new Color(150, 150, 190));
     }
 
     void drawChapterClear(Graphics2D g) {
         if (victory) {
             drawCard(g, gold);
-            g.setFont(resultFont);
-            PixelButton.label(g, Theme.pick("VICTORY!", "ABYSS SECURED!"), W / 2, 215, gold);
-            g.setFont(PixelButton.BODY);
-            PixelButton.label(g, Theme.pick("GALAXY SAFE! DREADNOUGHT UNLOCKED!", "OCEAN SAFE! LEVIATHAN UNLOCKED!"), W / 2, 259, Color.WHITE);
+            g.setFont(bigFont);
+            center(g, "VICTORY!", 226, gold);
+            g.setFont(smallFont);
+            center(g, "OCEAN SAFE! LEVIATHAN UNLOCKED!", 256, Color.WHITE);
         } else {
             drawCard(g, chap.getColor());
-            g.setFont(resultFont);
-            PixelButton.label(g, Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1) + " CLEAR", W / 2, 215, PixelButton.highlight());
-            g.setFont(PixelButton.BODY);
+            g.setFont(clearFont);
+            center(g, "CHAPTER " + (chapter + 1) + " CLEAR", 224, chap.getColor());
+            g.setFont(smallFont);
             center(g, chap.getBossName() + " DEFEATED", 256, Color.WHITE);
         }
         g.setFont(hudFont);
@@ -3227,7 +3031,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         g.setFont(tinyFont);
         if (!victory) {
             Chapter next = Chapter.ALL[chapter + 1];
-            center(g, Theme.pick("NEXT: CHAPTER ", "NEXT: ZONE ") + (chapter + 2) + " - " + next.getTitle(), 436, next.getColor());
+            center(g, "NEXT: CHAPTER " + (chapter + 2) + " - " + next.getTitle(), 436, next.getColor());
             center(g, "ENTER: NEXT CHAPTER   ESC: MENU", 538, new Color(150, 150, 190));
         } else {
             center(g, "ALL CHAPTERS COMPLETE", 436, gold);

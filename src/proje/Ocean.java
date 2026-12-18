@@ -6,365 +6,226 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.RadialGradientPaint;
 import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferInt;
 import java.util.Random;
 
 public class Ocean {
 
     int bubbleCount = 95;
-    double[] bx = new double[bubbleCount];
-    double[] by = new double[bubbleCount];
-    double[] bSpeed = new double[bubbleCount];
-    int[] bSize = new int[bubbleCount];
-    double[] bPhase = new double[bubbleCount];
+    double[] bubbleX = new double[bubbleCount];
+    double[] bubbleY = new double[bubbleCount];
+    double[] bubbleSpeed = new double[bubbleCount];
+    int[] bubbleSize = new int[bubbleCount];
+    double[] bubblePhase = new double[bubbleCount];
 
     int moteCount = 70;
-    double[] mx = new double[moteCount];
-    double[] my = new double[moteCount];
-    double[] mSpeed = new double[moteCount];
-    int[] mHue = new int[moteCount];
+    double[] moteX = new double[moteCount];
+    double[] moteY = new double[moteCount];
+    double[] moteSpeed = new double[moteCount];
+    int[] moteHue = new int[moteCount];
 
     int fishCount = 7;
-    double[] fx = new double[fishCount];
-    double[] fy = new double[fishCount];
-    double[] fSpeed = new double[fishCount];
-    int[] fSize = new int[fishCount];
+    double[] fishX = new double[fishCount];
+    double[] fishY = new double[fishCount];
+    double[] fishSpeed = new double[fishCount];
+    int[] fishSize = new int[fishCount];
 
     double kelpScroll = 0;
-    Random rnd = new Random();
+    Random random = new Random();
     BufferedImage backdrop;
     Color currentTint = null;
     boolean abyssMode = false;
     int tick = 0;
 
-    BufferedImage[] layers = new BufferedImage[2];
-    int[][] layerPx = new int[2][];
-    int[] backPx;
-    int[] rayLeft = new int[4];
-    int[] rayAlpha = new int[4];
-    Color[][] moteColor = new Color[4][256];
-    Color kelpSea = new Color(12, 68, 62, 115);
-    Color kelpAbyss = new Color(8, 32, 38, 120);
-    int front = 0;
-    int strip = 0;
-    int stripTick = 0;
-    static final int STRIPS = GalaxyDefender.WEB ? 8 : 4;
-    BufferedImage[] bubbleImg = new BufferedImage[8];
-    BufferedImage[][] fishImg = new BufferedImage[2][24];
-
     public Ocean() {
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
+        int width = GalaxyDefender.W;
+        int height = GalaxyDefender.H;
         for (int i = 0; i < bubbleCount; i++) {
-            bx[i] = rnd.nextInt(w);
-            by[i] = rnd.nextInt(h);
-            int layer = rnd.nextInt(3);
-            bSpeed[i] = 0.4 + layer * 0.55 + rnd.nextDouble() * 0.35;
-            bSize[i] = 2 + layer * 2;
-            bPhase[i] = rnd.nextDouble() * 6.28;
+            bubbleX[i] = random.nextInt(width);
+            bubbleY[i] = random.nextInt(height);
+            int layer = random.nextInt(3);
+            bubbleSpeed[i] = 0.4 + layer * 0.55 + random.nextDouble() * 0.35;
+            bubbleSize[i] = 2 + layer * 2;
+            bubblePhase[i] = random.nextDouble() * 6.28;
         }
         for (int i = 0; i < moteCount; i++) {
-            mx[i] = rnd.nextInt(w);
-            my[i] = rnd.nextInt(h);
-            mSpeed[i] = 0.25 + rnd.nextDouble() * 0.5;
-            mHue[i] = rnd.nextInt(3);
+            moteX[i] = random.nextInt(width);
+            moteY[i] = random.nextInt(height);
+            moteSpeed[i] = 0.25 + random.nextDouble() * 0.5;
+            moteHue[i] = random.nextInt(3);
         }
         for (int i = 0; i < fishCount; i++) {
-            fx[i] = rnd.nextInt(w);
-            fy[i] = 70 + rnd.nextInt(h - 160);
-            fSpeed[i] = (rnd.nextBoolean() ? 1 : -1) * (0.45 + rnd.nextDouble() * 0.65);
-            fSize[i] = 10 + rnd.nextInt(10);
+            fishX[i] = random.nextInt(width);
+            fishY[i] = 70 + random.nextInt(height - 160);
+            fishSpeed[i] = (random.nextBoolean() ? 1 : -1) * (0.45 + random.nextDouble() * 0.65);
+            fishSize[i] = 10 + random.nextInt(10);
         }
-        backdrop = makeBackdrop(w, h, null);
+        backdrop = makeBackdrop(width, height, null);
     }
 
-    public void setTheme(Color tint) {
-        currentTint = tint;
-        abyssMode = tint != null && tint.getBlue() > 200 && tint.getRed() > 140 && tint.getGreen() < 120;
-        backdrop = makeBackdrop(GalaxyDefender.W, GalaxyDefender.H, tint);
-        resetLayers();
+    public void setTheme(Color tintColor) {
+        currentTint = tintColor;
+        abyssMode = tintColor != null && tintColor.getBlue() > 200 && tintColor.getRed() > 140 && tintColor.getGreen() < 120;
+        backdrop = makeBackdrop(GalaxyDefender.W, GalaxyDefender.H, tintColor);
     }
 
-    void resetLayers() {
-        for (int k = 0; k < 2; k++) {
-            if (layers[k] == null) {
-                layers[k] = new BufferedImage(GalaxyDefender.W, GalaxyDefender.H, BufferedImage.TYPE_INT_RGB);
-                layerPx[k] = ((DataBufferInt) layers[k].getRaster().getDataBuffer()).getData();
-            }
-            backPx = ((DataBufferInt) backdrop.getRaster().getDataBuffer()).getData();
-            System.arraycopy(backPx, 0, layerPx[k], 0, backPx.length);
-            if (!abyssMode) {
-                drawRays(layerPx[k], tick, 0, GalaxyDefender.H);
-            }
-        }
-        strip = 0;
-        stripTick = tick;
-    }
+    BufferedImage makeBackdrop(int width, int height, Color tintColor) {
+        BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+        Graphics2D graphics = img.createGraphics();
 
-    void drawRays(int[] px, int t, int y0, int y1) {
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
-        for (int i = 0; i < 4; i++) {
-            int sway = (int) (Math.sin(t / 45.0 + i * 1.4) * 26);
-            rayLeft[i] = 70 + i * 155 + sway;
-            rayAlpha[i] = Math.max(5, 14 + (int) (Math.sin(t / 30.0 + i) * 5));
-        }
-        for (int y = y0; y < y1; y++) {
-            int row = y * w;
-            for (int i = 0; i < 4; i++) {
-                int left = rayLeft[i] - 55 * y / h;
-                int right = rayLeft[i] + 46 + 79 * y / h;
-                if (left < 0) {
-                    left = 0;
-                }
-                if (right > w) {
-                    right = w;
-                }
-                int a = rayAlpha[i];
-                for (int x = left; x < right; x++) {
-                    int c = px[row + x];
-                    int r = (c >> 16) & 255;
-                    int g = (c >> 8) & 255;
-                    int b = c & 255;
-                    r += (140 - r) * a / 255;
-                    g += (235 - g) * a / 255;
-                    b += (255 - b) * a / 255;
-                    px[row + x] = (r << 16) | (g << 8) | b;
-                }
-            }
-        }
-    }
-
-    void renderStrip() {
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
-        if (strip == 0) {
-            stripTick = tick;
-        }
-        int sh = h / STRIPS;
-        int y0 = strip * sh;
-        int y1 = strip == STRIPS - 1 ? h : y0 + sh;
-        System.arraycopy(backPx, y0 * w, layerPx[1 - front], y0 * w, (y1 - y0) * w);
-        drawRays(layerPx[1 - front], stripTick, y0, y1);
-        strip++;
-        if (strip == STRIPS) {
-            strip = 0;
-            front = 1 - front;
-        }
-    }
-
-    BufferedImage[][][] kelpImg = new BufferedImage[2][2][2];
-    BufferedImage[][] moteImg = new BufferedImage[4][32];
-
-    BufferedImage kelp(int side, boolean leaf) {
-        int m = abyssMode ? 1 : 0;
-        int sd = side > 0 ? 0 : 1;
-        int lf = leaf ? 1 : 0;
-        if (kelpImg[m][sd][lf] == null) {
-            BufferedImage img = new BufferedImage(18, 16, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D kg = img.createGraphics();
-            kg.setColor(abyssMode ? kelpAbyss : kelpSea);
-            int ox = side > 0 ? 0 : 8;
-            kg.fillRect(ox, 0, 10, 16);
-            if (leaf) {
-                kg.fillRect(ox + side * 8, 4, 8, 5);
-            }
-            kg.dispose();
-            kelpImg[m][sd][lf] = img;
-        }
-        return kelpImg[m][sd][lf];
-    }
-
-    BufferedImage moteImage(int hue, int a) {
-        int lv = Math.max(0, Math.min(31, a / 8));
-        if (moteImg[hue][lv] == null) {
-            int s = hue == 3 ? 2 : 3;
-            BufferedImage img = new BufferedImage(s, s, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D mg = img.createGraphics();
-            mg.setColor(mote(hue, lv * 8 + 4));
-            mg.fillRect(0, 0, s, s);
-            mg.dispose();
-            moteImg[hue][lv] = img;
-        }
-        return moteImg[hue][lv];
-    }
-
-    Color mote(int hue, int a) {
-        a = Math.max(0, Math.min(255, a));
-        if (moteColor[hue][a] == null) {
-            if (hue == 0) {
-                moteColor[hue][a] = new Color(70, 245, 255, a);
-            } else if (hue == 1) {
-                moteColor[hue][a] = new Color(180, 110, 255, a);
-            } else if (hue == 2) {
-                moteColor[hue][a] = new Color(90, 255, 170, a);
-            } else {
-                moteColor[hue][a] = new Color(160, 235, 245, a);
-            }
-        }
-        return moteColor[hue][a];
-    }
-
-    BufferedImage bubble(int s) {
-        if (bubbleImg[s] == null) {
-            BufferedImage img = new BufferedImage(s + 2, s + 2, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D bg = img.createGraphics();
-            bg.setColor(new Color(150, 235, 255, 70));
-            bg.drawOval(0, 0, s, s);
-            if (s >= 4) {
-                bg.setColor(new Color(230, 255, 255, 140));
-                bg.fillRect(1, 1, 1, 1);
-            }
-            bg.dispose();
-            bubbleImg[s] = img;
-        }
-        return bubbleImg[s];
-    }
-
-    BufferedImage fish(int s, int dir) {
-        int d = dir > 0 ? 0 : 1;
-        if (fishImg[d][s] == null) {
-            BufferedImage img = new BufferedImage(s + 20, s / 2 + 8, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D fg = img.createGraphics();
-            fg.setColor(new Color(6, 30, 52, 95));
-            int ox = 10;
-            int oy = 2;
-            fg.fillOval(ox, oy, s, s / 2 + 2);
-            int tailX = dir > 0 ? ox - 4 : ox + s;
-            fg.fillPolygon(
-                    new int[]{tailX, tailX - dir * 5, tailX - dir * 5},
-                    new int[]{oy + s / 4 + 1, oy - 1, oy + s / 2 + 3}, 3);
-            fg.dispose();
-            fishImg[d][s] = img;
-        }
-        return fishImg[d][s];
-    }
-
-    BufferedImage makeBackdrop(int w, int h, Color tint) {
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-
-        Color top = new Color(10, 78, 120);
-        Color bottom = new Color(3, 18, 42);
-        if (tint != null) {
+        Color topColor = new Color(10, 78, 120);
+        Color bottomColor = new Color(3, 18, 42);
+        if (tintColor != null) {
             if (abyssMode) {
-                top = new Color(6, 16, 40);
-                bottom = new Color(1, 4, 14);
+                topColor = new Color(6, 16, 40);
+                bottomColor = new Color(1, 4, 14);
             } else {
-                top = new Color(
-                        Math.min(255, (12 + tint.getRed() / 4)),
-                        Math.min(255, (55 + tint.getGreen() / 3)),
-                        Math.min(255, (85 + tint.getBlue() / 3)));
-                bottom = new Color(
-                        Math.max(2, tint.getRed() / 12),
-                        Math.max(8, tint.getGreen() / 8),
-                        Math.max(20, 18 + tint.getBlue() / 7));
+                topColor = new Color(
+                        Math.min(255, (12 + tintColor.getRed() / 4)),
+                        Math.min(255, (55 + tintColor.getGreen() / 3)),
+                        Math.min(255, (85 + tintColor.getBlue() / 3)));
+                bottomColor = new Color(
+                        Math.max(2, tintColor.getRed() / 12),
+                        Math.max(8, tintColor.getGreen() / 8),
+                        Math.max(20, 18 + tintColor.getBlue() / 7));
             }
         }
-        g.setPaint(new GradientPaint(0, 0, top, 0, h, bottom));
-        g.fillRect(0, 0, w, h);
+        graphics.setPaint(new GradientPaint(0, 0, topColor, 0, height, bottomColor));
+        graphics.fillRect(0, 0, width, height);
 
         for (int i = 0; i < 6; i++) {
-            float cx = rnd.nextInt(w);
-            float cy = rnd.nextInt(h);
-            float r = 130 + rnd.nextInt(210);
-            Color glow = tint != null ? tint : new Color(35, 165, 195);
+            float centerX = random.nextInt(width);
+            float centerY = random.nextInt(height);
+            float radius = 130 + random.nextInt(210);
+            Color glowColor = tintColor != null ? tintColor : new Color(35, 165, 195);
             int alpha = abyssMode ? 28 : 42;
-            g.setPaint(new RadialGradientPaint(cx, cy, r, new float[]{0f, 1f},
-                    new Color[]{new Color(glow.getRed(), glow.getGreen(), glow.getBlue(), alpha),
-                        new Color(glow.getRed(), glow.getGreen(), glow.getBlue(), 0)}));
-            g.fillRect(0, 0, w, h);
+            graphics.setPaint(new RadialGradientPaint(centerX, centerY, radius, new float[]{0f, 1f},
+                    new Color[]{new Color(glowColor.getRed(), glowColor.getGreen(), glowColor.getBlue(), alpha),
+                        new Color(glowColor.getRed(), glowColor.getGreen(), glowColor.getBlue(), 0)}));
+            graphics.fillRect(0, 0, width, height);
         }
 
-        g.dispose();
+        graphics.dispose();
         return img;
     }
 
-    public void update(double factor) {
+    public void update(double timeScale) {
         tick++;
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
-        kelpScroll += 0.9 * factor;
+        int width = GalaxyDefender.W;
+        int height = GalaxyDefender.H;
+        kelpScroll += 0.9 * timeScale;
 
         for (int i = 0; i < bubbleCount; i++) {
-            by[i] -= bSpeed[i] * factor;
-            bx[i] += Math.sin(tick / 18.0 + bPhase[i]) * 0.25;
-            if (by[i] < -10) {
-                by[i] = h + 6;
-                bx[i] = rnd.nextInt(w);
+            bubbleY[i] -= bubbleSpeed[i] * timeScale;
+            bubbleX[i] += Math.sin(tick / 18.0 + bubblePhase[i]) * 0.25;
+            if (bubbleY[i] < -10) {
+                bubbleY[i] = height + 6;
+                bubbleX[i] = random.nextInt(width);
             }
         }
         for (int i = 0; i < moteCount; i++) {
-            my[i] += mSpeed[i] * factor;
-            if (my[i] > h + 4) {
-                my[i] = -4;
-                mx[i] = rnd.nextInt(w);
+            moteY[i] += moteSpeed[i] * timeScale;
+            if (moteY[i] > height + 4) {
+                moteY[i] = -4;
+                moteX[i] = random.nextInt(width);
             }
         }
         for (int i = 0; i < fishCount; i++) {
-            fx[i] += fSpeed[i] * (0.6 + factor * 0.4);
-            if (fSpeed[i] > 0 && fx[i] > w + 40) {
-                fx[i] = -40;
-                fy[i] = 70 + rnd.nextInt(h - 160);
-            } else if (fSpeed[i] < 0 && fx[i] < -40) {
-                fx[i] = w + 40;
-                fy[i] = 70 + rnd.nextInt(h - 160);
+            fishX[i] += fishSpeed[i] * (0.6 + timeScale * 0.4);
+            if (fishSpeed[i] > 0 && fishX[i] > width + 40) {
+                fishX[i] = -40;
+                fishY[i] = 70 + random.nextInt(height - 160);
+            } else if (fishSpeed[i] < 0 && fishX[i] < -40) {
+                fishX[i] = width + 40;
+                fishY[i] = 70 + random.nextInt(height - 160);
             }
         }
     }
 
-    public void draw(Graphics2D g) {
-        int w = GalaxyDefender.W;
-        int h = GalaxyDefender.H;
-        if (abyssMode) {
-            g.drawImage(backdrop, 0, 0, null);
-        } else {
-            if (layers[0] == null) {
-                resetLayers();
-            }
-            renderStrip();
-            g.drawImage(layers[front], 0, 0, null);
-        }
+    public void draw(Graphics2D graphics) {
+        int width = GalaxyDefender.W;
+        int height = GalaxyDefender.H;
+        graphics.drawImage(backdrop, 0, 0, null);
 
-        for (int i = 0; i < fishCount; i++) {
-            int x = (int) fx[i];
-            int y = (int) fy[i] + (int) (Math.sin(tick / 16.0 + i) * 4);
-            int s = fSize[i];
-            int dir = fSpeed[i] >= 0 ? 1 : -1;
-            for (int f = 0; f < 3; f++) {
-                int ox = x - dir * f * (s + 5);
-                int oy = y + (f % 2 == 0 ? 0 : 7);
-                g.drawImage(fish(s, dir), ox - 10, oy - 2, null);
+        if (!abyssMode && !GalaxyDefender.webMode) {
+            for (int i = 0; i < 4; i++) {
+                int swayOffset = (int) (Math.sin(tick / 45.0 + i * 1.4) * 26);
+                int topX = 70 + i * 155 + swayOffset;
+                Polygon lightRay = new Polygon(
+                        new int[]{topX, topX + 46, topX + 125, topX - 55},
+                        new int[]{0, 0, height, height}, 4);
+                int alpha = 14 + (int) (Math.sin(tick / 30.0 + i) * 5);
+                graphics.setColor(new Color(140, 235, 255, Math.max(5, alpha)));
+                graphics.fillPolygon(lightRay);
             }
         }
 
-        drawKelp(g, 8, h, 1);
-        drawKelp(g, w - 22, h, -1);
+        int fishLimit = GalaxyDefender.webMode ? 0 : fishCount;
+        graphics.setColor(new Color(6, 30, 52, 95));
+        for (int i = 0; i < fishLimit; i++) {
+            int baseX = (int) fishX[i];
+            int baseY = (int) fishY[i] + (int) (Math.sin(tick / 16.0 + i) * 4);
+            int size = fishSize[i];
+            int dir = fishSpeed[i] >= 0 ? 1 : -1;
+            for (int fishIdx = 0; fishIdx < 3; fishIdx++) {
+                int drawX = baseX - dir * fishIdx * (size + 5);
+                int drawY = baseY + (fishIdx % 2 == 0 ? 0 : 7);
+                graphics.fillOval(drawX, drawY, size, size / 2 + 2);
+                int tailX = dir > 0 ? drawX - 4 : drawX + size;
+                graphics.fillPolygon(
+                        new int[]{tailX, tailX - dir * 5, tailX - dir * 5},
+                        new int[]{drawY + size / 4 + 1, drawY - 1, drawY + size / 2 + 3}, 3);
+            }
+        }
 
-        for (int i = 0; i < moteCount; i++) {
+        if (!GalaxyDefender.webMode) {
+            drawKelp(graphics, 8, height, 1);
+            drawKelp(graphics, width - 22, height, -1);
+        }
+
+        int moteStep = GalaxyDefender.webMode ? 3 : 1;
+        for (int i = 0; i < moteCount; i += moteStep) {
             int pulse = 90 + (int) (Math.sin(tick / 10.0 + i) * 65);
             if (abyssMode) {
-                g.drawImage(moteImage(mHue[i], pulse), (int) mx[i], (int) my[i], null);
+                Color glowColor = moteHue[i] == 0 ? new Color(70, 245, 255, pulse)
+                        : (moteHue[i] == 1 ? new Color(180, 110, 255, pulse) : new Color(90, 255, 170, pulse));
+                graphics.setColor(glowColor);
+                graphics.fillRect((int) moteX[i], (int) moteY[i], 3, 3);
             } else {
-                g.drawImage(moteImage(3, pulse / 2), (int) mx[i], (int) my[i], null);
+                graphics.setColor(new Color(160, 235, 245, pulse / 2));
+                graphics.fillRect((int) moteX[i], (int) moteY[i], 2, 2);
             }
         }
 
-        for (int i = 0; i < bubbleCount; i++) {
-            int x = (int) bx[i];
-            int y = (int) by[i];
-            int s = bSize[i];
-            g.drawImage(bubble(s), x, y, null);
+        int bubbleStep = GalaxyDefender.webMode ? 3 : 1;
+        for (int i = 0; i < bubbleCount; i += bubbleStep) {
+            int drawX = (int) bubbleX[i];
+            int drawY = (int) bubbleY[i];
+            int size = bubbleSize[i];
+            if (GalaxyDefender.webMode) {
+                graphics.setColor(new Color(165, 240, 255, 95));
+                graphics.fillRect(drawX, drawY, size, size);
+            } else {
+                graphics.setColor(new Color(150, 235, 255, 70));
+                graphics.drawOval(drawX, drawY, size, size);
+                if (size >= 4) {
+                    graphics.setColor(new Color(230, 255, 255, 140));
+                    graphics.fillRect(drawX + 1, drawY + 1, 1, 1);
+                }
+            }
         }
     }
 
-    void drawKelp(Graphics2D g, int baseX, int h, int side) {
-        int segH = 18;
-        int offset = (int) (kelpScroll % segH);
-        for (int y = -segH + offset; y < h + segH; y += segH) {
-            int idx = (int) ((y - offset) / segH);
-            int sway = (int) (Math.sin((tick / 18.0) + idx * 0.45) * 7) * side;
-            g.drawImage(kelp(side, idx % 2 == 0), baseX + sway - (side > 0 ? 0 : 8), y, null);
+    void drawKelp(Graphics2D graphics, int baseX, int height, int side) {
+        graphics.setColor(abyssMode ? new Color(8, 32, 38, 120) : new Color(12, 68, 62, 115));
+        int segmentHeight = 18;
+        int scrollOffset = (int) (kelpScroll % segmentHeight);
+        for (int drawY = -segmentHeight + scrollOffset; drawY < height + segmentHeight; drawY += segmentHeight) {
+            int segmentIndex = (drawY - scrollOffset) / segmentHeight;
+            int swayX = (int) (Math.sin((tick / 18.0) + segmentIndex * 0.45) * 7) * side;
+            graphics.fillRect(baseX + swayX, drawY, 10, segmentHeight - 2);
+            if (segmentIndex % 2 == 0) {
+                graphics.fillRect(baseX + swayX + side * 8, drawY + 4, 8, 5);
+            }
         }
     }
 }

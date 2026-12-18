@@ -28,7 +28,7 @@ import javax.swing.Timer;
 public class HangarPanel extends JPanel implements ActionListener, KeyListener, MouseListener, MouseMotionListener {
 
     GalaxyDefender frame;
-    Starfield stars = new Starfield();
+    Ocean stars = new Ocean();
     Timer timer = new Timer(16, this);
     int mode;
     int difficulty;
@@ -42,11 +42,10 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
     PixelButton backButton;
     PixelButton launchButton;
 
-    Color gray, cyan, gold, green, panelColor, statBackground;
-    Color[] subColors = {
-        new Color(90, 235, 255), new Color(255, 150, 145), new Color(135, 235, 175),
-        new Color(205, 170, 255), new Color(255, 210, 135)
-    };
+    Color gray = new Color(165, 175, 210);
+    Color cyan = new Color(90, 235, 255);
+    Color gold = new Color(255, 205, 75);
+    Color green = new Color(120, 245, 140);
 
     public HangarPanel(GalaxyDefender frame) {
         this.frame = frame;
@@ -71,30 +70,16 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         launchButton.setBounds(440, 622, 170, 50);
         launchButton.addActionListener(this);
         add(launchButton);
-        applyColors();
-    }
-
-    void applyColors() {
-        boolean ocean = Theme.isOcean();
-        gray = ocean ? new Color(160, 211, 220) : new Color(165, 175, 210);
-        cyan = ocean ? new Color(80, 235, 210) : new Color(90, 235, 255);
-        gold = ocean ? new Color(255, 150, 145) : new Color(255, 205, 75);
-        green = ocean ? new Color(135, 245, 195) : new Color(120, 245, 140);
-        panelColor = ocean ? new Color(4, 31, 50, 210) : new Color(10, 14, 36, 210);
-        statBackground = ocean ? new Color(22, 67, 82) : new Color(40, 44, 80);
-        backButton.accent = ocean ? gray : new Color(150, 160, 200);
-        launchButton.accent = ocean ? cyan : new Color(255, 200, 60);
     }
 
     public void open(int m, int d, int s1, int s2, int players, int ch) {
-        applyColors();
         mode = m;
         difficulty = d;
         chapter = ch;
         playerCount = m == DuelPanel.DUEL_MODE ? 2 : players;
         selected1 = Progress.isShipUnlocked(s1) ? s1 : 0;
         selected2 = Progress.isShipUnlocked(s2) ? s2 : 1;
-        launchButton.setText(m == DuelPanel.DUEL_MODE ? "FIGHT >" : Theme.pick("LAUNCH >", "DIVE >"));
+        launchButton.setText(m == DuelPanel.DUEL_MODE ? "FIGHT >" : "DIVE >");
         tick = 0;
         timer.start();
     }
@@ -245,26 +230,23 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
 
         String title;
         if (mode == DuelPanel.DUEL_MODE) {
-            title = Theme.pick("1v1 DUEL - PICK VESSELS", "1v1 SUB DUEL - PICK SUBS");
+            title = "1v1 DUEL - PICK VESSELS";
         } else if (playerCount == 2) {
-            title = Theme.pick("CO-OP HANGAR (P1 & P2)", "CO-OP DOCKYARD (P1 & P2)");
+            title = "CO-OP DOCKYARD (P1 & P2)";
         } else {
-            title = Theme.pick("SELECT YOUR SHIP", "SELECT SUBMARINE");
+            title = "SELECT SUBMARINE";
         }
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 30));
-        boolean ocean = Theme.isOcean();
-        g2.setColor(ocean ? new Color(6, 35, 65) : new Color(20, 24, 75));
+        g2.setColor(new Color(20, 24, 75));
         center(g2, title, 323, 56);
-        g2.setPaint(ocean
-                ? new GradientPaint(0, 30, new Color(180, 255, 250), 0, 56, new Color(40, 185, 225))
-                : new GradientPaint(0, 30, new Color(120, 240, 255), 0, 56, new Color(60, 130, 255)));
+        g2.setPaint(new GradientPaint(0, 30, new Color(120, 240, 255), 0, 56, new Color(60, 130, 255)));
         center(g2, title, 320, 53);
 
         String diffName = difficulty == 0 ? "EASY" : (difficulty == 1 ? "NORMAL" : (difficulty == 2 ? "HARD" : "INSANE"));
-        String modeName = mode == DuelPanel.DUEL_MODE ? Theme.pick("BEST OF 3 ROUNDS ARENA", "BEST OF 3 ROUNDS TRENCH")
+        String modeName = mode == DuelPanel.DUEL_MODE ? "BEST OF 3 ROUNDS ARENA"
                 : (mode == GamePanel.CLASSIC
-                ? (Theme.pick("CHAPTER ", "ZONE ") + (chapter + 1) + ": " + Chapter.ALL[chapter].getTitle() + "  -  " + diffName)
-                : (Theme.pick("ENDLESS ASTEROIDS", "ENDLESS ABYSS") + "  -  " + diffName));
+                ? ("CHAPTER " + (chapter + 1) + ": " + Chapter.ALL[chapter].getTitle() + "  -  " + diffName)
+                : ("ENDLESS ABYSS  -  " + diffName));
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
         g2.setColor(gray);
         center(g2, modeName, 320, 78);
@@ -281,35 +263,32 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         for (int i = 0; i < 5; i++) {
             Rectangle r = cards[i];
             ShipType s = ShipType.ALL[i];
-            Color accent = ocean ? subColors[i] : s.color;
             boolean unlocked = Progress.isShipUnlocked(i);
             boolean isP1 = i == selected1;
             boolean isP2 = playerCount == 2 && i == selected2;
             Polygon p = PixelButton.chamfer(r.x, r.y, r.width, r.height, 10);
 
             if (isP1 || isP2) {
-                g2.setColor(alpha(accent, 55));
+                g2.setColor(alpha(s.color, 55));
             } else if (i == hover) {
-                g2.setColor(ocean ? alpha(cyan, 35) : new Color(255, 255, 255, 25));
+                g2.setColor(new Color(255, 255, 255, 25));
             } else {
-                g2.setColor(ocean ? panelColor : new Color(10, 14, 36, 205));
+                g2.setColor(new Color(10, 14, 36, 205));
             }
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.fillPolygon(p);
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
             if (isP1 && isP2) {
                 g2.setStroke(new BasicStroke(3));
                 g2.setColor(Color.WHITE);
             } else if (isP1) {
                 g2.setStroke(new BasicStroke(3));
-                g2.setColor(playerCount == 2 ? cyan : accent);
+                g2.setColor(playerCount == 2 ? cyan : s.color);
             } else if (isP2) {
                 g2.setStroke(new BasicStroke(3));
                 g2.setColor(gold);
             } else {
                 g2.setStroke(new BasicStroke(2));
-                g2.setColor(i == hover ? accent.darker() : (ocean ? new Color(40, 105, 120) : new Color(55, 65, 105)));
+                g2.setColor(i == hover ? s.color.darker() : new Color(55, 65, 105));
             }
             g2.drawPolygon(p);
 
@@ -339,7 +318,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
             }
 
             g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
-            g2.setColor(!unlocked ? (ocean ? gray : new Color(110, 115, 145)) : ((isP1 || isP2) ? accent : Color.WHITE));
+            g2.setColor(!unlocked ? new Color(110, 115, 145) : ((isP1 || isP2) ? s.color : Color.WHITE));
             center(g2, s.getName(), r.x + r.width / 2, r.y + 92);
 
             g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 10));
@@ -350,7 +329,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         g2.setStroke(new BasicStroke(1));
 
         g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
-        g2.setColor(ocean ? gray : new Color(150, 165, 205));
+        g2.setColor(new Color(150, 165, 205));
         if (playerCount == 1) {
             center(g2, "A/D or LEFT/RIGHT: select   ENTER: launch   ESC: back", 320, 700);
         } else {
@@ -362,30 +341,27 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
     }
 
     void drawSingleShowcase(Graphics2D g2, ShipType t, int bob) {
-        Color accent = Theme.isOcean() ? subColors[t.id] : t.color;
         Polygon box = PixelButton.chamfer(25, 92, 590, 374, 16);
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setColor(panelColor);
+        g2.setColor(new Color(10, 14, 36, 210));
         g2.fillPolygon(box);
         g2.setStroke(new BasicStroke(2));
-        g2.setColor(alpha(accent, 175));
+        g2.setColor(alpha(t.color, 175));
         g2.drawPolygon(box);
 
         int cx = 145;
         int baseY = 392;
-        g2.setPaint(new GradientPaint(0, baseY, alpha(accent, 70), 0, baseY - 230, alpha(accent, 0)));
+        g2.setPaint(new GradientPaint(0, baseY, alpha(t.color, 70), 0, baseY - 230, alpha(t.color, 0)));
         g2.fillPolygon(new int[]{cx - 86, cx + 86, cx + 62, cx - 62}, new int[]{baseY, baseY, baseY - 230, baseY - 230}, 4);
-        g2.setColor(alpha(accent, 40));
+        g2.setColor(alpha(t.color, 40));
         g2.fillOval(cx - 86, baseY - 18, 172, 36);
-        g2.setColor(alpha(accent, 150));
+        g2.setColor(alpha(t.color, 150));
         g2.drawOval(cx - 86, baseY - 18, 172, 36);
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
         Player.drawShip(g2, t, t.getBig(), cx - 45, 206 + bob, 2, tick / 3, 0);
 
         int ix = 272;
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 28));
-        g2.setColor(accent);
+        g2.setColor(t.color);
         g2.drawString(t.getName(), ix, 130);
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
         g2.setColor(gray);
@@ -394,7 +370,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
         g2.setColor(Color.WHITE);
         g2.drawString("HULL HP", ix, 178);
-        g2.setColor(Theme.isOcean() ? statBackground : new Color(30, 38, 70));
+        g2.setColor(new Color(30, 38, 70));
         g2.fillRect(ix + 95, 166, 140, 12);
         g2.setColor(green);
         g2.fillRect(ix + 95, 166, Math.min(140, t.maxHp * 140 / 140), 12);
@@ -408,7 +384,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
             g2.setColor(Color.WHITE);
             g2.drawString(labels[i], ix, y);
             for (int s = 0; s < 5; s++) {
-                g2.setColor(s < values[i] ? accent : statBackground);
+                g2.setColor(s < values[i] ? t.color : new Color(40, 44, 80));
                 g2.fillRect(ix + 95 + s * 28, y - 10, 24, 10);
             }
         }
@@ -420,7 +396,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         g2.setColor(green);
         g2.drawString(t.getPassiveInfo(), ix + 74, 304);
 
-        g2.setColor(accent);
+        g2.setColor(t.color);
         g2.drawString("[E] " + t.getEName() + " (" + cdTxt + ")", ix, 336);
         g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         g2.setColor(gray);
@@ -435,9 +411,8 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
     }
 
     void drawCoopHalf(Graphics2D g2, ShipType t, int x, int y, int w, int h, String header, String keyHint, Color badge, int bob) {
-        Color accent = Theme.isOcean() ? subColors[t.id] : t.color;
         Polygon box = PixelButton.chamfer(x, y, w, h, 14);
-        g2.setColor(panelColor);
+        g2.setColor(new Color(10, 14, 36, 210));
         g2.fillPolygon(box);
         g2.setStroke(new BasicStroke(2));
         g2.setColor(badge);
@@ -450,7 +425,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         Player.drawShip(g2, t, t.getBig(), x + w / 2 - 45, y + 32 + bob, 2, tick / 3, 0);
 
         g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 20));
-        g2.setColor(accent);
+        g2.setColor(t.color);
         center(g2, t.getName() + " (" + t.maxHp + " HP)", x + w / 2, y + 144);
 
         String cdTxt = t.id == ShipType.SHIP_STEALTH ? "7.5s" : "15s";
@@ -459,7 +434,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         g2.setColor(green);
         g2.drawString("PAS: " + t.getPassiveInfo(), lx, y + 170);
 
-        g2.setColor(accent);
+        g2.setColor(t.color);
         g2.drawString("[1] " + t.getEName() + " (" + cdTxt + ")", lx, y + 198);
         g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
         g2.setColor(gray);
@@ -473,7 +448,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         g2.drawString(t.getQDesc(), lx + 8, y + 258);
 
         // Explicit Keybind Hint Box at bottom of each player's panel!
-        g2.setColor(Theme.isOcean() ? new Color(9, 56, 76, 220) : new Color(20, 28, 65, 220));
+        g2.setColor(new Color(20, 28, 65, 220));
         g2.fillRoundRect(x + 10, y + h - 54, w - 20, 42, 8, 8);
         g2.setColor(badge);
         g2.drawRoundRect(x + 10, y + h - 54, w - 20, 42, 8, 8);

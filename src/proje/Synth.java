@@ -301,32 +301,6 @@ public class Synth {
         notes(b, new int[]{72, 76, 79, 84}, 0.07, 0.14, 0.5, 0.8, 3);
         m.put("revive", pcm(b, 0.3));
 
-        for (int i = 0; i < 5; i++) {
-            b = buf(0.5);
-            noiseBurst(b, 0, 0.4, 0.6, 0.08, 0.015, 1);
-            sweep(b, 0, 0.4, 260 + i * 45, 75, 0.5, 0.8, 3);
-            tone(b, at(0.12), 0.18, 650 + i * 80, 0.5, 0.3, 3);
-            m.put("o_shoot" + i, pcm(b, 0.35));
-        }
-        b = buf(0.45);
-        sweep(b, 0, 0.4, 180, 60, 0.5, 0.8, 3);
-        noiseBurst(b, 0, 0.4, 0.6, 0.06, 0.01, 1);
-        m.put("o_eshoot", pcm(b, 0.35));
-        m.put("o_bshoot", pcm(b, 0.35));
-        b = buf(0.8);
-        noiseBurst(b, 0, 0.8, 1, 0.06, 0.008, 1);
-        sweep(b, 0, 0.7, 115, 30, 0.5, 1, 3);
-        tone(b, at(0.15), 0.3, 400, 0.5, 0.25, 3);
-        m.put("o_explode", pcm(b, 0.55));
-        m.put("o_bigboom", pcm(b, 0.7));
-        m.put("o_mineboom", pcm(b, 0.65));
-        b = buf(0.6);
-        notes(b, new int[]{72, 76, 81, 88}, 0.1, 0.3, 0.5, 0.8, 3);
-        m.put("o_powerup", pcm(b, 0.3));
-        b = buf(0.55);
-        sweep(b, 0, 0.5, 180, 45, 0.5, 1, 3);
-        noiseBurst(b, 0, 0.5, 0.7, 0.05, 0.01, 1);
-        m.put("o_hurt", pcm(b, 0.5));
         return m;
     }
 }

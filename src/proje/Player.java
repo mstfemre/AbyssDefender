@@ -6,7 +6,6 @@ import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Font;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.Stroke;
@@ -44,12 +43,12 @@ public class Player {
     double dashDX, dashDY;
 
     // Stackable temporary Power-Ups
-    int multiShotTime = 0;   // +2 bullets
-    int speedBootTime = 0;   // 2x move speed
-    int halfShieldTime = 0;  // 50% damage reduction
-    int hitShieldCharges = 0;// 0-dmg hit blocks (up to 6)
-    int fastBulletTime = 0;  // 2x bullet speed
-    int magnetTime = 0;      // 10s full-screen pull
+    int multiShotTime = 0;
+    int speedBootTime = 0;
+    int halfShieldTime = 0;
+    int hitShieldCharges = 0;
+    int fastBulletTime = 0;
+    int magnetTime = 0;
 
     boolean downed = false;
     int reviveProgress = 0;
@@ -57,10 +56,10 @@ public class Player {
     int[] upg = new int[Upgrade.COUNT];
     int regenTick = 0;
 
-    double[] tx = new double[8];
-    double[] ty = new double[8];
-    double[] ta = new double[8];
-    int[] tl = new int[8];
+    double[] trailX = new double[8];
+    double[] trailY = new double[8];
+    double[] trailAngle = new double[8];
+    int[] trailLife = new int[8];
 
     static Font tagFont = new Font(Font.MONOSPACED, Font.BOLD, 11);
 
@@ -111,11 +110,11 @@ public class Player {
         hp = Math.min(maxHp, hp + amount);
     }
 
-    public void applyUpgrade(int id) {
-        if (upg[id] < Upgrade.ALL[id].maxLevel) {
-            upg[id]++;
+    public void applyUpgrade(int upgradeId) {
+        if (upg[upgradeId] < Upgrade.ALL[upgradeId].maxLevel) {
+            upg[upgradeId]++;
         }
-        if (id == Upgrade.MAX_HP) {
+        if (upgradeId == Upgrade.MAX_HP) {
             maxHp += 10;
             if (downed) {
                 downed = false;
@@ -127,69 +126,69 @@ public class Player {
     }
 
     public int getSkillMaxCooldown() {
-        double cd = ShipType.BASE_SKILL_COOLDOWN; // 15 sec = 900 frames
+        double cooldown = ShipType.BASE_SKILL_COOLDOWN;
         if (type.id == ShipType.SHIP_STEALTH) {
-            cd *= 0.50; // Passive: -50% E & Q cooldown (7.5 sec)
+            cooldown *= 0.50;
         }
-        cd *= (1.0 - upg[Upgrade.COOLDOWN] * 0.10); // -10% / -20% / -30%
-        return Math.max(150, (int) Math.round(cd));
+        cooldown *= (1.0 - upg[Upgrade.COOLDOWN] * 0.10);
+        return Math.max(150, (int) Math.round(cooldown));
     }
 
     public int getArmorPct() {
-        int pct = type.passiveArmorPct + upg[Upgrade.ARMOR] * 10;
-        return Math.min(60, pct);
+        int armorPct = type.passiveArmorPct + upg[Upgrade.ARMOR] * 10;
+        return Math.min(60, armorPct);
     }
 
     public boolean hasHalfDamageShield() {
         return halfShieldTime > 0 || (type.id == ShipType.SHIP_TANK && eTimer > 0);
     }
 
-    public int computeIncomingDamage(int rawDmg, boolean isExplosionOrBlast) {
-        double d = rawDmg;
-        int arm = getArmorPct();
-        if (arm > 0) {
-            d *= (100 - arm) / 100.0;
+    public int computeIncomingDamage(int rawDamage, boolean isExplosionOrBlast) {
+        double finalDamage = rawDamage;
+        int armorPct = getArmorPct();
+        if (armorPct > 0) {
+            finalDamage *= (100 - armorPct) / 100.0;
         }
         if (hasHalfDamageShield()) {
-            d *= 0.50;
+            finalDamage *= 0.50;
         }
         if (isExplosionOrBlast && type.id == ShipType.SHIP_TANK) {
-            d *= 0.50; // Tank passive: -50% explosion/blast damage
+            finalDamage *= 0.50;
         }
-        return Math.max(1, (int) Math.round(d));
+        return Math.max(1, (int) Math.round(finalDamage));
     }
 
     public double getDamageMult() {
-        double m = 1.0 + upg[Upgrade.DAMAGE] * 0.10;
+        double multiplier = 1.0 + upg[Upgrade.DAMAGE] * 0.10;
         if (type.id == ShipType.SHIP_SIEGE && eTimer > 0) {
-            m *= 1.65;
+            multiplier *= 1.65;
         }
-        return m;
+        return multiplier;
     }
 
     public double getFireRateMult() {
-        double m = 1.0 + upg[Upgrade.FIRERATE] * 0.10;
+        double multiplier = 1.0 + upg[Upgrade.FIRERATE] * 0.10;
         if (type.id == ShipType.SHIP_BALANCED && eTimer > 0) {
-            m *= 1.55;
+            multiplier *= 1.55;
         }
         if (type.id == ShipType.SHIP_BALANCED && qTimer > 0) {
-            m *= 1.25;
+            multiplier *= 1.25;
         }
         if (type.id == ShipType.SHIP_STEALTH && eTimer > 0) {
-            m *= 1.45;
+            multiplier *= 1.45;
         }
         if (fastBulletTime > 0) {
-            m *= 1.20;
+            multiplier *= 1.20;
         }
-        return m;
+        return multiplier;
     }
 
     public double getBulletSpeed() {
-        double bs = type.bulletSpeed;
+        double bulletSpeed = type.bulletSpeed;
         if (fastBulletTime > 0) {
-            bs *= 2.0;
+            bulletSpeed *= 2.0;
         }
-        return bs;
+        return bulletSpeed;
     }
 
     public int getExtraBullets() {
@@ -204,26 +203,26 @@ public class Player {
     }
 
     public double getSpeed() {
-        double sp = type.speed * (1.0 + upg[Upgrade.MOVE_SPEED] * 0.10);
+        double moveSpeed = type.speed * (1.0 + upg[Upgrade.MOVE_SPEED] * 0.10);
         if (speedBootTime > 0) {
-            sp *= 2.0;
+            moveSpeed *= 2.0;
         }
         if (type.id == ShipType.SHIP_STEALTH && eTimer > 0) {
-            sp *= 1.75;
+            moveSpeed *= 1.75;
         }
         if (type.id == ShipType.SHIP_BALANCED && qTimer > 0) {
-            sp *= 1.35;
+            moveSpeed *= 1.35;
         }
-        return Math.min(15.5, sp);
+        return Math.min(15.5, moveSpeed);
     }
 
     public double getMagnetBonusMult() {
-        int lv = upg[Upgrade.MAGNET];
-        if (lv == 1) {
+        int level = upg[Upgrade.MAGNET];
+        if (level == 1) {
             return 1.30;
-        } else if (lv == 2) {
+        } else if (level == 2) {
             return 1.50;
-        } else if (lv >= 3) {
+        } else if (level >= 3) {
             return 1.80;
         }
         return 1.0;
@@ -241,8 +240,8 @@ public class Player {
     }
 
     public double getMagnetPullSpeed() {
-        double base = isFullMagnetActive() ? 4.4 : 3.2;
-        return base * getMagnetBonusMult();
+        double baseSpeed = isFullMagnetActive() ? 4.4 : 3.2;
+        return baseSpeed * getMagnetBonusMult();
     }
 
     public double getXpMult() {
@@ -250,17 +249,17 @@ public class Player {
     }
 
     public int getRegenIntervalFrames() {
-        int lv = upg[Upgrade.REGEN];
-        if (lv <= 0) {
+        int level = upg[Upgrade.REGEN];
+        if (level <= 0) {
             return 0;
         }
-        if (lv == 1) {
-            return 180; // 3.0s
+        if (level == 1) {
+            return 180;
         }
-        if (lv == 2) {
-            return 132; // 2.2s
+        if (level == 2) {
+            return 132;
         }
-        return 90;      // 1.5s
+        return 90;
     }
 
     public boolean stealthOn() {
@@ -283,8 +282,8 @@ public class Player {
         if (dashTime <= 0) {
             return 0;
         }
-        double s = dashDX < 0 ? -1 : 1;
-        return (1.0 - (double) dashTime / DASH_TIME) * Math.PI * 2 * s;
+        double direction = dashDX < 0 ? -1 : 1;
+        return (1.0 - (double) dashTime / DASH_TIME) * Math.PI * 2 * direction;
     }
 
     public void pushTrail() {
@@ -294,195 +293,166 @@ public class Player {
             displayHp = hp;
         }
         for (int i = 0; i < 8; i++) {
-            if (tl[i] > 0) {
-                tl[i]--;
+            if (trailLife[i] > 0) {
+                trailLife[i]--;
             }
         }
         if (dashTime > 0 || speedBootTime > 0 || (type.id == ShipType.SHIP_STEALTH && eTimer > 0)) {
             for (int i = 7; i > 0; i--) {
-                tx[i] = tx[i - 1];
-                ty[i] = ty[i - 1];
-                ta[i] = ta[i - 1];
-                tl[i] = tl[i - 1];
+                trailX[i] = trailX[i - 1];
+                trailY[i] = trailY[i - 1];
+                trailAngle[i] = trailAngle[i - 1];
+                trailLife[i] = trailLife[i - 1];
             }
-            tx[0] = x;
-            ty[0] = y;
-            ta[0] = spinAngle();
-            tl[0] = dashTime > 0 ? 10 : 5;
+            trailX[0] = x;
+            trailY[0] = y;
+            trailAngle[0] = spinAngle();
+            trailLife[0] = dashTime > 0 ? 10 : 5;
         }
     }
 
-    void drawTrail(Graphics2D g) {
-        Composite old = g.getComposite();
-        AffineTransform ot = g.getTransform();
-        BufferedImage spr = type.getSprite();
+    void drawTrail(Graphics2D graphics) {
         for (int i = 7; i >= 0; i--) {
-            if (tl[i] > 0) {
-                if (Theme.isOcean()) {
-                    int a = tl[i] * 14;
-                    g.setColor(new Color(180, 245, 255, Math.min(180, a)));
-                    int bx = (int) tx[i] + WIDTH / 2 - tl[i];
-                    int by = (int) ty[i] + HEIGHT / 2 - tl[i] / 2;
-                    g.drawOval(bx, by, tl[i] * 2, tl[i] * 2);
-                } else {
-                    g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, tl[i] / 10f * 0.32f));
-                    g.rotate(ta[i], tx[i] + WIDTH / 2.0, ty[i] + HEIGHT / 2.0);
-                    g.drawImage(spr, (int) tx[i], (int) ty[i], null);
-                    g.setTransform(ot);
-                }
+            if (trailLife[i] > 0) {
+                int alpha = trailLife[i] * 14;
+                graphics.setColor(new Color(180, 245, 255, Math.min(180, alpha)));
+                int bubbleX = (int) trailX[i] + WIDTH / 2 - trailLife[i];
+                int bubbleY = (int) trailY[i] + HEIGHT / 2 - trailLife[i] / 2;
+                graphics.drawOval(bubbleX, bubbleY, trailLife[i] * 2, trailLife[i] * 2);
             }
         }
-        g.setComposite(old);
     }
 
-    public void draw(Graphics2D g, int frame, boolean showCoopTag, boolean darkAbyss) {
+    public void draw(Graphics2D graphics, int frame, boolean showCoopTag, boolean darkAbyss) {
         if (downed) {
-            drawDownedPod(g, frame);
+            drawDownedPod(graphics, frame);
             return;
         }
 
-        if (darkAbyss && Theme.isOcean()) {
-            int cx = (int) (x + WIDTH / 2.0);
+        if (darkAbyss) {
+            int centerX = (int) (x + WIDTH / 2.0);
             int topY = (int) y;
-            Polygon beam = new Polygon(
-                    new int[]{cx - 8, cx + 8, cx + 62, cx - 62},
+            Polygon lightBeam = new Polygon(
+                    new int[]{centerX - 8, centerX + 8, centerX + 62, centerX - 62},
                     new int[]{topY + 4, topY + 4, topY - 175, topY - 175}, 4);
-            g.setColor(new Color(170, 245, 255, 26));
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.fillPolygon(beam);
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+            graphics.setColor(new Color(170, 245, 255, 26));
+            graphics.fillPolygon(lightBeam);
         }
 
-        drawTrail(g);
-        AffineTransform startTransform = g.getTransform();
+        drawTrail(graphics);
+        AffineTransform startTransform = graphics.getTransform();
         if (dashTime > 0) {
-            g.rotate(spinAngle(), x + WIDTH / 2.0, y + HEIGHT / 2.0);
+            graphics.rotate(spinAngle(), x + WIDTH / 2.0, y + HEIGHT / 2.0);
         }
-        int boost = moveY < 0 ? 6 : (moveY > 0 ? -3 : 0);
+        int engineBoost = moveY < 0 ? 6 : (moveY > 0 ? -3 : 0);
 
-        BufferedImage spr = type.getSprite();
+        BufferedImage shipSprite = type.getSprite();
         if (stealthOn()) {
-            Composite old = g.getComposite();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.28f));
-            drawShip(g, type, spr, (int) x, (int) y, 1, frame, boost + 3);
-            g.setComposite(old);
-            g.setColor(new Color(120, 235, 255, 90));
-            g.drawOval((int) x - 3, (int) y - 3, WIDTH + 6, HEIGHT + 6);
+            Composite oldComposite = graphics.getComposite();
+            graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.28f));
+            drawShip(graphics, type, shipSprite, (int) x, (int) y, 1, frame, engineBoost + 3);
+            graphics.setComposite(oldComposite);
+            graphics.setColor(new Color(120, 235, 255, 90));
+            graphics.drawOval((int) x - 3, (int) y - 3, WIDTH + 6, HEIGHT + 6);
         } else {
-            drawShip(g, type, spr, (int) x, (int) y, 1, frame, boost);
+            drawShip(graphics, type, shipSprite, (int) x, (int) y, 1, frame, engineBoost);
         }
 
-        // Visual aura for active E damage/barrage buffs
         if ((type.id == ShipType.SHIP_BALANCED || type.id == ShipType.SHIP_SIEGE) && eTimer > 0) {
-            g.setColor(new Color(255, 200, 55, 70 + (frame % 10) * 8));
-            g.drawOval((int) x - 5, (int) y - 5, WIDTH + 10, HEIGHT + 10);
+            graphics.setColor(new Color(255, 200, 55, 70 + (frame % 10) * 8));
+            graphics.drawOval((int) x - 5, (int) y - 5, WIDTH + 10, HEIGHT + 10);
         }
 
-        // 50% Damage Reduction Shield visual (Blue/Green dome)
         if (hasHalfDamageShield()) {
-            int a = 60 + (frame % 20) * 3;
-            Color c = PowerUp.COLORS[PowerUp.HALF_SHIELD];
-            g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), a / 2));
-            g.fillOval((int) x - 9, (int) y - 10, WIDTH + 18, HEIGHT + 20);
-            Stroke old = g.getStroke();
-            g.setStroke(new BasicStroke(2));
-            g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.min(255, a + 70)));
-            g.drawOval((int) x - 9, (int) y - 10, WIDTH + 18, HEIGHT + 20);
-            g.setStroke(old);
+            int alpha = 60 + (frame % 20) * 3;
+            Color shieldColor = PowerUp.COLORS[PowerUp.HALF_SHIELD];
+            graphics.setColor(new Color(shieldColor.getRed(), shieldColor.getGreen(), shieldColor.getBlue(), alpha / 2));
+            graphics.fillOval((int) x - 9, (int) y - 10, WIDTH + 18, HEIGHT + 20);
+            Stroke oldStroke = graphics.getStroke();
+            graphics.setStroke(new BasicStroke(2));
+            graphics.setColor(new Color(shieldColor.getRed(), shieldColor.getGreen(), shieldColor.getBlue(), Math.min(255, alpha + 70)));
+            graphics.drawOval((int) x - 9, (int) y - 10, WIDTH + 18, HEIGHT + 20);
+            graphics.setStroke(oldStroke);
         }
 
-        g.setTransform(startTransform);
+        graphics.setTransform(startTransform);
 
-        // 3-Hit Zero-Damage Shield orbiting charges visual
         if (hitShieldCharges > 0) {
-            double cx = x + WIDTH / 2.0;
-            double cy = y + HEIGHT / 2.0;
-            Color c = PowerUp.COLORS[PowerUp.HIT_SHIELD];
-            Stroke old = g.getStroke();
-            g.setStroke(new BasicStroke(2));
-            g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 150));
-            g.drawOval((int) cx - 30, (int) cy - 28, 60, 56);
-            g.setStroke(old);
+            double centerX = x + WIDTH / 2.0;
+            double centerY = y + HEIGHT / 2.0;
+            Color shieldColor = PowerUp.COLORS[PowerUp.HIT_SHIELD];
+            Stroke oldStroke = graphics.getStroke();
+            graphics.setStroke(new BasicStroke(2));
+            graphics.setColor(new Color(shieldColor.getRed(), shieldColor.getGreen(), shieldColor.getBlue(), 150));
+            graphics.drawOval((int) centerX - 30, (int) centerY - 28, 60, 56);
+            graphics.setStroke(oldStroke);
             for (int i = 0; i < hitShieldCharges; i++) {
-                double ang = frame * 0.07 + i * (Math.PI * 2.0 / hitShieldCharges);
-                int ox = (int) (cx + Math.cos(ang) * 30);
-                int oy = (int) (cy + Math.sin(ang) * 28);
-                g.setColor(Color.WHITE);
-                g.fillOval(ox - 4, oy - 4, 8, 8);
-                g.setColor(c);
-                g.drawOval(ox - 5, oy - 5, 10, 10);
+                double orbitAngle = frame * 0.07 + i * (Math.PI * 2.0 / hitShieldCharges);
+                int orbX = (int) (centerX + Math.cos(orbitAngle) * 30);
+                int orbY = (int) (centerY + Math.sin(orbitAngle) * 28);
+                graphics.setColor(Color.WHITE);
+                graphics.fillOval(orbX - 4, orbY - 4, 8, 8);
+                graphics.setColor(shieldColor);
+                graphics.drawOval(orbX - 5, orbY - 5, 10, 10);
             }
         }
 
-        // Magnet pulse ring visual
         if (isFullMagnetActive()) {
-            int mr = 24 + (frame * 2) % 24;
-            g.setColor(new Color(215, 115, 255, 140 - mr * 3));
-            g.drawOval((int) (x + WIDTH / 2.0 - mr), (int) (y + HEIGHT / 2.0 - mr), mr * 2, mr * 2);
+            int ringRadius = 24 + (frame * 2) % 24;
+            graphics.setColor(new Color(215, 115, 255, 140 - ringRadius * 3));
+            graphics.drawOval((int) (x + WIDTH / 2.0 - ringRadius), (int) (y + HEIGHT / 2.0 - ringRadius), ringRadius * 2, ringRadius * 2);
         }
 
         if (showCoopTag) {
-            g.setFont(tagFont);
-            Color tc = index == 0 ? new Color(90, 235, 255) : new Color(255, 200, 75);
-            g.setColor(tc);
-            g.drawString("P" + (index + 1), (int) x + WIDTH / 2 - 6, (int) y + HEIGHT + 16);
+            graphics.setFont(tagFont);
+            Color tagColor = index == 0 ? new Color(90, 235, 255) : new Color(255, 200, 75);
+            graphics.setColor(tagColor);
+            graphics.drawString("P" + (index + 1), (int) x + WIDTH / 2 - 6, (int) y + HEIGHT + 16);
         }
     }
 
-    void drawDownedPod(Graphics2D g, int frame) {
-        int cx = (int) (x + WIDTH / 2.0);
-        int cy = (int) (y + HEIGHT / 2.0 + Math.sin(frame / 10.0) * 3);
-        Composite old = g.getComposite();
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
-        g.drawImage(type.getSprite(), (int) x, cy - HEIGHT / 2, null);
-        g.setComposite(old);
+    void drawDownedPod(Graphics2D graphics, int frame) {
+        int centerX = (int) (x + WIDTH / 2.0);
+        int centerY = (int) (y + HEIGHT / 2.0 + Math.sin(frame / 10.0) * 3);
+        Composite oldComposite = graphics.getComposite();
+        graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
+        graphics.drawImage(type.getSprite(), (int) x, centerY - HEIGHT / 2, null);
+        graphics.setComposite(oldComposite);
 
-        Color c = index == 0 ? new Color(90, 235, 255) : new Color(255, 200, 75);
-        g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 45));
-        g.fillOval(cx - 28, cy - 28, 56, 56);
-        g.setStroke(new BasicStroke(2));
-        g.setColor(c);
-        g.drawOval(cx - 28, cy - 28, 56, 56);
+        Color podColor = index == 0 ? new Color(90, 235, 255) : new Color(255, 200, 75);
+        graphics.setColor(new Color(podColor.getRed(), podColor.getGreen(), podColor.getBlue(), 45));
+        graphics.fillOval(centerX - 28, centerY - 28, 56, 56);
+        graphics.setStroke(new BasicStroke(2));
+        graphics.setColor(podColor);
+        graphics.drawOval(centerX - 28, centerY - 28, 56, 56);
         if (reviveProgress > 0) {
-            g.setStroke(new BasicStroke(4));
-            g.setColor(new Color(120, 255, 140));
-            int arc = (int) (360.0 * reviveProgress / REVIVE_NEEDED);
-            g.drawArc(cx - 32, cy - 32, 64, 64, 90, -arc);
+            graphics.setStroke(new BasicStroke(4));
+            graphics.setColor(new Color(120, 255, 140));
+            int progressArc = (int) (360.0 * reviveProgress / REVIVE_NEEDED);
+            graphics.drawArc(centerX - 32, centerY - 32, 64, 64, 90, -progressArc);
         }
-        g.setStroke(new BasicStroke(1));
-        g.setFont(tagFont);
-        g.setColor(Color.WHITE);
-        g.drawString("P" + (index + 1) + " SOS", cx - 19, cy - 33);
+        graphics.setStroke(new BasicStroke(1));
+        graphics.setFont(tagFont);
+        graphics.setColor(Color.WHITE);
+        graphics.drawString("P" + (index + 1) + " SOS", centerX - 19, centerY - 33);
     }
 
-    public static void drawShip(Graphics2D g, ShipType t, BufferedImage img, int x, int y, int k, int frame, int boost) {
-        int len = Math.max(2, (6 + (frame % 4) * 2 + boost) * k);
-        int fy = y + t.engineY * k;
-        if (Theme.isOcean()) {
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            for (int i = 0; i < t.engines.length; i++) {
-                int ex = x + t.engines[i] * k;
-                int blade = ((frame % 4 < 2) ? 5 : 2) * k;
-                g.setColor(new Color(180, 205, 225));
-                g.fillRect(ex - blade, fy, blade * 2, 2 * k);
-                for (int b = 0; b < 3; b++) {
-                    int by = fy + ((frame * 2 + b * 5 + i * 3) % Math.max(4, len + 6 * k));
-                    int bx = ex + ((b % 2 == 0) ? -2 * k : k);
-                    int bs = (2 + (2 - b)) * k;
-                    g.setColor(new Color(170, 245, 255, 165 - b * 40));
-                    g.drawOval(bx - bs / 2, by, bs, bs);
-                }
-            }
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-        } else {
-            for (int i = 0; i < t.engines.length; i++) {
-                int ex = x + t.engines[i] * k;
-                g.setColor(new Color(255, 110, 30));
-                g.fillRect(ex - 3 * k, fy, 6 * k, len);
-                g.setColor(new Color(255, 230, 120));
-                g.fillRect(ex - k, fy, 2 * k, Math.max(1, len - 3 * k));
+    public static void drawShip(Graphics2D graphics, ShipType shipType, BufferedImage spriteImg, int drawX, int drawY, int scale, int frame, int boost) {
+        int flameLength = Math.max(2, (6 + (frame % 4) * 2 + boost) * scale);
+        int exhaustY = drawY + shipType.engineY * scale;
+        for (int i = 0; i < shipType.engines.length; i++) {
+            int engineX = drawX + shipType.engines[i] * scale;
+            int bladeWidth = ((frame % 4 < 2) ? 5 : 2) * scale;
+            graphics.setColor(new Color(180, 205, 225));
+            graphics.fillRect(engineX - bladeWidth, exhaustY, bladeWidth * 2, 2 * scale);
+            for (int bubbleIdx = 0; bubbleIdx < 3; bubbleIdx++) {
+                int bubbleY = exhaustY + ((frame * 2 + bubbleIdx * 5 + i * 3) % Math.max(4, flameLength + 6 * scale));
+                int bubbleX = engineX + ((bubbleIdx % 2 == 0) ? -2 * scale : scale);
+                int bubbleSize = (2 + (2 - bubbleIdx)) * scale;
+                graphics.setColor(new Color(170, 245, 255, 165 - bubbleIdx * 40));
+                graphics.drawOval(bubbleX - bubbleSize / 2, bubbleY, bubbleSize, bubbleSize);
             }
         }
-        g.drawImage(img, x, y, null);
+        graphics.drawImage(spriteImg, drawX, drawY, null);
     }
 }

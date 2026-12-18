@@ -31,13 +31,10 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
     static final int W = GalaxyDefender.W;
     static final int H = GalaxyDefender.H;
     static final int MID_Y = H / 2;
-    static final Color currentBand = new Color(30, 210, 200, 18);
-    static final Color currentFoam = new Color(175, 255, 250, 150);
-    static final BufferedImage currentWave = makeCurrentWave();
 
     GalaxyDefender frame;
-    Starfield stars = new Starfield();
-    Timer timer = new Timer(16, this);
+    Ocean stars = new Ocean();
+    Timer timer = new Timer(GalaxyDefender.webMode ? 32 : 16, this);
     Random rnd = new Random();
     boolean[] rawKeys = new boolean[1024];
 
@@ -114,7 +111,7 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         round = 1;
         matchOver = false;
         paused = false;
-        stars.setTheme(Theme.isOcean() ? new Color(45, 185, 220) : new Color(140, 80, 220));
+        stars.setTheme(new Color(45, 185, 220));
         Sound.music("battle2");
         startRound();
         timer.start();
@@ -169,33 +166,13 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         p2.fire = GamePanel.autoFire || isKeyDown(KeyEvent.VK_ENTER) || isKeyDown(KeyEvent.VK_NUMPAD0) || isKeyDown(KeyEvent.VK_J);
     }
 
-    long lastStep = 0;
-    double stepAcc = 0;
-
-    void runSteps() {
-        long now = System.nanoTime();
-        if (lastStep == 0 || now - lastStep > 250000000L) {
-            lastStep = now - 16666667L;
-        }
-        stepAcc += (now - lastStep) / 16666667.0;
-        lastStep = now;
-        int steps = 0;
-        while (stepAcc >= 1 && steps < 4) {
-            update();
-            stepAcc -= 1;
-            steps++;
-        }
-        if (stepAcc > 1) {
-            stepAcc = 0;
-        }
-        if (steps > 0) {
-            repaint();
-        }
-    }
-
     public void actionPerformed(ActionEvent e) {
         if (e.getSource() == timer) {
-            runSteps();
+            update();
+            if (GalaxyDefender.webMode) {
+                update();
+            }
+            repaint();
         } else if (e.getSource() == rematchButton) {
             start(s1Idx, s2Idx);
         } else if (e.getSource() == menuButton || e.getSource() == quitButton) {
@@ -285,7 +262,7 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         }
         for (int i = beltMines.size() - 1; i >= 0; i--) {
             Mine m = beltMines.get(i);
-            m.t++;
+            m.tick++;
             m.x += m.vx;
             if (m.x < -60 || m.x > W + 60) {
                 beltMines.remove(i);
@@ -293,7 +270,7 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         }
         for (int i = beltCrates.size() - 1; i >= 0; i--) {
             PowerUp pu = beltCrates.get(i);
-            pu.t++;
+            pu.tick++;
             pu.x += beltCrateVel.get(i)[0];
             if (pu.x < -50 || pu.x > W + 50) {
                 beltCrates.remove(i);
@@ -551,8 +528,8 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
     }
 
     void detonateDuelBomb(Bullet b) {
-        double cx = b.x + b.w / 2.0;
-        double cy = b.y + b.h / 2.0;
+        double cx = b.x + b.width / 2.0;
+        double cy = b.y + b.height / 2.0;
         double rad = b.blastRadius;
         explosions.add(new Explosion(cx, cy, 18, null));
         shockRings.add(new double[]{cx, cy, 8, rad, 18});
@@ -705,46 +682,6 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         text(g, s, (W - fm.stringWidth(s)) / 2, y, c);
     }
 
-    static BufferedImage makeCurrentWave() {
-        BufferedImage wave = new BufferedImage(128, 24, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = wave.createGraphics();
-        Color ripple = new Color(70, 225, 220, 70);
-        for (int x = 0; x < wave.getWidth(); x += 4) {
-            int y = 10 + 2 * (int) Math.round(2 * Math.sin(x * Math.PI / 64));
-            g.setColor(ripple);
-            g.fillRect(x, y + 2, 4, 2);
-            if (x < 36 || x >= 96) {
-                g.fillRect(x, y + 6, 4, 2);
-            }
-            g.setColor(currentFoam);
-            g.fillRect(x, y, 4, 2);
-        }
-        g.dispose();
-        return wave;
-    }
-
-    void drawCurrent(Graphics2D g) {
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(currentBand);
-        g.fillRect(0, MID_Y - 30, W, 60);
-        int width = currentWave.getWidth();
-        for (int x = frames % width - width; x < W; x += width) {
-            g.drawImage(currentWave, x, MID_Y - 11, null);
-        }
-        g.setColor(currentFoam);
-        for (int i = 0; i < 15; i++) {
-            int x = (i * 87 + frames * (2 + i % 3) / 2) % (W + 12) - 6;
-            int y = MID_Y + (i * 13 % 35) - 17 + (int) (4 * Math.sin(frames / 20.0 + i));
-            int size = i % 4 == 0 ? 6 : 4;
-            g.fillRect(x + 1, y, size - 2, 1);
-            g.fillRect(x + 1, y + size - 1, size - 2, 1);
-            g.fillRect(x, y + 1, 1, size - 2);
-            g.fillRect(x + size - 1, y + 1, 1, size - 2);
-            g.fillRect(x + 1, y + 1, 1, 1);
-        }
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-    }
-
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
@@ -755,18 +692,12 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         stars.draw(w);
 
         // Central River / Asteroid Belt Divider Zone
-        if (Theme.isOcean()) {
-            drawCurrent(w);
-        } else {
-            w.setColor(new Color(90, 200, 255, 22));
-            w.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            w.fillRect(0, MID_Y - 30, W, 60);
-            w.setStroke(new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{10, 8}, 0));
-            w.setColor(new Color(140, 220, 255, 95));
-            w.drawLine(0, MID_Y, W, MID_Y);
-            w.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-            w.setStroke(new BasicStroke(1));
-        }
+        w.setColor(new Color(90, 200, 255, 22));
+        w.fillRect(0, MID_Y - 30, W, 60);
+        w.setStroke(new BasicStroke(2, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{10, 8}, 0));
+        w.setColor(new Color(140, 220, 255, 95));
+        w.drawLine(0, MID_Y, W, MID_Y);
+        w.setStroke(new BasicStroke(1));
 
         for (Asteroid r : beltRocks) r.draw(w);
         for (Mine m : beltMines) m.draw(w);
@@ -843,16 +774,16 @@ public class DuelPanel extends JPanel implements ActionListener, KeyListener, Fo
         }
 
         KeyCombo.drawToast(g2);
-        Toolkit.getDefaultToolkit().sync();
+        if (!GalaxyDefender.webMode) {
+            Toolkit.getDefaultToolkit().sync();
+        }
     }
 
     void drawDuelHud(Graphics2D g) {
         // Top HUD for P2 + Round Score
         g.setColor(new Color(6, 10, 28, 200));
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.fillRect(0, 0, W, 52);
         g.fillRect(0, H - 36, W, 36);
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
         if (p2 != null) {
             drawBar(g, p2, 14, 10, gold, "P2 " + p2.type.getName() + " [K:" + p2.type.getEName() + " | L:" + p2.type.getQName() + "]");

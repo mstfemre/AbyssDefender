@@ -14,8 +14,8 @@ public class Boss {
     public static final int FORTRESS = 2;   // Iron Jaw
     public static final int EYE = 3;        // The Kraken
 
-    static final int W = GalaxyDefender.W;
-    static final int H = GalaxyDefender.H;
+    static final int SCREEN_W = GalaxyDefender.W;
+    static final int SCREEN_H = GalaxyDefender.H;
 
     int type;
     int difficulty;
@@ -23,57 +23,56 @@ public class Boss {
     double x, y, baseX;
     int w, h;
     int hp, maxHp;
-    int t = 0;
+    int tick = 0;
     int phase = 1; // 1 -> 2 (<=66%) -> 3 (<=33%)
     int flash = 0;
     boolean entering = true;
-    double angle = 0;
-    double speedK;
+    double spiralAngle = 0;
+    double speedMult;
     int extraBullets;
-    double rateScale;
+    double fireRateScale;
     float alpha = 1f;
-    BufferedImage img;
-    BufferedImage white;
+    BufferedImage spriteImg;
+    BufferedImage whiteFlashImg;
 
     public Boss(int type, int difficulty, int playerCount) {
         this.type = type;
         this.difficulty = difficulty;
-        img = Sprites.getBoss(type);
-        white = Sprites.getBossWhite(type);
-        w = img.getWidth();
-        h = img.getHeight();
+        spriteImg = Sprites.getBoss(type);
+        whiteFlashImg = Sprites.getBossWhite(type);
+        w = spriteImg.getWidth();
+        h = spriteImg.getHeight();
 
-        // Speed only increases in INSANE (difficulty == 3)
-        speedK = difficulty == 3 ? 1.28 : 1.0;
+        speedMult = difficulty == 3 ? 1.28 : 1.0;
         extraBullets = difficulty == 0 ? 0 : (difficulty == 1 ? 1 : (difficulty == 2 ? 3 : 4));
-        rateScale = difficulty == 0 ? 1.22 : (difficulty == 1 ? 1.0 : (difficulty == 2 ? 0.82 : 0.68));
+        fireRateScale = difficulty == 0 ? 1.22 : (difficulty == 1 ? 1.0 : (difficulty == 2 ? 0.82 : 0.68));
 
-        double hpDiff = difficulty == 0 ? 0.80 : (difficulty == 1 ? 1.15 : (difficulty == 2 ? 1.65 : 2.35));
-        int base;
+        double hpDiffScale = difficulty == 0 ? 0.80 : (difficulty == 1 ? 1.15 : (difficulty == 2 ? 1.55 : 2.10));
+        int baseHp;
         if (type == MOTHERSHIP) {
-            name = Theme.pick("MOTHERSHIP", "KING CLAW");
-            base = 1850;
+            name = "KING CLAW";
+            baseHp = 1900;
         } else if (type == QUEEN) {
-            name = Theme.pick("HIVE QUEEN", "JELLY QUEEN");
-            base = 2550;
+            name = "JELLY QUEEN";
+            baseHp = 2700;
         } else if (type == FORTRESS) {
-            name = Theme.pick("WAR FORTRESS", "IRON JAW");
-            base = 3400;
+            name = "IRON JAW";
+            baseHp = 3650;
         } else {
-            name = Theme.pick("VOID EYE", "THE KRAKEN");
-            base = 4400;
-            t = 30;
+            name = "THE KRAKEN";
+            baseHp = 4800;
+            tick = 30;
         }
-        double coopScale = playerCount > 1 ? 1.60 : 1.0;
-        maxHp = (int) (base * hpDiff * coopScale);
+        double coopScale = playerCount > 1 ? 1.55 : 1.0;
+        maxHp = (int) (baseHp * hpDiffScale * coopScale);
         hp = maxHp;
-        x = W / 2 - w / 2;
+        x = SCREEN_W / 2 - w / 2;
         baseX = x;
         y = -h - 10;
     }
 
-    int scaledRate(int base) {
-        return Math.max(5, (int) Math.round(base * rateScale));
+    int scaledRate(int baseFrames) {
+        return Math.max(5, (int) Math.round(baseFrames * fireRateScale));
     }
 
     public Rectangle getBounds() {
@@ -84,11 +83,11 @@ public class Boss {
         return !entering && alpha > 0.3f;
     }
 
-    public boolean hit(int dmg) {
+    public boolean hit(int damage) {
         if (!solid()) {
             return false;
         }
-        hp -= dmg;
+        hp -= damage;
         flash = 4;
         if (hp < 0) {
             hp = 0;
@@ -96,356 +95,341 @@ public class Boss {
         return hp <= 0;
     }
 
-    void fire(GamePanel g, double fx, double fy, double ang, double speed, int style) {
-        g.enemyBullets.add(new Bullet(fx, fy, Math.cos(ang) * speed, Math.sin(ang) * speed, style));
+    void fire(GamePanel gamePanel, double fireX, double fireY, double angle, double bulletSpeed, int style) {
+        gamePanel.enemyBullets.add(new Bullet(fireX, fireY, Math.cos(angle) * bulletSpeed, Math.sin(angle) * bulletSpeed, style));
         Sound.play("bshoot");
     }
 
-    double aim(GamePanel g, double fx, double fy) {
-        Player p = g.nearestTargetPlayer(fx, fy);
-        if (p == null) {
+    double aimAtPlayer(GamePanel gamePanel, double fireX, double fireY) {
+        Player target = gamePanel.nearestTargetPlayer(fireX, fireY);
+        if (target == null) {
             return Math.PI / 2;
         }
-        double px = p.x + Player.WIDTH / 2.0;
-        double py = p.y + Player.HEIGHT / 2.0;
-        return Math.atan2(py - fy, px - fx);
+        double playerCenterX = target.x + Player.WIDTH / 2.0;
+        double playerCenterY = target.y + Player.HEIGHT / 2.0;
+        return Math.atan2(playerCenterY - fireY, playerCenterX - fireX);
     }
 
-    public void update(GamePanel g) {
+    public void update(GamePanel gamePanel) {
         if (flash > 0) {
             flash--;
         }
         if (entering) {
-            y += 1.4 * speedK;
+            y += 1.4 * speedMult;
             if (y >= 114) {
                 y = 114;
                 entering = false;
             }
             return;
         }
-        t++;
+        tick++;
         if (phase == 1 && hp <= maxHp * 2 / 3) {
             phase = 2;
-            g.bossPhaseChange(2);
+            gamePanel.bossPhaseChange(2);
         } else if (phase == 2 && hp <= maxHp / 3) {
             phase = 3;
-            g.bossPhaseChange(3);
+            gamePanel.bossPhaseChange(3);
         }
 
         if (type == MOTHERSHIP) {
-            updateMothership(g);
+            updateMothership(gamePanel);
         } else if (type == QUEEN) {
-            updateQueen(g);
+            updateQueen(gamePanel);
         } else if (type == FORTRESS) {
-            updateFortress(g);
+            updateFortress(gamePanel);
         } else {
-            updateEye(g);
+            updateEye(gamePanel);
         }
     }
 
-    // Boss 1: KING CLAW / MOTHERSHIP
-    // P1: Fan volleys + twin claw shots
-    // P2: Summons crab/diver minions + denser crisscrossing fans
-    // P3: Throws mines onto arena + telegraphed vertical Giant Claw-Laser!
-    void updateMothership(GamePanel g) {
-        double period = (phase == 1 ? 88 : (phase == 2 ? 68 : 54)) / speedK;
-        x = baseX + Math.sin(t / period) * 205;
-        if (Theme.isOcean() && phase >= 2) {
-            y = 114 + Math.max(0, Math.sin(t / 28.0) * (phase == 3 ? 34 : 20));
+    void updateMothership(GamePanel gamePanel) {
+        double swingPeriod = (phase == 1 ? 88 : (phase == 2 ? 68 : 54)) / speedMult;
+        x = baseX + Math.sin(tick / swingPeriod) * 205;
+        if (phase >= 2) {
+            y = 114 + Math.max(0, Math.sin(tick / 28.0) * (phase == 3 ? 34 : 20));
         }
-        double cx = x + w / 2.0;
-        double by = y + h - 8;
+        double centerX = x + w / 2.0;
+        double bottomY = y + h - 8;
 
         int fanRate = scaledRate(phase == 1 ? 78 : (phase == 2 ? 60 : 48));
-        int n = (phase == 1 ? 5 : (phase == 2 ? 7 : 9)) + extraBullets;
-        if (t % fanRate == 0) {
-            for (int i = 0; i < n; i++) {
-                double a = Math.PI / 2 - 0.85 + 1.7 * i / Math.max(1, n - 1);
-                fire(g, cx, by, a, 3.1 * speedK, -2);
+        int bulletCount = (phase == 1 ? 5 : (phase == 2 ? 7 : 9)) + extraBullets;
+        if (tick % fanRate == 0) {
+            for (int i = 0; i < bulletCount; i++) {
+                double shotAngle = Math.PI / 2 - 0.85 + 1.7 * i / Math.max(1, bulletCount - 1);
+                fire(gamePanel, centerX, bottomY, shotAngle, 3.1 * speedMult, -2);
             }
         }
 
         int aimRate = scaledRate(phase >= 2 ? 90 : 115);
-        if (t % aimRate == 45) {
-            int burst = difficulty >= 2 ? 2 : 1;
-            for (int b = 0; b < burst; b++) {
-                double spread = (b - (burst - 1) / 2.0) * 0.14;
-                fire(g, x + 18, by - 6, aim(g, x + 18, by - 6) + spread, 4.1 * speedK, -1);
-                fire(g, x + w - 18, by - 6, aim(g, x + w - 18, by - 6) + spread, 4.1 * speedK, -1);
+        if (tick % aimRate == 45) {
+            int burstCount = difficulty >= 2 ? 2 : 1;
+            for (int burst = 0; burst < burstCount; burst++) {
+                double spread = (burst - (burstCount - 1) / 2.0) * 0.14;
+                fire(gamePanel, x + 18, bottomY - 6, aimAtPlayer(gamePanel, x + 18, bottomY - 6) + spread, 4.1 * speedMult, -1);
+                fire(gamePanel, x + w - 18, bottomY - 6, aimAtPlayer(gamePanel, x + w - 18, bottomY - 6) + spread, 4.1 * speedMult, -1);
             }
         }
 
-        if (phase >= 2 && t % 280 == 140) {
-            g.spawnMinion(cx - 55, y + h / 2, 3);
-            g.spawnMinion(cx + 25, y + h / 2, 3);
+        if (phase >= 2 && tick % 280 == 140) {
+            gamePanel.spawnMinion(centerX - 55, y + h / 2, 3);
+            gamePanel.spawnMinion(centerX + 25, y + h / 2, 3);
         }
 
-        if (phase == 3) {
-            if (t % 210 == 70) {
-                g.bossThrowMine(cx - 30, by, -1.3, 2.3 * speedK, false);
-                g.bossThrowMine(cx + 10, by, 1.3, 2.3 * speedK, false);
-            }
-            if (t % 300 == 180) {
-                Player target = g.nearestTargetPlayer(cx, by);
-                double lx = target != null ? (target.x + Player.WIDTH / 2.0) : cx;
-                g.spawnBossLaser(true, lx, 62, 95, 45);
+        if (phase == 3 && tick % 210 == 70) {
+            gamePanel.bossThrowMine(centerX - 30, bottomY, -1.3, 2.3 * speedMult, false);
+            gamePanel.bossThrowMine(centerX + 10, bottomY, 1.3, 2.3 * speedMult, false);
+        }
+        int laserInterval = difficulty == 3 ? 200 : 300;
+        if ((phase == 3 || (difficulty == 3 && phase >= 2)) && tick % laserInterval == 120) {
+            Player target = gamePanel.nearestTargetPlayer(centerX, bottomY);
+            double laserX = target != null ? (target.x + Player.WIDTH / 2.0) : centerX;
+            gamePanel.spawnBossLaser(true, laserX, 62, 95, 45);
+            if (difficulty == 3 && phase == 3) {
+                double secondLaserX = laserX < SCREEN_W / 2.0 ? Math.min(SCREEN_W - 60, laserX + 160) : Math.max(60, laserX - 160);
+                gamePanel.spawnBossLaser(true, secondLaserX, 56, 95, 45);
             }
         }
     }
 
-    // Boss 2: JELLY QUEEN / HIVE QUEEN
-    // P1: Aimed venom spread + minion jellyfish/crabs
-    // P2: Radial spore ring + Horizontal side-to-side telegraphed Giant Laser!
-    // P3: Double spiral spores + Twin vertical telegraphed Giant Lasers + Puffer minions!
-    void updateQueen(GamePanel g) {
-        x = baseX + Math.sin(t * speedK / 68.0) * 185;
-        y = 114 + Math.sin(t * speedK / 34.0) * 20;
-        double cx = x + w / 2.0;
-        double cy = y + h * 0.6;
+    void updateQueen(GamePanel gamePanel) {
+        x = baseX + Math.sin(tick * speedMult / 68.0) * 185;
+        y = 114 + Math.sin(tick * speedMult / 34.0) * 20;
+        double centerX = x + w / 2.0;
+        double centerY = y + h * 0.6;
 
-        int rate = scaledRate(phase == 1 ? 54 : (phase == 2 ? 42 : 34));
-        if (t % rate == 0) {
-            double a = aim(g, cx, cy);
-            int half = 1 + (difficulty >= 2 ? 1 : 0);
-            for (int i = -half; i <= half; i++) {
-                fire(g, cx, cy, a + i * 0.17, 3.6 * speedK, -2);
+        int fireRate = scaledRate(phase == 1 ? 54 : (phase == 2 ? 42 : 34));
+        if (tick % fireRate == 0) {
+            double aimAngle = aimAtPlayer(gamePanel, centerX, centerY);
+            int halfSpread = 1 + (difficulty >= 2 ? 1 : 0);
+            for (int i = -halfSpread; i <= halfSpread; i++) {
+                fire(gamePanel, centerX, centerY, aimAngle + i * 0.17, 3.6 * speedMult, -2);
             }
         }
 
-        if (t % 240 == 120) {
-            int mType = phase == 3 ? 6 : (Theme.isOcean() ? 0 : 3);
-            g.spawnMinion(cx - 64, cy, mType);
-            g.spawnMinion(cx - 16, cy, 3);
-            g.spawnMinion(cx + 32, cy, mType);
+        if (tick % 240 == 120) {
+            int minionType = phase == 3 ? 6 : 0;
+            gamePanel.spawnMinion(centerX - 64, centerY, minionType);
+            gamePanel.spawnMinion(centerX - 16, centerY, 3);
+            gamePanel.spawnMinion(centerX + 32, centerY, minionType);
         }
 
-        if (phase >= 2 && t % scaledRate(115) == 0) {
+        if (phase >= 2 && tick % scaledRate(115) == 0) {
             int ringCount = 12 + phase * 2 + extraBullets * 2;
             for (int i = 0; i < ringCount; i++) {
-                fire(g, cx, cy, i * Math.PI * 2 / ringCount + t * 0.08, 2.6 * speedK, -1);
+                fire(gamePanel, centerX, centerY, i * Math.PI * 2 / ringCount + tick * 0.08, 2.6 * speedMult, -1);
             }
         }
 
-        if (phase == 2 && t % 280 == 160) {
-            // Horizontal side laser across player zone
-            Player target = g.nearestTargetPlayer(cx, cy);
-            double ly = target != null ? (target.y + Player.HEIGHT / 2.0) : (H - 140);
-            ly = Math.max(H / 2.0, Math.min(H - 65, ly));
-            g.spawnBossLaser(false, ly, 54, 95, 42);
+        int horizLaserInterval = difficulty == 3 ? 185 : 280;
+        if ((phase == 2 || (difficulty == 3 && phase >= 2)) && tick % horizLaserInterval == 110) {
+            Player target = gamePanel.nearestTargetPlayer(centerX, centerY);
+            double laserY = target != null ? (target.y + Player.HEIGHT / 2.0) : (SCREEN_H - 140);
+            laserY = Math.max(SCREEN_H / 2.0, Math.min(SCREEN_H - 65, laserY));
+            gamePanel.spawnBossLaser(false, laserY, 54, 95, 42);
         }
 
-        if (phase == 3 && t % 270 == 135) {
-            Player target = g.nearestTargetPlayer(cx, cy);
-            double lx = target != null ? (target.x + Player.WIDTH / 2.0) : (W / 2.0);
-            g.spawnBossLaser(true, Math.max(60, lx - 110), 58, 95, 45);
-            g.spawnBossLaser(true, Math.min(W - 60, lx + 110), 58, 95, 45);
+        int vertLaserInterval = difficulty == 3 ? 180 : 270;
+        if (phase == 3 && tick % vertLaserInterval == 135) {
+            Player target = gamePanel.nearestTargetPlayer(centerX, centerY);
+            double laserX = target != null ? (target.x + Player.WIDTH / 2.0) : (SCREEN_W / 2.0);
+            gamePanel.spawnBossLaser(true, Math.max(60, laserX - 110), 58, 95, 45);
+            gamePanel.spawnBossLaser(true, Math.min(SCREEN_W - 60, laserX + 110), 58, 95, 45);
         }
     }
 
-    // Boss 3: IRON JAW / WAR FORTRESS
-    // P1: Heavy alternating jaws/turrets + curtain wall
-    // P2: Throws magnetic & normal mines + dual rotating tooth spiral
-    // P3: 3-column Giant Laser cage + Horizontal side laser + Armored Turtle/Puffer minions!
-    void updateFortress(GamePanel g) {
-        double sweep = phase == 3 ? 195 : 155;
-        x = baseX + Math.sin(t * speedK / 92.0) * sweep;
-        if (Theme.isOcean()) {
-            y = 114 + Math.sin(t * speedK / 24.0) * (phase >= 2 ? 22 : 10);
-        }
-        double cx = x + w / 2.0;
+    void updateFortress(GamePanel gamePanel) {
+        double sweepRange = phase == 3 ? 195 : 155;
+        x = baseX + Math.sin(tick * speedMult / 92.0) * sweepRange;
+        y = 114 + Math.sin(tick * speedMult / 24.0) * (phase >= 2 ? 22 : 10);
+        double centerX = x + w / 2.0;
 
-        int rate = scaledRate(phase == 1 ? 46 : (phase == 2 ? 34 : 26));
-        if (t % rate == 0) {
-            double tx = ((t / rate) % 2 == 0) ? x + 16 : x + w - 16;
-            double a = aim(g, tx, y + 14);
-            fire(g, tx, y + 14, a, 4.3 * speedK, -1);
+        int fireRate = scaledRate(phase == 1 ? 46 : (phase == 2 ? 34 : 26));
+        if (tick % fireRate == 0) {
+            double turretX = ((tick / fireRate) % 2 == 0) ? x + 16 : x + w - 16;
+            double aimAngle = aimAtPlayer(gamePanel, turretX, y + 14);
+            fire(gamePanel, turretX, y + 14, aimAngle, 4.3 * speedMult, -1);
             if (difficulty >= 2) {
-                fire(g, tx, y + 14, a + 0.14, 4.0 * speedK, -1);
-                fire(g, tx, y + 14, a - 0.14, 4.0 * speedK, -1);
+                fire(gamePanel, turretX, y + 14, aimAngle + 0.14, 4.0 * speedMult, -1);
+                fire(gamePanel, turretX, y + 14, aimAngle - 0.14, 4.0 * speedMult, -1);
             }
         }
 
-        if (t % scaledRate(155) == 75) {
-            int cols = 6 + extraBullets;
-            for (int i = 0; i < cols; i++) {
-                fire(g, x + 8 + i * (w - 16) / (double) Math.max(1, cols - 1), y + h - 6, Math.PI / 2, 3.0 * speedK, -2);
+        if (tick % scaledRate(155) == 75) {
+            int colCount = 6 + extraBullets;
+            for (int i = 0; i < colCount; i++) {
+                fire(gamePanel, x + 8 + i * (w - 16) / (double) Math.max(1, colCount - 1), y + h - 6, Math.PI / 2, 3.0 * speedMult, -2);
             }
         }
 
         if (phase >= 2) {
-            if (t % scaledRate(8) == 0) {
-                angle += 0.31;
-                fire(g, cx, y + h / 2.0, angle, 2.6 * speedK, -2);
-                fire(g, cx, y + h / 2.0, angle + Math.PI, 2.6 * speedK, -2);
+            if (tick % scaledRate(8) == 0) {
+                spiralAngle += 0.31;
+                fire(gamePanel, centerX, y + h / 2.0, spiralAngle, 2.6 * speedMult, -2);
+                fire(gamePanel, centerX, y + h / 2.0, spiralAngle + Math.PI, 2.6 * speedMult, -2);
             }
-            if (t % 200 == 100) {
-                g.bossThrowMine(x + 15, y + h, -1.0, 2.4 * speedK, true);
-                g.bossThrowMine(x + w - 35, y + h, 1.0, 2.4 * speedK, false);
+            if (tick % 200 == 100) {
+                gamePanel.bossThrowMine(x + 15, y + h, -1.0, 2.4 * speedMult, true);
+                gamePanel.bossThrowMine(x + w - 35, y + h, 1.0, 2.4 * speedMult, false);
             }
         }
 
+        if (difficulty == 3 && phase == 2 && tick % 230 == 115) {
+            gamePanel.spawnBossLaser(true, 160, 54, 96, 46);
+            gamePanel.spawnBossLaser(true, 480, 54, 96, 46);
+        }
+
         if (phase == 3) {
-            if (t % 330 == 165) {
-                // 3-lane vertical laser barrage with wide safe gaps
-                int offset = ((t / 330) % 2 == 0) ? 0 : 75;
-                g.spawnBossLaser(true, 100 + offset, 56, 96, 46);
-                g.spawnBossLaser(true, 310 + (offset == 0 ? 0 : -50), 56, 96, 46);
-                g.spawnBossLaser(true, 520 - offset, 56, 96, 46);
+            int laserInterval = difficulty == 3 ? 210 : 330;
+            if (tick % laserInterval == 140) {
+                int laneOffset = ((tick / laserInterval) % 2 == 0) ? 0 : 75;
+                gamePanel.spawnBossLaser(true, 100 + laneOffset, 56, 96, 46);
+                gamePanel.spawnBossLaser(true, 310 + (laneOffset == 0 ? 0 : -50), 56, 96, 46);
+                gamePanel.spawnBossLaser(true, 520 - laneOffset, 56, 96, 46);
             }
-            if (t % 380 == 220) {
-                g.spawnMinion(cx - 60, y + h / 2, 4);
-                g.spawnMinion(cx + 30, y + h / 2, 6);
+            if (tick % 380 == 220) {
+                gamePanel.spawnMinion(centerX - 60, y + h / 2, 4);
+                gamePanel.spawnMinion(centerX + 30, y + h / 2, 6);
             }
         }
     }
 
-    // Boss 4: THE KRAKEN / VOID EYE
-    // P1: Vanish/teleport + 2-3 arm spiral + aimed 5-way burst
-    // P2: Ink splats + Cross-grid Giant Lasers (1 vertical + 1 horizontal!) + minions
-    // P3: Fast teleports + 4-arm bullet-hell spiral + magnetic mines + double cross-lasers!
-    void updateEye(GamePanel g) {
-        int cycle = (phase == 1 ? 360 : (phase == 2 ? 290 : 235));
-        int tt = t % cycle;
-        if (tt == cycle - 30 && Theme.isOcean()) {
-            g.explosions.add(new Explosion(x + w / 2.0, y + h / 2.0, 22, new Color(35, 18, 55)));
+    void updateEye(GamePanel gamePanel) {
+        int cycleLength = (phase == 1 ? 360 : (phase == 2 ? 290 : 235));
+        int cycleTick = tick % cycleLength;
+        if (cycleTick == cycleLength - 30) {
+            gamePanel.explosions.add(new Explosion(x + w / 2.0, y + h / 2.0, 22, new Color(35, 18, 55)));
         }
-        if (tt == 0) {
-            baseX = 24 + g.rnd.nextInt(W - w - 48);
+        if (cycleTick == 0) {
+            baseX = 24 + gamePanel.rnd.nextInt(SCREEN_W - w - 48);
             x = baseX;
-            if (Theme.isOcean()) {
-                g.explosions.add(new Explosion(x + w / 2.0, y + h / 2.0, 22, new Color(45, 22, 70)));
-            }
+            gamePanel.explosions.add(new Explosion(x + w / 2.0, y + h / 2.0, 22, new Color(45, 22, 70)));
         }
-        if (tt < 30) {
-            alpha = tt / 30f;
-        } else if (tt > cycle - 30) {
-            alpha = (cycle - tt) / 30f;
+        if (cycleTick < 30) {
+            alpha = cycleTick / 30f;
+        } else if (cycleTick > cycleLength - 30) {
+            alpha = (cycleLength - cycleTick) / 30f;
         } else {
             alpha = 1f;
         }
-        y = 114 + Math.sin(t * speedK / 38.0) * 12;
-        double cx = x + w / 2.0;
-        double cy = y + h / 2.0;
+        y = 114 + Math.sin(tick * speedMult / 38.0) * 12;
+        double centerX = x + w / 2.0;
+        double centerY = y + h / 2.0;
 
         if (alpha >= 1f) {
-            int rate = scaledRate(phase == 1 ? 10 : (phase == 2 ? 8 : 7));
-            int arms = (phase == 1 ? 2 : (phase == 2 ? 3 : 4)) + (difficulty >= 3 ? 1 : 0);
-            if (t % rate == 0) {
-                angle += 0.21;
-                for (int i = 0; i < arms; i++) {
-                    fire(g, cx, cy, angle + i * Math.PI * 2 / arms, 2.55 * speedK, -3);
+            int spiralRate = scaledRate(phase == 1 ? 10 : (phase == 2 ? 8 : 7));
+            int armCount = (phase == 1 ? 2 : (phase == 2 ? 3 : 4)) + (difficulty >= 3 ? 1 : 0);
+            if (tick % spiralRate == 0) {
+                spiralAngle += 0.21;
+                for (int i = 0; i < armCount; i++) {
+                    fire(gamePanel, centerX, centerY, spiralAngle + i * Math.PI * 2 / armCount, 2.55 * speedMult, -3);
                 }
             }
-            if (t % scaledRate(105) == 50) {
-                double a = aim(g, cx, cy);
-                int spreadN = 2 + (difficulty >= 2 ? 1 : 0);
-                for (int i = -spreadN; i <= spreadN; i++) {
-                    fire(g, cx, cy, a + i * 0.14, 3.9 * speedK, -1);
+            if (tick % scaledRate(105) == 50) {
+                double aimAngle = aimAtPlayer(gamePanel, centerX, centerY);
+                int spreadHalf = 2 + (difficulty >= 2 ? 1 : 0);
+                for (int i = -spreadHalf; i <= spreadHalf; i++) {
+                    fire(gamePanel, centerX, centerY, aimAngle + i * 0.14, 3.9 * speedMult, -1);
                 }
             }
-            if (phase >= 2 && Theme.isOcean() && t % 230 == 115) {
-                g.triggerInkSplat();
+            if (phase >= 2 && tick % 230 == 115) {
+                gamePanel.triggerInkSplat();
             }
-            if (phase >= 2 && t % 250 == 90) {
-                Player target = g.nearestTargetPlayer(cx, cy);
-                double lx = target != null ? (target.x + Player.WIDTH / 2.0) : (W / 2.0);
-                double ly = target != null ? (target.y + Player.HEIGHT / 2.0) : (H - 130);
-                ly = Math.max(H / 2.0 + 10, Math.min(H - 65, ly));
-                g.spawnBossLaser(true, lx, 58, 95, 45);
-                g.spawnBossLaser(false, ly, 52, 95, 45);
+            if (difficulty == 3 && phase == 1 && tick % 240 == 120) {
+                Player target = gamePanel.nearestTargetPlayer(centerX, centerY);
+                double laserX = target != null ? (target.x + Player.WIDTH / 2.0) : (SCREEN_W / 2.0);
+                gamePanel.spawnBossLaser(true, laserX, 54, 95, 45);
             }
-            if (phase == 3 && t % 190 == 60) {
-                g.bossThrowMine(cx - 45, cy + 20, -1.5, 2.4 * speedK, true);
-                g.bossThrowMine(cx + 15, cy + 20, 1.5, 2.4 * speedK, true);
+            int crossLaserInterval = difficulty == 3 ? 165 : 250;
+            if (phase >= 2 && tick % crossLaserInterval == 90) {
+                Player target = gamePanel.nearestTargetPlayer(centerX, centerY);
+                double laserX = target != null ? (target.x + Player.WIDTH / 2.0) : (SCREEN_W / 2.0);
+                double laserY = target != null ? (target.y + Player.HEIGHT / 2.0) : (SCREEN_H - 130);
+                laserY = Math.max(SCREEN_H / 2.0 + 10, Math.min(SCREEN_H - 65, laserY));
+                gamePanel.spawnBossLaser(true, laserX, 58, 95, 45);
+                gamePanel.spawnBossLaser(false, laserY, 52, 95, 45);
+            }
+            if (phase == 3 && tick % 190 == 60) {
+                gamePanel.bossThrowMine(centerX - 45, centerY + 20, -1.5, 2.4 * speedMult, true);
+                gamePanel.bossThrowMine(centerX + 15, centerY + 20, 1.5, 2.4 * speedMult, true);
             }
         }
 
-        if (phase >= 2 && t % 290 == 145) {
-            g.spawnMinion(cx - 55, cy, 3);
-            g.spawnMinion(cx + 25, cy, phase == 3 ? 6 : 3);
+        if (phase >= 2 && tick % 290 == 145) {
+            gamePanel.spawnMinion(centerX - 55, centerY, 3);
+            gamePanel.spawnMinion(centerX + 25, centerY, phase == 3 ? 6 : 3);
         }
     }
 
-    public void draw(Graphics2D g, double px, double py) {
-        img = Sprites.getBoss(type);
-        white = Sprites.getBossWhite(type);
-        Composite old = g.getComposite();
+    public void draw(Graphics2D graphics, double playerX, double playerY) {
+        spriteImg = Sprites.getBoss(type);
+        whiteFlashImg = Sprites.getBossWhite(type);
+        Composite oldComposite = graphics.getComposite();
         if (alpha < 1f) {
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0f, alpha)));
+            graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, Math.max(0f, alpha)));
         }
         if (phase >= 2) {
-            int a = 30 + (t % 20) * 3;
-            Color aura = phase == 3 ? new Color(255, 20, 140, a + 20) : new Color(255, 50, 60, a);
-            g.setColor(aura);
-            g.fillOval((int) x - 14, (int) y - 14, w + 28, h + 28);
+            int auraAlpha = 30 + (tick % 20) * 3;
+            Color auraColor = phase == 3 ? new Color(255, 20, 140, auraAlpha + 20) : new Color(255, 50, 60, auraAlpha);
+            graphics.setColor(auraColor);
+            graphics.fillOval((int) x - 14, (int) y - 14, w + 28, h + 28);
         }
         if (type == EYE) {
-            drawTentacles(g);
+            drawTentacles(graphics);
         }
-        g.drawImage(img, (int) x, (int) y, null);
+        graphics.drawImage(spriteImg, (int) x, (int) y, null);
         if (type == EYE) {
-            drawIris(g, px, py);
+            drawIris(graphics, playerX, playerY);
         }
         if (flash > 0) {
-            g.drawImage(white, (int) x, (int) y, null);
+            graphics.drawImage(whiteFlashImg, (int) x, (int) y, null);
         }
-        g.setComposite(old);
+        graphics.setComposite(oldComposite);
     }
 
-    void drawTentacles(Graphics2D g) {
-        boolean ocean = Theme.isOcean();
-        int count = ocean ? 6 : 4;
-        int spacing = ocean ? 18 : 27;
-        int startOff = ocean ? 15 : 22;
-        for (int i = 0; i < count; i++) {
-            double bx = x + startOff + i * spacing;
-            int segs = ocean ? 9 : 7;
-            for (int s = 0; s < segs; s++) {
-                double ox = Math.sin(t / 9.0 + i * 1.4 + s * 0.55) * s * 2.0;
-                int sw = Math.max(4, 11 - s);
-                int sx = (int) (bx + ox);
-                int sy = (int) (y + h - 10 + s * 6);
-                g.setColor(ocean ? new Color(135, 38, 120) : new Color(110, 40, 150));
-                g.fillRect(sx, sy, sw, 6);
-                if (ocean && s % 2 == 1) {
-                    g.setColor(new Color(235, 165, 215));
-                    g.fillRect(sx + sw - 2, sy + 2, 2, 2);
+    void drawTentacles(Graphics2D graphics) {
+        int tentacleCount = 6;
+        int spacing = 18;
+        int startOffset = 15;
+        for (int i = 0; i < tentacleCount; i++) {
+            double baseTentacleX = x + startOffset + i * spacing;
+            int segmentCount = 9;
+            for (int seg = 0; seg < segmentCount; seg++) {
+                double waveOffsetX = Math.sin(tick / 9.0 + i * 1.4 + seg * 0.55) * seg * 2.0;
+                int segWidth = Math.max(4, 11 - seg);
+                int segX = (int) (baseTentacleX + waveOffsetX);
+                int segY = (int) (y + h - 10 + seg * 6);
+                graphics.setColor(new Color(135, 38, 120));
+                graphics.fillRect(segX, segY, segWidth, 6);
+                if (seg % 2 == 1) {
+                    graphics.setColor(new Color(235, 165, 215));
+                    graphics.fillRect(segX + segWidth - 2, segY + 2, 2, 2);
                 }
             }
         }
     }
 
-    void drawIris(Graphics2D g, double px, double py) {
-        double cx = x + w / 2.0;
-        double cy = y + h / 2.0 + (Theme.isOcean() ? 4 : 0);
-        double dx = px - cx;
-        double dy = py - cy;
-        double d = Math.sqrt(dx * dx + dy * dy) + 0.01;
-        double ox = dx / d * 12;
-        double oy = dy / d * 7;
-        Color iris;
-        if (Theme.isOcean()) {
-            iris = phase == 1 ? new Color(255, 195, 45) : (phase == 2 ? new Color(255, 100, 40) : new Color(255, 30, 75));
-        } else {
-            iris = phase == 1 ? new Color(170, 60, 200) : (phase == 2 ? new Color(230, 70, 80) : new Color(255, 30, 90));
-        }
-        pixelCircle(g, cx + ox, cy + oy, 3, iris);
-        if (Theme.isOcean()) {
-            g.setColor(new Color(15, 5, 20));
-            g.fillRect((int) (cx + ox) - 2, (int) (cy + oy) - 11, 5, 22);
-        } else {
-            pixelCircle(g, cx + ox, cy + oy, 1, new Color(15, 5, 25));
-        }
-        g.setColor(Color.WHITE);
-        g.fillRect((int) (cx + ox) - 9, (int) (cy + oy) - 9, 5, 5);
+    void drawIris(Graphics2D graphics, double playerX, double playerY) {
+        double centerX = x + w / 2.0;
+        double centerY = y + h / 2.0 + 4;
+        double deltaX = playerX - centerX;
+        double deltaY = playerY - centerY;
+        double distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY) + 0.01;
+        double lookOffsetX = deltaX / distance * 12;
+        double lookOffsetY = deltaY / distance * 7;
+        Color irisColor = phase == 1 ? new Color(255, 195, 45) : (phase == 2 ? new Color(255, 100, 40) : new Color(255, 30, 75));
+        pixelCircle(graphics, centerX + lookOffsetX, centerY + lookOffsetY, 3, irisColor);
+        graphics.setColor(new Color(15, 5, 20));
+        graphics.fillRect((int) (centerX + lookOffsetX) - 2, (int) (centerY + lookOffsetY) - 11, 5, 22);
+        graphics.setColor(Color.WHITE);
+        graphics.fillRect((int) (centerX + lookOffsetX) - 9, (int) (centerY + lookOffsetY) - 9, 5, 5);
     }
 
-    void pixelCircle(Graphics2D g, double cx, double cy, int n, Color c) {
-        g.setColor(c);
-        for (int i = -n; i <= n; i++) {
-            for (int j = -n; j <= n; j++) {
-                if (i * i + j * j <= n * n + n) {
-                    g.fillRect((int) cx + i * 5 - 2, (int) cy + j * 5 - 2, 5, 5);
+    void pixelCircle(Graphics2D graphics, double centerX, double centerY, int gridRadius, Color circleColor) {
+        graphics.setColor(circleColor);
+        for (int i = -gridRadius; i <= gridRadius; i++) {
+            for (int j = -gridRadius; j <= gridRadius; j++) {
+                if (i * i + j * j <= gridRadius * gridRadius + gridRadius) {
+                    graphics.fillRect((int) centerX + i * 5 - 2, (int) centerY + j * 5 - 2, 5, 5);
                 }
             }
         }
