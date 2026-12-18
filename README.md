@@ -1,7 +1,7 @@
 # Abyss Defender
 
 Pixel-art arcade shooter written in pure Java Swing for the Visual Programming course.
-Pilot a submarine through four depth zones, fight sea-monster bosses and survive the endless abyss.
+Pilot a submarine through five depth zones, fight sea-monster bosses and survive the endless abyss.
 
 **Play in the browser:** https://game.mustafaemrecelebi.com
 
@@ -13,7 +13,7 @@ Pilot a submarine through four depth zones, fight sea-monster bosses and survive
 
 ## Modes
 
-- **Classic Campaign**: 4 depth zones (Coral Reef, Venom Current, Sunken Trench, Dark Abyss), each with waves and a boss fight (King Claw, Jelly Queen, Iron Jaw, The Kraken). Clearing a zone unlocks the next one.
+- **Classic Campaign**: 5 depth zones (Coral Reef, Sunken Trench, Midnight Zone, Storm Current, Dark Abyss), each with waves and a boss fight (King Claw, Iron Jaw, The Kraken, Volt Ray, Sea Serpent). Clearing a zone unlocks the next one.
 - **Endless Abyss**: dive as deep as you can through falling rocks and mines while the speed keeps rising.
 - **1v1 Duel**: two players on one keyboard, best of 3 rounds.
 - **2P Co-op**: play the campaign or endless mode together, with revives between waves.
