@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
+/** Piksel cizimlerini resme donusturur. */
 public class Sprites {
 
     static String[] JELLY_A = {
@@ -261,15 +262,15 @@ public class Sprites {
 
     private static BufferedImage makeElectricOrb(int size) {
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = image.createGraphics();
+        Graphics2D graphics = image.createGraphics();
         int center = size / 2;
-        g.setColor(new Color(80, 235, 255, 130));
-        g.fillOval(0, 0, size, size);
-        g.setColor(new Color(200, 250, 255));
-        g.fillOval(center - 5, center - 5, 10, 10);
-        g.setColor(new Color(255, 95, 210));
-        g.fillOval(center - 2, center - 2, 4, 4);
-        g.dispose();
+        graphics.setColor(new Color(80, 235, 255, 130));
+        graphics.fillOval(0, 0, size, size);
+        graphics.setColor(new Color(200, 250, 255));
+        graphics.fillOval(center - 5, center - 5, 10, 10);
+        graphics.setColor(new Color(255, 95, 210));
+        graphics.fillOval(center - 2, center - 2, 4, 4);
+        graphics.dispose();
         return image;
     }
 
@@ -429,13 +430,13 @@ public class Sprites {
     }
 
     public static BufferedImage getEnemy(int type, int frameIdx) {
-        int t = Math.max(0, Math.min(7, type));
-        return sea[t][frameIdx % 2];
+        int enemyType = Math.max(0, Math.min(7, type));
+        return sea[enemyType][frameIdx % 2];
     }
 
     public static BufferedImage getEnemyWhite(int type) {
-        int t = Math.max(0, Math.min(7, type));
-        return seaWhite[t];
+        int enemyType = Math.max(0, Math.min(7, type));
+        return seaWhite[enemyType];
     }
 
     public static BufferedImage getBoss(int type) {
@@ -447,58 +448,58 @@ public class Sprites {
     }
 
     static String[] mirror(String[] half) {
-        String[] out = new String[half.length];
+        String[] result = new String[half.length];
         for (int i = 0; i < half.length; i++) {
-            String h = half[i];
-            String back = new StringBuilder(h.substring(0, h.length() - 1)).reverse().toString();
-            out[i] = h + back;
+            String leftHalf = half[i];
+            String back = new StringBuilder(leftHalf.substring(0, leftHalf.length() - 1)).reverse().toString();
+            result[i] = leftHalf + back;
         }
-        return out;
+        return result;
     }
 
     public static BufferedImage white(String[] rows, int scale) {
-        int w = 0;
-        for (String r : rows) {
-            if (r.length() > w) {
-                w = r.length();
+        int width = 0;
+        for (String row : rows) {
+            if (row.length() > width) {
+                width = row.length();
             }
         }
-        BufferedImage img = new BufferedImage(w * scale, rows.length * scale, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        g.setColor(Color.WHITE);
-        for (int y = 0; y < rows.length; y++) {
-            for (int x = 0; x < rows[y].length(); x++) {
-                if (rows[y].charAt(x) != '.') {
-                    g.fillRect(x * scale, y * scale, scale, scale);
+        BufferedImage image = new BufferedImage(width * scale, rows.length * scale, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setColor(Color.WHITE);
+        for (int drawY = 0; drawY < rows.length; drawY++) {
+            for (int drawX = 0; drawX < rows[drawY].length(); drawX++) {
+                if (rows[drawY].charAt(drawX) != '.') {
+                    graphics.fillRect(drawX * scale, drawY * scale, scale, scale);
                 }
             }
         }
-        g.dispose();
-        return img;
+        graphics.dispose();
+        return image;
     }
 
     public static BufferedImage make(String[] rows, char[] keys, Color[] colors, int scale) {
-        int w = 0;
-        for (String r : rows) {
-            if (r.length() > w) {
-                w = r.length();
+        int width = 0;
+        for (String row : rows) {
+            if (row.length() > width) {
+                width = row.length();
             }
         }
-        int h = rows.length;
-        BufferedImage img = new BufferedImage(w * scale, h * scale, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < rows[y].length(); x++) {
-                char c = rows[y].charAt(x);
-                for (int k = 0; k < keys.length; k++) {
-                    if (keys[k] == c) {
-                        g.setColor(colors[k]);
-                        g.fillRect(x * scale, y * scale, scale, scale);
+        int height = rows.length;
+        BufferedImage image = new BufferedImage(width * scale, height * scale, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        for (int drawY = 0; drawY < height; drawY++) {
+            for (int drawX = 0; drawX < rows[drawY].length(); drawX++) {
+                char symbol = rows[drawY].charAt(drawX);
+                for (int keyIndex = 0; keyIndex < keys.length; keyIndex++) {
+                    if (keys[keyIndex] == symbol) {
+                        graphics.setColor(colors[keyIndex]);
+                        graphics.fillRect(drawX * scale, drawY * scale, scale, scale);
                     }
                 }
             }
         }
-        g.dispose();
-        return img;
+        graphics.dispose();
+        return image;
     }
 }

@@ -2,9 +2,10 @@ package proje;
 
 import java.util.HashMap;
 
+/** Arka plan muziklerini kodla uretir ve onbellege kaydeder. */
 public class Music {
 
-    static final int SR = AbyssDefender.WEB ? Sound.SR / 2 : Sound.SR;
+    static final int SAMPLE_RATE = AbyssDefender.WEB ? Sound.SAMPLE_RATE / 2 : Sound.SAMPLE_RATE;
     static long bootAt = System.currentTimeMillis();
     static HashMap<String, short[]> tracks = new HashMap<String, short[]>();
     static java.util.HashSet<String> loading = new java.util.HashSet<String>();
@@ -68,12 +69,12 @@ public class Music {
             + "G6 - - - F6 - D6 - B5 - - - D6 - G6 - "
             + "C7 - - - - - - - - - - - - - - -";
 
-    public static synchronized short[] get(String k) {
-        return tracks.get(k);
+    public static synchronized short[] get(String trackName) {
+        return tracks.get(trackName);
     }
 
-    static synchronized void put(String k, short[] d) {
-        tracks.put(k, d);
+    static synchronized void put(String trackName, short[] samples) {
+        tracks.put(trackName, samples);
     }
 
     static boolean hasTrack(String key) {
@@ -86,7 +87,7 @@ public class Music {
     static synchronized void request(final String key) {
         if (tracks.containsKey(key) || loading.contains(key)) return;
         loading.add(key);
-        Thread t = new Thread(new Runnable() {
+        Thread thread = new Thread(new Runnable() {
             public void run() {
                 waitBoot();
                 short[] d = obtain(key);
@@ -95,9 +96,9 @@ public class Music {
                 Sound.trackReady(key);
             }
         }, "ocean-music-loader");
-        t.setDaemon(true);
-        t.setPriority(Thread.MIN_PRIORITY);
-        t.start();
+        thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY);
+        thread.start();
     }
 
     static void waitBoot() {
@@ -106,7 +107,7 @@ public class Music {
             if (left > 0) {
                 try {
                     Thread.sleep(left);
-                } catch (InterruptedException e) {
+                } catch (InterruptedException error) {
                 }
             }
         }
@@ -117,13 +118,13 @@ public class Music {
     }
 
     static short[] obtain(String key) {
-        short[] d = loadCache(key);
-        if (d != null) {
-            return d;
+        short[] samples = loadCache(key);
+        if (samples != null) {
+            return samples;
         }
-        d = make(key.substring(2));
-        saveCache(key, d);
-        return d;
+        samples = make(key.substring(2));
+        saveCache(key, samples);
+        return samples;
     }
 
     static short[] loadCache(String key) {
@@ -131,62 +132,62 @@ public class Music {
             return null;
         }
         try {
-            java.io.File f = new java.io.File(cacheFile(key));
-            if (!f.exists() || f.length() < 1000) {
+            java.io.File cacheFile = new java.io.File(cacheFile(key));
+            if (!cacheFile.exists() || cacheFile.length() < 1000) {
                 return null;
             }
-            byte[] b = new byte[(int) f.length()];
-            java.io.FileInputStream in = new java.io.FileInputStream(f);
-            int pos = 0;
-            while (pos < b.length) {
-                int r = in.read(b, pos, Math.min(32768, b.length - pos));
-                if (r < 0) {
+            byte[] bytes = new byte[(int) cacheFile.length()];
+            java.io.FileInputStream input = new java.io.FileInputStream(cacheFile);
+            int position = 0;
+            while (position < bytes.length) {
+                int bytesRead = input.read(bytes, position, Math.min(32768, bytes.length - position));
+                if (bytesRead < 0) {
                     break;
                 }
-                pos += r;
+                position += bytesRead;
                 breathe();
             }
-            in.close();
-            if (pos < b.length) {
+            input.close();
+            if (position < bytes.length) {
                 return null;
             }
-            short[] d = new short[b.length / 2];
-            for (int i = 0; i < d.length; i++) {
-                d[i] = (short) ((b[2 * i] & 255) | (b[2 * i + 1] << 8));
+            short[] samples = new short[bytes.length / 2];
+            for (int i = 0; i < samples.length; i++) {
+                samples[i] = (short) ((bytes[2 * i] & 255) | (bytes[2 * i + 1] << 8));
                 if ((i & 16383) == 0) {
                     breathe();
                 }
             }
-            return d;
-        } catch (Exception e) {
+            return samples;
+        } catch (Exception error) {
             return null;
         }
     }
 
-    static void saveCache(String key, short[] d) {
+    static void saveCache(String key, short[] samples) {
         if (!AbyssDefender.WEB) {
             return;
         }
         try {
-            byte[] b = new byte[d.length * 2];
-            for (int i = 0; i < d.length; i++) {
-                b[2 * i] = (byte) d[i];
-                b[2 * i + 1] = (byte) (d[i] >> 8);
+            byte[] bytes = new byte[samples.length * 2];
+            for (int i = 0; i < samples.length; i++) {
+                bytes[2 * i] = (byte) samples[i];
+                bytes[2 * i + 1] = (byte) (samples[i] >> 8);
                 if ((i & 16383) == 0) {
                     breathe();
                 }
             }
-            java.io.File tmp = new java.io.File(cacheFile(key) + ".tmp");
-            java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
-            for (int pos = 0; pos < b.length; pos += 32768) {
-                out.write(b, pos, Math.min(32768, b.length - pos));
+            java.io.File tempFile = new java.io.File(cacheFile(key) + ".tmp");
+            java.io.FileOutputStream output = new java.io.FileOutputStream(tempFile);
+            for (int position = 0; position < bytes.length; position += 32768) {
+                output.write(bytes, position, Math.min(32768, bytes.length - position));
                 breathe();
             }
-            out.close();
-            if (!tmp.renameTo(new java.io.File(cacheFile(key)))) {
-                tmp.delete();
+            output.close();
+            if (!tempFile.renameTo(new java.io.File(cacheFile(key)))) {
+                tempFile.delete();
             }
-        } catch (Exception e) {
+        } catch (Exception error) {
         }
     }
 
@@ -194,11 +195,11 @@ public class Music {
 
     static void breathe() {
         if (AbyssDefender.WEB) {
-            long now = System.nanoTime();
-            if (now - lastBreath > 3000000L) {
+            long currentTime = System.nanoTime();
+            if (currentTime - lastBreath > 3000000L) {
                 try {
                     Thread.sleep(2);
-                } catch (InterruptedException e) {
+                } catch (InterruptedException error) {
                 }
                 lastBreath = System.nanoTime();
             }
@@ -206,7 +207,7 @@ public class Music {
     }
 
     public static void preload() {
-        Thread t = new Thread(new Runnable() {
+        Thread thread = new Thread(new Runnable() {
             public void run() {
                 waitBoot();
                 for (int i = 0; i < ORDER.length; i++) {
@@ -226,206 +227,206 @@ public class Music {
                 }
             }
         }, "music-loader");
-        t.setDaemon(true);
-        t.setPriority(Thread.MIN_PRIORITY);
-        t.start();
+        thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY);
+        thread.start();
     }
 
-    static short[] make(String k) {
-        if (k.equals("menu")) {
+    static short[] make(String trackName) {
+        if (trackName.equals("menu")) {
             return render(MENU_CH, MENU_LEAD, 112, 0, 0.25, 0, 0, 2);
-        } else if (k.startsWith("battle")) {
-            int n = k.charAt(6) - '0';
-            int[] tr = {0, 2, -3, 1, 4};
-            int[] bpm = {136, 144, 128, 152, 160};
+        } else if (trackName.startsWith("battle")) {
+            int trackIndex = trackName.charAt(6) - '0';
+            int[] transposes = {0, 2, -3, 1, 4};
+            int[] tempos = {136, 144, 128, 152, 160};
             double[] duty = {0.25, 0.5, 0.25, 0.125, 0.5};
-            return render(BATTLE_CH, BATTLE_LEAD, bpm[n], tr[n], duty[n], 0, 0, 2);
-        } else if (k.equals("boss")) {
+            return render(BATTLE_CH, BATTLE_LEAD, tempos[trackIndex], transposes[trackIndex], duty[trackIndex], 0, 0, 2);
+        } else if (trackName.equals("boss")) {
             return render(BOSS_CH, BOSS_LEAD, 156, 0, 0.5, 1, 1, 2);
-        } else if (k.equals("endless")) {
+        } else if (trackName.equals("endless")) {
             return render(END_CH, END_LEAD, 148, 0, 0.25, 1, 0, 2);
-        } else if (k.equals("clear")) {
+        } else if (trackName.equals("clear")) {
             return render(new String[]{"C", "C"}, CLEAR_LEAD, 150, 0, 0.5, 2, 0, 1);
-        } else if (k.equals("gameover")) {
+        } else if (trackName.equals("gameover")) {
             return render(new String[]{"Am", "Am"}, OVER_LEAD, 96, 0, 0.5, 2, 0, 1);
         } else {
             return render(new String[]{"C", "F", "G", "C"}, VICTORY_LEAD, 140, 0, 0.25, 0, 0, 1);
         }
     }
 
-    static int pitchClass(char c) {
+    static int pitchClass(char note) {
         int[] base = {9, 11, 0, 2, 4, 5, 7};
-        return base[c - 'A'];
+        return base[note - 'A'];
     }
 
-    static int midi(String n) {
-        int pc = pitchClass(n.charAt(0));
+    static int midi(String noteName) {
+        int pitch = pitchClass(noteName.charAt(0));
         int i = 1;
-        if (n.charAt(1) == '#') {
-            pc++;
+        if (noteName.charAt(1) == '#') {
+            pitch++;
             i = 2;
         }
-        int oct = Integer.parseInt(n.substring(i));
-        return 12 * (oct + 1) + pc;
+        int octave = Integer.parseInt(noteName.substring(i));
+        return 12 * (octave + 1) + pitch;
     }
 
-    static int rootOf(String c) {
-        int pc = pitchClass(c.charAt(0));
-        if (c.length() > 1 && c.charAt(1) == '#') {
-            pc++;
+    static int rootOf(String chordName) {
+        int pitch = pitchClass(chordName.charAt(0));
+        if (chordName.length() > 1 && chordName.charAt(1) == '#') {
+            pitch++;
         }
-        return pc % 12;
+        return pitch % 12;
     }
 
-    static void leadNote(float[] b, int start, int dur, double f, double duty, double vol, boolean vibrato) {
+    static void leadNote(float[] buffer, int start, int duration, double frequency, double duty, double volume, boolean vibrato) {
         breathe();
-        double ph = 0;
-        int rel = (int) (SR * 0.02);
-        int att = (int) (SR * 0.004);
-        for (int i = 0; i < dur + rel && start + i < b.length; i++) {
-            double t = (double) i / SR;
-            double env;
-            if (i < att) {
-                env = (double) i / att;
+        double phase = 0;
+        int releaseSamples = (int) (SAMPLE_RATE * 0.02);
+        int attackSamples = (int) (SAMPLE_RATE * 0.004);
+        for (int i = 0; i < duration + releaseSamples && start + i < buffer.length; i++) {
+            double time = (double) i / SAMPLE_RATE;
+            double envelope;
+            if (i < attackSamples) {
+                envelope = (double) i / attackSamples;
             } else {
-                env = 0.75 + 0.25 * Math.exp(-t * 12);
+                envelope = 0.75 + 0.25 * Math.exp(-time * 12);
             }
-            if (i >= dur) {
-                env *= 1.0 - (double) (i - dur) / rel;
+            if (i >= duration) {
+                envelope *= 1.0 - (double) (i - duration) / releaseSamples;
             }
-            double ff = f;
-            if (vibrato && t > 0.15) {
-                ff = f * (1 + 0.006 * Math.sin(2 * Math.PI * 5.5 * t));
+            double vibratoFrequency = frequency;
+            if (vibrato && time > 0.15) {
+                vibratoFrequency = frequency * (1 + 0.006 * Math.sin(2 * Math.PI * 5.5 * time));
             }
-            ph += ff / SR;
-            b[start + i] += (float) (Math.sin(ph * 2 * Math.PI) * env * vol);
+            phase += vibratoFrequency / SAMPLE_RATE;
+            buffer[start + i] += (float) (Math.sin(phase * 2 * Math.PI) * envelope * volume);
         }
     }
 
-    static void triNote(float[] b, int start, int dur, double f, double vol) {
+    static void triNote(float[] buffer, int start, int duration, double frequency, double volume) {
         breathe();
-        double ph = 0;
-        for (int i = 0; i < dur && start + i < b.length; i++) {
-            double env = 1.0;
-            if (i > dur - 200) {
-                env = (dur - i) / 200.0;
+        double phase = 0;
+        for (int i = 0; i < duration && start + i < buffer.length; i++) {
+            double envelope = 1.0;
+            if (i > duration - 200) {
+                envelope = (duration - i) / 200.0;
             }
-            ph += f / SR;
-            b[start + i] += (float) (Synth.tri(ph) * env * vol);
+            phase += frequency / SAMPLE_RATE;
+            buffer[start + i] += (float) (Synth.tri(phase) * envelope * volume);
         }
     }
 
-    static void arpNote(float[] b, int start, int dur, double f, double vol) {
+    static void arpNote(float[] buffer, int start, int duration, double frequency, double volume) {
         breathe();
-        double ph = 0;
-        for (int i = 0; i < dur && start + i < b.length; i++) {
-            double env = 1.0 - (double) i / dur;
-            ph += f / SR;
-            b[start + i] += (float) (Synth.tri(ph) * env * vol);
+        double phase = 0;
+        for (int i = 0; i < duration && start + i < buffer.length; i++) {
+            double envelope = 1.0 - (double) i / duration;
+            phase += frequency / SAMPLE_RATE;
+            buffer[start + i] += (float) (Synth.tri(phase) * envelope * volume);
         }
     }
 
-    static short[] render(String[] chords, String lead, int bpm, int tr, double duty, int drums, int bassStyle, int passes) {
-        double step = SR * 60.0 / (bpm * 0.78) / 4;
+    static short[] render(String[] chords, String lead, int tempo, int transpose, double duty, int drums, int bassStyle, int passes) {
+        double step = SAMPLE_RATE * 60.0 / (tempo * 0.78) / 4;
         int bars = chords.length;
-        int spp = bars * 16;
-        int len = (int) (spp * passes * step);
+        int samplesPerStep = bars * 16;
+        int totalLength = (int) (samplesPerStep * passes * step);
         int tail = 0;
         if (passes == 1) {
-            tail = SR;
+            tail = SAMPLE_RATE;
         }
-        float[] out = new float[len + tail];
-        float[] lb = new float[len + tail];
-        String[] tok = lead.trim().split("\\s+");
+        float[] output = new float[totalLength + tail];
+        float[] leadBuffer = new float[totalLength + tail];
+        String[] tokens = lead.trim().split("\\s+");
 
-        for (int p = 0; p < passes; p++) {
-            for (int i = 0; i < tok.length; i++) {
+        for (int position = 0; position < passes; position++) {
+            for (int i = 0; i < tokens.length; i++) {
                 if (i % 4 == 0) {
                     breathe();
                 }
-                if (tok[i].equals("-") || tok[i].equals(".")) {
+                if (tokens[i].equals("-") || tokens[i].equals(".")) {
                     continue;
                 }
-                int l = 1;
-                while (i + l < tok.length && tok[i + l].equals("-")) {
-                    l++;
+                int noteLength = 1;
+                while (i + noteLength < tokens.length && tokens[i + noteLength].equals("-")) {
+                    noteLength++;
                 }
-                int m = midi(tok[i]) + tr;
-                int st = (int) ((p * spp + i) * step);
-                int du = (int) (l * step * 0.92);
-                leadNote(lb, st, du, Synth.freq(m), duty, 0.16, true);
-                if (p == 1) {
-                    leadNote(out, st, du, Synth.freq(m - 12), 0.5, 0.06, false);
+                int midiNote = midi(tokens[i]) + transpose;
+                int startSample = (int) ((position * samplesPerStep + i) * step);
+                int durationSamples = (int) (noteLength * step * 0.92);
+                leadNote(leadBuffer, startSample, durationSamples, Synth.freq(midiNote), duty, 0.16, true);
+                if (position == 1) {
+                    leadNote(output, startSample, durationSamples, Synth.freq(midiNote - 12), 0.5, 0.06, false);
                 }
             }
         }
-        int d = (int) (step * 3);
-        for (int i = d; i < lb.length; i++) {
-            lb[i] += lb[i - d] * 0.28f;
+        int drumStep = (int) (step * 3);
+        for (int i = drumStep; i < leadBuffer.length; i++) {
+            leadBuffer[i] += leadBuffer[i - drumStep] * 0.28f;
         }
 
-        for (int p = 0; p < passes; p++) {
-            for (int b = 0; b < bars; b++) {
+        for (int position = 0; position < passes; position++) {
+            for (int bar = 0; bar < bars; bar++) {
                 breathe();
-                int pc = ((rootOf(chords[b]) + tr) % 12 + 12) % 12;
-                boolean minor = chords[b].endsWith("m");
-                int bn = 40 + ((pc - 4 + 12) % 12) - 12;
-                int an = 64 + ((pc - 4 + 12) % 12);
-                int bs = (int) ((p * spp + b * 16) * step);
+                int pitch = ((rootOf(chords[bar]) + transpose) % 12 + 12) % 12;
+                boolean minor = chords[bar].endsWith("m");
+                int bassNote = 40 + ((pitch - 4 + 12) % 12) - 12;
+                int arpNoteNumber = 64 + ((pitch - 4 + 12) % 12);
+                int bassStep = (int) ((position * samplesPerStep + bar * 16) * step);
                 if (bassStyle == 0) {
-                    for (int e = 0; e < 8; e++) {
-                        int n = bn;
-                        if (e % 2 == 1) {
-                            n = bn + 12;
+                    for (int eighth = 0; eighth < 8; eighth++) {
+                        int noteNumber = bassNote;
+                        if (eighth % 2 == 1) {
+                            noteNumber = bassNote + 12;
                         }
-                        triNote(out, bs + (int) (e * 2 * step), (int) (step * 1.8), Synth.freq(n), 0.3);
+                        triNote(output, bassStep + (int) (eighth * 2 * step), (int) (step * 1.8), Synth.freq(noteNumber), 0.3);
                     }
                 } else {
-                    for (int s = 0; s < 16; s++) {
-                        int n = bn;
-                        if (s % 4 == 2) {
-                            n = bn + 12;
+                    for (int stepIndex = 0; stepIndex < 16; stepIndex++) {
+                        int noteNumber = bassNote;
+                        if (stepIndex % 4 == 2) {
+                            noteNumber = bassNote + 12;
                         }
-                        triNote(out, bs + (int) (s * step), (int) (step * 0.85), Synth.freq(n), 0.3);
+                        triNote(output, bassStep + (int) (stepIndex * step), (int) (step * 0.85), Synth.freq(noteNumber), 0.3);
                     }
                 }
                 int third = 4;
                 if (minor) {
                     third = 3;
                 }
-                int[] ch = {0, third, 7, 12};
-                for (int s = 0; s < 16; s++) {
-                    arpNote(out, bs + (int) (s * step), (int) (step * 0.8), Synth.freq(an + ch[s % 4]), 0.045);
+                int[] chordNotes = {0, third, 7, 12};
+                for (int stepIndex = 0; stepIndex < 16; stepIndex++) {
+                    arpNote(output, bassStep + (int) (stepIndex * step), (int) (step * 0.8), Synth.freq(arpNoteNumber + chordNotes[stepIndex % 4]), 0.045);
                 }
             }
         }
 
-        for (int p = 0; p < passes; p++) {
-            for (int b = 0; b < bars; b += 4) {
-                Synth.tone(out, (int) ((p * spp + b * 16) * step), 1.4 * SR / Sound.SR, 1250.0 * Sound.SR / SR, 0.5, 0.09, 3);
+        for (int position = 0; position < passes; position++) {
+            for (int bar = 0; bar < bars; bar += 4) {
+                Synth.tone(output, (int) ((position * samplesPerStep + bar * 16) * step), 1.4 * SAMPLE_RATE / Sound.SAMPLE_RATE, 1250.0 * Sound.SAMPLE_RATE / SAMPLE_RATE, 0.5, 0.09, 3);
             }
         }
-        int delay = (int) (SR * 0.32);
-        for (int i = delay; i < out.length; i++) out[i] += out[i - delay] * 0.2f;
+        int delay = (int) (SAMPLE_RATE * 0.32);
+        for (int i = delay; i < output.length; i++) output[i] += output[i - delay] * 0.2f;
         float peak = 0.01f;
-        for (int i = 0; i < out.length; i++) {
+        for (int i = 0; i < output.length; i++) {
             if ((i & 4095) == 0) {
                 breathe();
             }
-            out[i] += lb[i];
-            if (Math.abs(out[i]) > peak) {
-                peak = Math.abs(out[i]);
+            output[i] += leadBuffer[i];
+            if (Math.abs(output[i]) > peak) {
+                peak = Math.abs(output[i]);
             }
         }
-        short[] s = new short[out.length];
+        short[] sampleData = new short[output.length];
         double norm = Math.tanh(1.3);
-        for (int i = 0; i < out.length; i++) {
+        for (int i = 0; i < output.length; i++) {
             if ((i & 4095) == 0) {
                 breathe();
             }
-            double v = out[i] * (0.85 / peak);
-            s[i] = (short) (Math.tanh(v * 1.3) / norm * 30000);
+            double sampleValue = output[i] * (0.85 / peak);
+            sampleData[i] = (short) (Math.tanh(sampleValue * 1.3) / norm * 30000);
         }
-        return s;
+        return sampleData;
     }
 }

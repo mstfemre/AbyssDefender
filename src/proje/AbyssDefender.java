@@ -5,10 +5,11 @@ import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
+/** Programin giris noktasi. Pencereyi acar ve ekranlar (menu, hangar, oyun, duello) arasinda gecis yapar. */
 public class AbyssDefender extends JFrame {
 
-    public static final int W = 640;
-    public static final int H = 720;
+    public static final int SCREEN_WIDTH = 640;
+    public static final int SCREEN_HEIGHT = 720;
     public static boolean WEB = false;
     public static boolean TOUCH = false;
 
@@ -123,16 +124,16 @@ public class AbyssDefender extends JFrame {
         hangar().requestFocusInWindow();
     }
 
-    public void startGame(int mode, int difficulty, int s1, int s2, int players, int chapter) {
-        shipIndex = s1;
-        ship2Index = s2;
+    public void startGame(int mode, int difficulty, int shipOne, int shipTwo, int players, int chapter) {
+        shipIndex = shipOne;
+        ship2Index = shipTwo;
         Sound.play("launch");
         stopScreens();
         if (mode == DuelPanel.DUEL_MODE) {
             screen = "duel";
             duel();
             cards.show(root, "duel");
-            duel.start(s1, s2);
+            duel.start(shipOne, shipTwo);
             duel.requestFocusInWindow();
             return;
         }
@@ -140,7 +141,7 @@ public class AbyssDefender extends JFrame {
         screen = "game";
         game();
         cards.show(root, "game");
-        game.start(mode, difficulty, s1, s2, players, chapter);
+        game.start(mode, difficulty, shipOne, shipTwo, players, chapter);
         game.requestFocusInWindow();
     }
 

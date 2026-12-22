@@ -25,6 +25,7 @@ import java.awt.image.BufferedImage;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
+/** Hikaye modunda bolum secme ekrani. */
 public class ChapterPanel extends JPanel implements ActionListener, KeyListener, MouseListener, MouseMotionListener {
 
     AbyssDefender frame;
@@ -45,7 +46,7 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
 
     public ChapterPanel(AbyssDefender frame) {
         this.frame = frame;
-        setPreferredSize(new Dimension(AbyssDefender.W, AbyssDefender.H));
+        setPreferredSize(new Dimension(AbyssDefender.SCREEN_WIDTH, AbyssDefender.SCREEN_HEIGHT));
         setBackground(Color.BLACK);
         setLayout(null);
         setFocusable(true);
@@ -78,9 +79,9 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         nextButton.accent = aqua;
     }
 
-    public void open(int d, int players) {
+    public void open(int difficultyLevel, int players) {
         applyColors();
-        difficulty = d;
+        difficulty = difficultyLevel;
         playerCount = players;
         unlocked = Progress.getUnlocked();
         if (selected >= unlocked) {
@@ -105,43 +106,46 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         }
     }
 
-    public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == timer) {
+    // Zamanlayici ve dugme olaylarini karsilar.
+    public void actionPerformed(ActionEvent event) {
+        if (event.getSource() == timer) {
             tick++;
             stars.update(1);
             repaint();
-        } else if (e.getSource() == backButton) {
+        } else if (event.getSource() == backButton) {
             frame.showMenu();
-        } else if (e.getSource() == nextButton) {
+        } else if (event.getSource() == nextButton) {
             frame.openHangar(GamePanel.CLASSIC, difficulty, selected, playerCount);
         }
     }
 
-    public void keyPressed(KeyEvent e) {
-        int k = e.getKeyCode();
-        if (k == KeyEvent.VK_UP || k == KeyEvent.VK_W) {
+    // Bir tusa basildiginda calisir.
+    public void keyPressed(KeyEvent event) {
+        int keyCode = event.getKeyCode();
+        if (keyCode == KeyEvent.VK_UP || keyCode == KeyEvent.VK_W) {
             select(selected - 1);
-        } else if (k == KeyEvent.VK_DOWN || k == KeyEvent.VK_S) {
+        } else if (keyCode == KeyEvent.VK_DOWN || keyCode == KeyEvent.VK_S) {
             select(selected + 1);
-        } else if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE) {
+        } else if (keyCode == KeyEvent.VK_ENTER || keyCode == KeyEvent.VK_SPACE) {
             frame.openHangar(GamePanel.CLASSIC, difficulty, selected, playerCount);
-        } else if (k == KeyEvent.VK_ESCAPE) {
+        } else if (keyCode == KeyEvent.VK_ESCAPE) {
             frame.showMenu();
-        } else if (k == KeyEvent.VK_M) {
+        } else if (keyCode == KeyEvent.VK_M) {
             Sound.toggleMute();
         }
     }
 
-    public void keyReleased(KeyEvent e) {
+    // Tus birakildiginda calisir.
+    public void keyReleased(KeyEvent event) {
     }
 
-    public void keyTyped(KeyEvent e) {
+    public void keyTyped(KeyEvent event) {
     }
 
-    public void mousePressed(MouseEvent e) {
+    public void mousePressed(MouseEvent event) {
         for (int i = 0; i < cards.length; i++) {
-            if (cards[i].contains(e.getPoint()) && isOpen(i)) {
-                if (i == selected && e.getClickCount() >= 2) {
+            if (cards[i].contains(event.getPoint()) && isOpen(i)) {
+                if (i == selected && event.getClickCount() >= 2) {
                     frame.openHangar(GamePanel.CLASSIC, difficulty, selected, playerCount);
                 } else {
                     select(i);
@@ -151,142 +155,143 @@ public class ChapterPanel extends JPanel implements ActionListener, KeyListener,
         requestFocusInWindow();
     }
 
-    public void mouseMoved(MouseEvent e) {
+    public void mouseMoved(MouseEvent event) {
         hover = -1;
         for (int i = 0; i < cards.length; i++) {
-            if (cards[i].contains(e.getPoint())) {
+            if (cards[i].contains(event.getPoint())) {
                 hover = i;
             }
         }
     }
 
-    public void mouseClicked(MouseEvent e) {
+    public void mouseClicked(MouseEvent event) {
     }
 
-    public void mouseReleased(MouseEvent e) {
+    public void mouseReleased(MouseEvent event) {
     }
 
-    public void mouseEntered(MouseEvent e) {
+    public void mouseEntered(MouseEvent event) {
     }
 
-    public void mouseExited(MouseEvent e) {
+    public void mouseExited(MouseEvent event) {
         hover = -1;
     }
 
-    public void mouseDragged(MouseEvent e) {
+    public void mouseDragged(MouseEvent event) {
     }
 
-    Color alpha(Color c, int a) {
-        return new Color(c.getRed(), c.getGreen(), c.getBlue(), a);
+    Color alpha(Color color, int alpha) {
+        return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
-    void center(Graphics2D g, String s, int y) {
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString(s, (AbyssDefender.W - fm.stringWidth(s)) / 2, y);
+    void center(Graphics2D graphics, String message, int drawY) {
+        FontMetrics fontMetrics = graphics.getFontMetrics();
+        graphics.drawString(message, (AbyssDefender.SCREEN_WIDTH - fontMetrics.stringWidth(message)) / 2, drawY);
     }
 
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
-        stars.draw(g2);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    // Swing tarafindan cagrilir: ekranin tamamini cizer.
+    protected void paintComponent(Graphics baseGraphics) {
+        super.paintComponent(baseGraphics);
+        Graphics2D graphics2D = (Graphics2D) baseGraphics;
+        stars.draw(graphics2D);
+        graphics2D.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
         String heading = "SELECT DEPTH ZONE";
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 34));
-        g2.setColor(new Color(6, 35, 65));
-        center(g2, heading, 65);
-        g2.setPaint(new GradientPaint(0, 35, new Color(180, 255, 250), 0, 62, new Color(40, 185, 225)));
-        center(g2, heading, 62);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 34));
+        graphics2D.setColor(new Color(6, 35, 65));
+        center(graphics2D, heading, 65);
+        graphics2D.setPaint(new GradientPaint(0, 35, new Color(180, 255, 250), 0, 62, new Color(40, 185, 225)));
+        center(graphics2D, heading, 62);
 
         String diffName = difficulty == 0 ? "EASY" : (difficulty == 1 ? "NORMAL" : (difficulty == 2 ? "HARD" : "INSANE"));
         String pTag = playerCount == 2 ? "2P CO-OP" : "1P SOLO";
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
-        g2.setColor(gray);
-        center(g2, "CAMPAIGN (" + pTag + ")  -  " + diffName, 90);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
+        graphics2D.setColor(gray);
+        center(graphics2D, "CAMPAIGN (" + pTag + ")  -  " + diffName, 90);
 
-        int bob = (int) (Math.sin(tick / 20.0) * 4);
+        int bobOffset = (int) (Math.sin(tick / 20.0) * 4);
 
         for (int i = 0; i < cards.length; i++) {
-            Chapter c = Chapter.ALL[i];
-            Color cc = c.getColor();
-            Rectangle r = cards[i];
+            Chapter chapter = Chapter.ALL[i];
+            Color chapterColor = chapter.getColor();
+            Rectangle bounds = cards[i];
             boolean open = isOpen(i);
             boolean cleared = i + 1 < unlocked;
-            Polygon p = PixelButton.chamfer(r.x, r.y, r.width, r.height, 14);
+            Polygon outline = PixelButton.chamfer(bounds.x, bounds.y, bounds.width, bounds.height, 14);
 
             if (i == selected) {
-                g2.setColor(alpha(cc, 50));
+                graphics2D.setColor(alpha(chapterColor, 50));
             } else if (i == hover && open) {
-                g2.setColor(alpha(aqua, 35));
+                graphics2D.setColor(alpha(aqua, 35));
             } else {
-                g2.setColor(new Color(4, 31, 50, 210));
+                graphics2D.setColor(new Color(4, 31, 50, 210));
             }
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.fillPolygon(p);
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+            graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics2D.fillPolygon(outline);
+            graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
             if (i == selected) {
-                g2.setStroke(new BasicStroke(3));
-                g2.setColor(cc);
+                graphics2D.setStroke(new BasicStroke(3));
+                graphics2D.setColor(chapterColor);
             } else if (open) {
-                g2.setStroke(new BasicStroke(2));
-                g2.setColor(cc.darker());
+                graphics2D.setStroke(new BasicStroke(2));
+                graphics2D.setColor(chapterColor.darker());
             } else {
-                g2.setStroke(new BasicStroke(2));
-                g2.setColor(new Color(40, 90, 110));
+                graphics2D.setStroke(new BasicStroke(2));
+                graphics2D.setColor(new Color(40, 90, 110));
             }
-            g2.drawPolygon(p);
-            g2.setStroke(new BasicStroke(1));
+            graphics2D.drawPolygon(outline);
+            graphics2D.setStroke(new BasicStroke(1));
 
-            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 40));
-            g2.setColor(open ? cc : (dim));
-            g2.drawString("0" + (i + 1), r.x + 22, r.y + 62);
+            graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 40));
+            graphics2D.setColor(open ? chapterColor : (dim));
+            graphics2D.drawString("0" + (i + 1), bounds.x + 22, bounds.y + 62);
 
-            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 22));
-            g2.setColor(open ? Color.WHITE : dim);
-            g2.drawString(c.getTitle(), r.x + 110, r.y + 32);
+            graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 22));
+            graphics2D.setColor(open ? Color.WHITE : dim);
+            graphics2D.drawString(chapter.getTitle(), bounds.x + 110, bounds.y + 32);
 
-            g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+            graphics2D.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
             if (open) {
-                g2.setColor(gray);
-                g2.drawString(c.getStory(), r.x + 110, r.y + 52);
+                graphics2D.setColor(gray);
+                graphics2D.drawString(chapter.getStory(), bounds.x + 110, bounds.y + 52);
             } else {
-                g2.setColor(dim);
-                g2.drawString("Clear chapter " + i + " to unlock", r.x + 110, r.y + 52);
+                graphics2D.setColor(dim);
+                graphics2D.drawString("Clear chapter " + i + " to unlock", bounds.x + 110, bounds.y + 52);
             }
 
-            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
+            graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
             if (open) {
-                g2.setColor(new Color(255, 150, 145));
-                g2.drawString("BOSS: " + c.getBossName(), r.x + 110, r.y + 74);
+                graphics2D.setColor(new Color(255, 150, 145));
+                graphics2D.drawString("BOSS: " + chapter.getBossName(), bounds.x + 110, bounds.y + 74);
             } else {
-                g2.setColor(dim);
-                g2.drawString("BOSS: ???", r.x + 110, r.y + 74);
+                graphics2D.setColor(dim);
+                graphics2D.drawString("BOSS: ???", bounds.x + 110, bounds.y + 74);
             }
 
             String tag = cleared ? "CLEARED" : (!open ? "LOCKED" : "NEW");
             Color tagColor = cleared ? clearedColor : (!open ? dim : newColor);
-            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
-            g2.setColor(tagColor);
-            FontMetrics fm = g2.getFontMetrics();
-            g2.drawString(tag, r.x + r.width - 18 - fm.stringWidth(tag), r.y + 18);
+            graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
+            graphics2D.setColor(tagColor);
+            FontMetrics fontMetrics = graphics2D.getFontMetrics();
+            graphics2D.drawString(tag, bounds.x + bounds.width - 18 - fontMetrics.stringWidth(tag), bounds.y + 18);
 
-            BufferedImage img = open ? Sprites.getBoss(c.bossType) : Sprites.getBossWhite(c.bossType);
-            int tw = img.getWidth() * 6 / 10;
-            int th = img.getHeight() * 6 / 10;
-            int ty = r.y + (r.height - th) / 2 + (i == selected ? bob : 0);
-            Composite old = g2.getComposite();
+            BufferedImage image = open ? Sprites.getBoss(chapter.bossType) : Sprites.getBossWhite(chapter.bossType);
+            int textWidth = image.getWidth() * 6 / 10;
+            int textHeight = image.getHeight() * 6 / 10;
+            int textY = bounds.y + (bounds.height - textHeight) / 2 + (i == selected ? bobOffset : 0);
+            Composite previousComposite = graphics2D.getComposite();
             if (!open) {
-                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.12f));
+                graphics2D.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.12f));
             }
-            g2.drawImage(img, r.x + r.width - tw - 24, ty, tw, th, null);
-            g2.setComposite(old);
+            graphics2D.drawImage(image, bounds.x + bounds.width - textWidth - 24, textY, textWidth, textHeight, null);
+            graphics2D.setComposite(previousComposite);
         }
 
-        g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-        g2.setColor(gray);
-        center(g2, "UP/DOWN: select   ENTER: continue   ESC: back", 700);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        graphics2D.setColor(gray);
+        center(graphics2D, "UP/DOWN: select   ENTER: continue   ESC: back", 700);
 
-        KeyCombo.drawToast(g2);
+        KeyCombo.drawToast(graphics2D);
         Toolkit.getDefaultToolkit().sync();
     }
 }

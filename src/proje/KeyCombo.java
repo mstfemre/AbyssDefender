@@ -10,6 +10,7 @@ import java.awt.KeyboardFocusManager;
 import java.awt.Polygon;
 import java.awt.event.KeyEvent;
 
+/** Gizli tus kombinasyonu (hile) ve ekrandaki kisa bildirim. */
 public class KeyCombo implements KeyEventDispatcher {
 
     static boolean guard = false;
@@ -18,7 +19,7 @@ public class KeyCombo implements KeyEventDispatcher {
     static long toastTime = 0;
     static Font font = new Font(Font.MONOSPACED, Font.BOLD, 16);
 
-    static int[] SEQ = {38, 38, 40, 40, 37, 39, 37, 39, 66, 65};
+    static int[] SECRET_SEQUENCE = {38, 38, 40, 40, 37, 39, 37, 39, 66, 65};
     static int[] CODES = {74459666, 72786632, 66891760, 63289349, 70945108};
 
     AbyssDefender frame;
@@ -30,18 +31,18 @@ public class KeyCombo implements KeyEventDispatcher {
         KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(this);
     }
 
-    public boolean dispatchKeyEvent(KeyEvent e) {
-        if (e.getID() != KeyEvent.KEY_PRESSED) {
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getID() != KeyEvent.KEY_PRESSED) {
             return false;
         }
-        int k = e.getKeyCode();
+        int keyCode = event.getKeyCode();
         for (int i = 0; i < 9; i++) {
             history[i] = history[i + 1];
         }
-        history[9] = k;
+        history[9] = keyCode;
         boolean match = true;
         for (int i = 0; i < 10; i++) {
-            if (history[i] != SEQ[i]) {
+            if (history[i] != SECRET_SEQUENCE[i]) {
                 match = false;
             }
         }
@@ -50,25 +51,25 @@ public class KeyCombo implements KeyEventDispatcher {
             unlockAll();
         }
 
-        if (k >= KeyEvent.VK_A && k <= KeyEvent.VK_Z) {
-            typed = typed + (char) k;
+        if (keyCode >= KeyEvent.VK_A && keyCode <= KeyEvent.VK_Z) {
+            typed = typed + (char) keyCode;
             if (typed.length() > 5) {
                 typed = typed.substring(typed.length() - 5);
             }
-            int h = typed.hashCode();
-            if (h == CODES[0]) {
+            int hash = typed.hashCode();
+            if (hash == CODES[0]) {
                 typed = "";
                 toggleGuard();
-            } else if (h == CODES[1]) {
+            } else if (hash == CODES[1]) {
                 typed = "";
                 refill();
-            } else if (h == CODES[2]) {
+            } else if (hash == CODES[2]) {
                 typed = "";
                 skip();
-            } else if (h == CODES[3]) {
+            } else if (hash == CODES[3]) {
                 typed = "";
                 bomb();
-            } else if (h == CODES[4]) {
+            } else if (hash == CODES[4]) {
                 typed = "";
                 boost();
             }
@@ -80,8 +81,8 @@ public class KeyCombo implements KeyEventDispatcher {
         if (frame.game == null) {
             return false;
         }
-        GamePanel g = frame.game;
-        return frame.screen.equals("game") && g.hasPlayers() && !g.gameOver && !g.chapterClear && !g.paused && !g.levelUpActive;
+        GamePanel game = frame.game;
+        return frame.screen.equals("game") && game.hasPlayers() && !game.gameOver && !game.chapterClear && !game.paused && !game.levelUpActive;
     }
 
     void toggleGuard() {
@@ -98,12 +99,12 @@ public class KeyCombo implements KeyEventDispatcher {
         if (!inGame()) {
             return;
         }
-        for (Player p : frame.game.players) {
-            p.downed = false;
-            p.reviveProgress = 0;
-            p.hp = p.maxHp;
-            p.displayHp = p.maxHp;
-            p.hitShieldCharges = 3;
+        for (Player player : frame.game.players) {
+            player.downed = false;
+            player.reviveProgress = 0;
+            player.health = player.maxHp;
+            player.displayHp = player.maxHp;
+            player.hitShieldCharges = 3;
         }
         used = true;
         show("FULL HP & 3-HIT SHIELD");
@@ -132,15 +133,15 @@ public class KeyCombo implements KeyEventDispatcher {
         if (!inGame()) {
             return;
         }
-        for (Player p : frame.game.players) {
-            p.multiShotTime = 600;
-            p.fastBulletTime = 600;
-            p.speedBootTime = 600;
-            p.halfShieldTime = 600;
-            p.hitShieldCharges = 3;
-            p.magnetTime = 600;
-            p.eCooldown = 0;
-            p.qCooldown = 0;
+        for (Player player : frame.game.players) {
+            player.multiShotTime = 600;
+            player.fastBulletTime = 600;
+            player.speedBootTime = 600;
+            player.halfShieldTime = 600;
+            player.hitShieldCharges = 3;
+            player.magnetTime = 600;
+            player.eCooldown = 0;
+            player.qCooldown = 0;
         }
         used = true;
         show("ALL POWER-UPS STACKED");
@@ -156,36 +157,36 @@ public class KeyCombo implements KeyEventDispatcher {
         show("ALL CHAPTERS & 5TH SHIP UNLOCKED");
     }
 
-    static void show(String s) {
-        toast = s;
+    static void show(String message) {
+        toast = message;
         toastTime = System.currentTimeMillis();
         Sound.play("oneup");
     }
 
-    public static void drawToast(Graphics2D g) {
-        drawToast(g, 120);
+    public static void drawToast(Graphics2D graphics) {
+        drawToast(graphics, 120);
     }
 
-    public static void drawToast(Graphics2D g, int y) {
+    public static void drawToast(Graphics2D graphics, int drawY) {
         long age = System.currentTimeMillis() - toastTime;
         if (toast.length() == 0 || age > 2500) {
             return;
         }
-        int a = 255;
+        int alpha = 255;
         if (age > 2000) {
-            a = (int) (255 * (2500 - age) / 500.0);
+            alpha = (int) (255 * (2500 - age) / 500.0);
         }
-        g.setFont(font);
-        FontMetrics fm = g.getFontMetrics();
-        int w = fm.stringWidth(toast) + 40;
-        int x = (AbyssDefender.W - w) / 2;
-        Polygon p = PixelButton.chamfer(x, y, w, 36, 8);
-        g.setColor(new Color(40, 25, 0, a * 85 / 100));
-        g.fillPolygon(p);
-        g.setStroke(new BasicStroke(2));
-        g.setColor(new Color(255, 210, 70, a));
-        g.drawPolygon(p);
-        g.setStroke(new BasicStroke(1));
-        g.drawString(toast, x + 20, y + 24);
+        graphics.setFont(font);
+        FontMetrics fontMetrics = graphics.getFontMetrics();
+        int textWidth = fontMetrics.stringWidth(toast) + 40;
+        int drawX = (AbyssDefender.SCREEN_WIDTH - textWidth) / 2;
+        Polygon outline = PixelButton.chamfer(drawX, drawY, textWidth, 36, 8);
+        graphics.setColor(new Color(40, 25, 0, alpha * 85 / 100));
+        graphics.fillPolygon(outline);
+        graphics.setStroke(new BasicStroke(2));
+        graphics.setColor(new Color(255, 210, 70, alpha));
+        graphics.drawPolygon(outline);
+        graphics.setStroke(new BasicStroke(1));
+        graphics.drawString(toast, drawX + 20, drawY + 24);
     }
 }

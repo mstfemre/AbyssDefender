@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.PrintWriter;
 import java.util.Scanner;
 
+/** Acilan bolumleri dosyaya kaydeder. */
 public class Progress {
 
     static final int CAMPAIGN_COMPLETE = Chapter.ALL.length + 1;
@@ -18,22 +19,22 @@ public class Progress {
         }
         loaded = true;
         try {
-            File f = new File(FILE);
-            if (!f.exists()) {
+            File saveFile = new File(FILE);
+            if (!saveFile.exists()) {
                 return;
             }
-            Scanner sc = new Scanner(f);
-            if (sc.hasNextInt()) {
-                unlockedChapters = sc.nextInt();
+            Scanner scanner = new Scanner(saveFile);
+            if (scanner.hasNextInt()) {
+                unlockedChapters = scanner.nextInt();
             }
-            if (sc.hasNextInt()) {
-                sc.nextInt();
+            if (scanner.hasNextInt()) {
+                scanner.nextInt();
             }
-            if (sc.hasNextInt()) {
-                fifthShipUnlocked = sc.nextInt() == 1;
+            if (scanner.hasNextInt()) {
+                fifthShipUnlocked = scanner.nextInt() == 1;
             }
-            sc.close();
-        } catch (Exception e) {
+            scanner.close();
+        } catch (Exception error) {
         }
         if (unlockedChapters < 1) {
             unlockedChapters = 1;
@@ -48,12 +49,12 @@ public class Progress {
 
     static void saveAll() {
         try {
-            PrintWriter pw = new PrintWriter(FILE);
-            pw.println(unlockedChapters);
-            pw.println(1);
-            pw.println(fifthShipUnlocked ? 1 : 0);
-            pw.close();
-        } catch (Exception e) {
+            PrintWriter writer = new PrintWriter(FILE);
+            writer.println(unlockedChapters);
+            writer.println(1);
+            writer.println(fifthShipUnlocked ? 1 : 0);
+            writer.close();
+        } catch (Exception error) {
             System.out.println("Ilerleme kaydedilemedi");
         }
     }
@@ -63,17 +64,17 @@ public class Progress {
         return unlockedChapters;
     }
 
-    public static void unlock(int n) {
+    public static void unlock(int chapterNumber) {
         ensureLoaded();
-        if (n > CAMPAIGN_COMPLETE) {
-            n = CAMPAIGN_COMPLETE;
+        if (chapterNumber > CAMPAIGN_COMPLETE) {
+            chapterNumber = CAMPAIGN_COMPLETE;
         }
         boolean changed = false;
-        if (n > unlockedChapters) {
-            unlockedChapters = n;
+        if (chapterNumber > unlockedChapters) {
+            unlockedChapters = chapterNumber;
             changed = true;
         }
-        if (n >= CAMPAIGN_COMPLETE && !fifthShipUnlocked) {
+        if (chapterNumber >= CAMPAIGN_COMPLETE && !fifthShipUnlocked) {
             fifthShipUnlocked = true;
             changed = true;
         }

@@ -4,26 +4,27 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 
+/** Dusman yaratik. */
 public class Alien {
 
     public static final int WIDTH = 33;
     public static final int HEIGHT = 18;
 
-    double x, y, homeX, homeY;
+    double positionX, positionY, homeX, homeY;
     double diveSpeed = 4;
-    int type, points, hp, maxHp, flash, state;
+    int type, points, health, maxHp, flash, state;
     boolean minion = false;
     boolean dead = false;
 
-    public Alien(double x, double y, int type) {
-        this(x, y, type, 1.0);
+    public Alien(double positionX, double positionY, int type) {
+        this(positionX, positionY, type, 1.0);
     }
 
-    public Alien(double x, double y, int type, double hpMult) {
-        this.x = x;
-        this.y = y;
-        homeX = x;
-        homeY = y;
+    public Alien(double positionX, double positionY, int type, double hpMult) {
+        this.positionX = positionX;
+        this.positionY = positionY;
+        homeX = positionX;
+        homeY = positionY;
         this.type = type;
         int baseHp = 14;
         if (type == 0) {
@@ -51,64 +52,66 @@ public class Alien {
             points = 60;
             baseHp = 32;
         }
-        hp = Math.max(6, (int) Math.round(baseHp * hpMult));
-        maxHp = hp;
+        health = Math.max(6, (int) Math.round(baseHp * hpMult));
+        maxHp = health;
     }
 
-    public boolean hit(int dmg) {
-        hp -= dmg;
+    public boolean hit(int damage) {
+        health -= damage;
         flash = 5;
-        return hp <= 0;
+        return health <= 0;
     }
 
+    // Her karede cagrilir: durumu bir adim ilerletir.
     public void update(double targetX, double f) {
         if (flash > 0) {
             flash--;
         }
         if (state == 0) {
-            x = homeX;
-            y = homeY;
+            positionX = homeX;
+            positionY = homeY;
         } else if (state == 1) {
-            y += diveSpeed * f;
-            double vx = (targetX - x - WIDTH / 2) * 0.03;
-            vx = Math.max(-3, Math.min(3, vx));
-            x += (vx + Math.sin(y / 25.0) * 1.5) * f;
-            if (y > AbyssDefender.H + 30) {
+            positionY += diveSpeed * f;
+            double velocityX = (targetX - positionX - WIDTH / 2) * 0.03;
+            velocityX = Math.max(-3, Math.min(3, velocityX));
+            positionX += (velocityX + Math.sin(positionY / 25.0) * 1.5) * f;
+            if (positionY > AbyssDefender.SCREEN_HEIGHT + 30) {
                 if (minion) {
                     dead = true;
                 } else {
                     state = 2;
-                    y = -30;
-                    x = homeX;
+                    positionY = -30;
+                    positionX = homeX;
                 }
             }
         } else {
-            x += (homeX - x) * 0.1 * f;
-            y += (homeY - y) * 0.08 * f;
-            if (Math.abs(homeX - x) < 2 && Math.abs(homeY - y) < 2) {
+            positionX += (homeX - positionX) * 0.1 * f;
+            positionY += (homeY - positionY) * 0.08 * f;
+            if (Math.abs(homeX - positionX) < 2 && Math.abs(homeY - positionY) < 2) {
                 state = 0;
             }
         }
     }
 
     public Rectangle getBounds() {
-        return new Rectangle((int) x, (int) y, WIDTH, HEIGHT);
+        return new Rectangle((int) positionX, (int) positionY, WIDTH, HEIGHT);
     }
 
-    public void draw(Graphics2D g, int frame) {
-        int bob = (state == 0 && (frame / 20) % 2 == 0) ? 2 : 0;
-        g.drawImage(Sprites.getEnemy(type, (frame / 15) % 2), (int) x, (int) y + bob, null);
+    // Bu nesneyi ekrana cizer.
+    public void draw(Graphics2D graphics, int frame) {
+        int bobOffset = (state == 0 && (frame / 20) % 2 == 0) ? 2 : 0;
+        graphics.drawImage(Sprites.getEnemy(type, (frame / 15) % 2), (int) positionX, (int) positionY + bobOffset, null);
         if (flash > 0) {
-            g.drawImage(Sprites.getEnemyWhite(type), (int) x, (int) y + bob, null);
+            graphics.drawImage(Sprites.getEnemyWhite(type), (int) positionX, (int) positionY + bobOffset, null);
         }
-        if (hp < maxHp) {
-            int bw = 24;
-            int bx = (int) x + (WIDTH - bw) / 2;
-            int by = (int) y + bob - 6;
-            g.setColor(new Color(20, 20, 40, 180));
-            g.fillRect(bx, by, bw, 3);
-            g.setColor(new Color(255, 90, 90));
-            g.fillRect(bx, by, Math.max(2, bw * hp / maxHp), 3);
+        if (health < maxHp) {
+            int barWidth = 24;
+            int barX = (int) positionX + (WIDTH - barWidth) / 2;
+            int barY = (int) positionY + bobOffset - 6;
+            graphics.setColor(new Color(20, 20, 40, 180));
+            graphics.fillRect(barX, barY, barWidth, 3);
+            graphics.setColor(new Color(255, 90, 90));
+            graphics.fillRect(barX, barY, Math.max(2, barWidth * health / maxHp), 3);
         }
     }
 }

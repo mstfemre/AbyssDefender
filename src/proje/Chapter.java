@@ -2,6 +2,7 @@ package proje;
 
 import java.awt.Color;
 
+/** Bir hikaye bolumunun verileri. */
 public class Chapter {
 
     String oceanTitle;
@@ -63,7 +64,7 @@ public class Chapter {
         c.oceanTitle = "MIDNIGHT ZONE";
         c.oceanStory = "Eight ancient arms rise from the black water.";
         c.oceanBoss = "THE KRAKEN";
-        c.bossType = Boss.EYE;
+        c.bossType = Boss.EYE_TYPE;
         c.oceanColor = new Color(165, 90, 245);
         c.speed = 0.75;
         c.waves = new String[][]{

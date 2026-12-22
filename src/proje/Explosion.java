@@ -5,20 +5,21 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.Random;
 
+/** Patlama parcacik efekti. */
 public class Explosion {
 
-    static Random rnd = new Random();
+    static Random random = new Random();
 
     double[] x, y, vx, vy;
     int[] size;
     int life;
     int maxLife;
-    double cx, cy;
+    double centerX, centerY;
     Color rock;
 
-    public Explosion(double cx, double cy, int count, Color rock) {
-        this.cx = cx;
-        this.cy = cy;
+    public Explosion(double centerX, double centerY, int count, Color rock) {
+        this.centerX = centerX;
+        this.centerY = centerY;
         this.rock = rock;
         x = new double[count];
         y = new double[count];
@@ -26,18 +27,19 @@ public class Explosion {
         vy = new double[count];
         size = new int[count];
         for (int i = 0; i < count; i++) {
-            double a = rnd.nextDouble() * Math.PI * 2;
-            double s = 0.5 + rnd.nextDouble() * 4;
-            x[i] = cx;
-            y[i] = cy;
-            vx[i] = Math.cos(a) * s;
-            vy[i] = Math.sin(a) * s;
-            size[i] = 3 + rnd.nextInt(3) * 2;
+            double angle = random.nextDouble() * Math.PI * 2;
+            double speed = 0.5 + random.nextDouble() * 4;
+            x[i] = centerX;
+            y[i] = centerY;
+            vx[i] = Math.cos(angle) * speed;
+            vy[i] = Math.sin(angle) * speed;
+            size[i] = 3 + random.nextInt(3) * 2;
         }
         maxLife = 40;
         life = maxLife;
     }
 
+    // Her karede cagrilir: durumu bir adim ilerletir.
     public boolean update() {
         boolean bubbles = rock == null;
         for (int i = 0; i < x.length; i++) {
@@ -50,60 +52,61 @@ public class Explosion {
         return life > 0;
     }
 
-    public void draw(Graphics2D g) {
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        drawParts(g);
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+    // Bu nesneyi ekrana cizer.
+    public void draw(Graphics2D graphics) {
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawParts(graphics);
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
     }
 
-    void drawParts(Graphics2D g) {
-        double t = (double) life / maxLife;
+    void drawParts(Graphics2D graphics) {
+        double lifeRatio = (double) life / maxLife;
         if (life > maxLife - 6 && rock == null) {
-            int rad = (maxLife - life) * 5 + 6;
-            g.setColor(new Color(180, 245, 255, 145));
-            g.drawOval((int) cx - rad, (int) cy - rad, rad * 2, rad * 2);
-            g.setColor(new Color(220, 255, 255, 90));
-            g.fillOval((int) cx - rad / 2, (int) cy - rad / 2, rad, rad);
+            int radius = (maxLife - life) * 5 + 6;
+            graphics.setColor(new Color(180, 245, 255, 145));
+            graphics.drawOval((int) centerX - radius, (int) centerY - radius, radius * 2, radius * 2);
+            graphics.setColor(new Color(220, 255, 255, 90));
+            graphics.fillOval((int) centerX - radius / 2, (int) centerY - radius / 2, radius, radius);
         }
         if (rock == null) {
-            int alpha = Math.min(230, (int) (t * 240));
+            int alpha = Math.min(230, (int) (lifeRatio * 240));
             for (int i = 0; i < x.length; i++) {
-                int s = size[i] + 1;
-                int px = (int) x[i];
-                int py = (int) y[i];
-                g.setColor(new Color(145, 235, 255, alpha));
-                g.drawOval(px, py, s, s);
-                g.setColor(new Color(240, 255, 255, alpha));
-                g.fillRect(px + 1, py + 1, 2, 2);
+                int particleSize = size[i] + 1;
+                int particleX = (int) x[i];
+                int particleY = (int) y[i];
+                graphics.setColor(new Color(145, 235, 255, alpha));
+                graphics.drawOval(particleX, particleY, particleSize, particleSize);
+                graphics.setColor(new Color(240, 255, 255, alpha));
+                graphics.fillRect(particleX + 1, particleY + 1, 2, 2);
             }
             return;
         }
 
-        Color c;
+        Color color;
         if (rock != null) {
-            if (t > 0.5) {
-                c = rock;
+            if (lifeRatio > 0.5) {
+                color = rock;
             } else {
-                c = rock.darker();
+                color = rock.darker();
             }
-        } else if (t > 0.75) {
-            c = new Color(255, 255, 200);
-        } else if (t > 0.5) {
-            c = new Color(255, 210, 60);
-        } else if (t > 0.25) {
-            c = new Color(255, 120, 30);
+        } else if (lifeRatio > 0.75) {
+            color = new Color(255, 255, 200);
+        } else if (lifeRatio > 0.5) {
+            color = new Color(255, 210, 60);
+        } else if (lifeRatio > 0.25) {
+            color = new Color(255, 120, 30);
         } else {
-            c = new Color(180, 40, 30);
+            color = new Color(180, 40, 30);
         }
-        g.setColor(c);
+        graphics.setColor(color);
         for (int i = 0; i < x.length; i++) {
-            int s = size[i];
-            if (t < 0.4 && s > 3) {
-                s = s - 2;
+            int particleSize = size[i];
+            if (lifeRatio < 0.4 && particleSize > 3) {
+                particleSize = particleSize - 2;
             }
-            int px = ((int) x[i] / 3) * 3;
-            int py = ((int) y[i] / 3) * 3;
-            g.fillRect(px, py, s, s);
+            int particleX = ((int) x[i] / 3) * 3;
+            int particleY = ((int) y[i] / 3) * 3;
+            graphics.fillRect(particleX, particleY, particleSize, particleSize);
         }
     }
 }

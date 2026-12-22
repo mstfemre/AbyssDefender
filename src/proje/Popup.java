@@ -4,35 +4,38 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 
+/** Ekranda yukari suzulen kisa yazi (hasar miktari gibi). */
 public class Popup {
 
     static Font font = new Font(Font.MONOSPACED, Font.BOLD, 14);
 
-    double x, y;
+    double positionX, positionY;
     String text;
     Color color;
     int life = 50;
 
-    public Popup(double x, double y, String text, Color color) {
-        this.x = x;
-        this.y = y;
+    public Popup(double positionX, double positionY, String text, Color color) {
+        this.positionX = positionX;
+        this.positionY = positionY;
         this.text = text;
         this.color = color;
     }
 
+    // Her karede cagrilir: durumu bir adim ilerletir.
     public boolean update() {
-        y -= 0.8;
+        positionY -= 0.8;
         life--;
         return life > 0;
     }
 
-    public void draw(Graphics2D g) {
-        int a = Math.min(255, life * 8);
-        g.setFont(font);
-        int w = g.getFontMetrics().stringWidth(text);
-        g.setColor(new Color(0, 0, 0, a / 2));
-        g.drawString(text, (int) x - w / 2 + 1, (int) y + 1);
-        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), a));
-        g.drawString(text, (int) x - w / 2, (int) y);
+    // Bu nesneyi ekrana cizer.
+    public void draw(Graphics2D graphics) {
+        int alpha = Math.min(255, life * 8);
+        graphics.setFont(font);
+        int textWidth = graphics.getFontMetrics().stringWidth(text);
+        graphics.setColor(new Color(0, 0, 0, alpha / 2));
+        graphics.drawString(text, (int) positionX - textWidth / 2 + 1, (int) positionY + 1);
+        graphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha));
+        graphics.drawString(text, (int) positionX - textWidth / 2, (int) positionY);
     }
 }

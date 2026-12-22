@@ -14,6 +14,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import javax.swing.JButton;
 
+/** Oyuna ozel piksel tarzi dugme. */
 public class PixelButton extends JButton implements MouseListener {
 
     Color accent;
@@ -34,26 +35,26 @@ public class PixelButton extends JButton implements MouseListener {
         addMouseListener(this);
     }
 
-    public void setChosen(boolean c) {
-        chosen = c;
+    public void setChosen(boolean shouldBeChosen) {
+        chosen = shouldBeChosen;
         repaint();
     }
 
-    public static Polygon chamfer(int x, int y, int w, int h, int c) {
-        int[] xs = {x + c, x + w, x + w, x + w - c, x, x};
-        int[] ys = {y, y, y + h - c, y + h, y + h, y + c};
-        return new Polygon(xs, ys, 6);
+    public static Polygon chamfer(int drawX, int drawY, int width, int height, int cornerSize) {
+        int[] xPoints = {drawX + cornerSize, drawX + width, drawX + width, drawX + width - cornerSize, drawX, drawX};
+        int[] yPoints = {drawY, drawY, drawY + height - cornerSize, drawY + height, drawY + height, drawY + cornerSize};
+        return new Polygon(xPoints, yPoints, 6);
     }
 
     static final Font LABEL = new Font(Font.MONOSPACED, Font.BOLD, 12);
     static final Font BODY = new Font(Font.MONOSPACED, Font.BOLD, 14);
-    static final Color INK = new Color(3, 10, 27);
+    static final Color INK_COLOR = new Color(3, 10, 27);
     static final Color LIGHT = new Color(226, 247, 255);
     static final Color MUTED = new Color(168, 201, 225);
     static final Color AQUA = new Color(80, 245, 222);
-    static final Color ICE = new Color(126, 199, 255);
-    static final Color SEA = new Color(4, 24, 40, 224);
-    static final Color SKY = new Color(14, 15, 48, 224);
+    static final Color ICE_COLOR = new Color(126, 199, 255);
+    static final Color SEA_COLOR = new Color(4, 24, 40, 224);
+    static final Color SKY_COLOR = new Color(14, 15, 48, 224);
     static final Color TEAL = new Color(16, 65, 81);
     static final Color INDIGO = new Color(44, 43, 98);
 
@@ -72,56 +73,57 @@ public class PixelButton extends JButton implements MouseListener {
         return TEAL;
     }
 
-    static BufferedImage layer(int w, int h) {
-        return new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB_PRE);
+    static BufferedImage layer(int width, int height) {
+        return new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB_PRE);
     }
 
-    static Graphics2D painter(BufferedImage img) {
-        Graphics2D g = img.createGraphics();
-        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        return g;
+    static Graphics2D painter(BufferedImage image) {
+        Graphics2D graphics = image.createGraphics();
+        graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        return graphics;
     }
 
-    static void panel(Graphics2D g, int x, int y, int w, int h, Color edge, int header) {
-        Polygon outline = chamfer(x, y, w - 1, h - 1, 9);
-        g.setColor(SEA);
-        g.fillPolygon(outline);
+    static void panel(Graphics2D graphics, int drawX, int drawY, int width, int height, Color edge, int header) {
+        Polygon outline = chamfer(drawX, drawY, width - 1, height - 1, 9);
+        graphics.setColor(SEA_COLOR);
+        graphics.fillPolygon(outline);
         if (header > 0) {
-            g.setColor(band());
-            g.fillPolygon(chamfer(x + 3, y + 3, w - 7, header, 7));
+            graphics.setColor(band());
+            graphics.fillPolygon(chamfer(drawX + 3, drawY + 3, width - 7, header, 7));
         }
-        g.setColor(edge);
-        g.drawPolygon(outline);
-        g.fillRect(x + 10, y + 1, 22, 2);
-        g.fillRect(x + w - 32, y + h - 3, 22, 2);
+        graphics.setColor(edge);
+        graphics.drawPolygon(outline);
+        graphics.fillRect(drawX + 10, drawY + 1, 22, 2);
+        graphics.fillRect(drawX + width - 32, drawY + height - 3, 22, 2);
     }
 
-    static void bar(Graphics2D g, int x, int y, int w, int h, double ratio, Color color) {
-        int fill = (int) (w * Math.min(1, Math.max(0, ratio)));
-        g.setColor(color);
-        g.fillRect(x, y, fill, h);
+    static void bar(Graphics2D graphics, int drawX, int drawY, int width, int height, double ratio, Color color) {
+        int fill = (int) (width * Math.min(1, Math.max(0, ratio)));
+        graphics.setColor(color);
+        graphics.fillRect(drawX, drawY, fill, height);
     }
 
-    static void label(Graphics2D g, String str, int cx, int y, Color color) {
-        int x = cx - g.getFontMetrics().stringWidth(str) / 2;
-        g.setColor(INK);
-        g.drawString(str, x + 1, y + 2);
-        g.setColor(color);
-        g.drawString(str, x, y);
+    static void label(Graphics2D graphics, String message, int centerX, int drawY, Color color) {
+        int textX = centerX - graphics.getFontMetrics().stringWidth(message) / 2;
+        graphics.setColor(INK_COLOR);
+        graphics.drawString(message, textX + 1, drawY + 2);
+        graphics.setColor(color);
+        graphics.drawString(message, textX, drawY);
     }
 
-    protected void paintComponent(Graphics g) {
-        int w = getWidth();
-        int h = getHeight();
-        if (w < 1 || h < 1) {
+    // Swing tarafindan cagrilir: ekranin tamamini cizer.
+    protected void paintComponent(Graphics baseGraphics) {
+        int width = getWidth();
+        int height = getHeight();
+        if (width < 1 || height < 1) {
             return;
         }
-        boolean hot = isEnabled() && (hover || hasFocus());
+        boolean isHovered = isEnabled() && (hover || hasFocus());
         boolean down = getModel().isArmed() && getModel().isPressed();
-        int state = (hot ? 1 : 0) + (down ? 2 : 0) + (chosen ? 4 : 0) + (isEnabled() ? 8 : 0);
+        int state = (isHovered ? 1 : 0) + (down ? 2 : 0) + (chosen ? 4 : 0) + (isEnabled() ? 8 : 0);
         Color color = primary ? highlight() : accent;
-        if (face == null || face.getWidth() != w || face.getHeight() != h) {
-            face = layer(w, h);
+        if (face == null || face.getWidth() != width || face.getHeight() != height) {
+            face = layer(width, height);
             faceState = -1;
         }
         if (state != faceState || faceColor != color
@@ -130,71 +132,71 @@ public class PixelButton extends JButton implements MouseListener {
             caption = getText();
             faceColor = color;
             faceFont = getFont();
-            Graphics2D b = painter(face);
-            b.setBackground(new Color(0, true));
-            b.clearRect(0, 0, w, h);
-            drawFace(b, w, h - 2, hot, down, color);
-            b.dispose();
+            Graphics2D bufferGraphics = painter(face);
+            bufferGraphics.setBackground(new Color(0, true));
+            bufferGraphics.clearRect(0, 0, width, height);
+            drawFace(bufferGraphics, width, height - 2, isHovered, down, color);
+            bufferGraphics.dispose();
         }
-        g.drawImage(face, 0, down ? 2 : 0, null);
+        baseGraphics.drawImage(face, 0, down ? 2 : 0, null);
     }
 
-    void drawFace(Graphics2D g, int w, int h, boolean hot, boolean down, Color color) {
-        Polygon p = chamfer(2, 2, w - 5, h - 5, Math.min(10, h / 4));
-        if (hot || chosen || down) {
-            g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 85));
-            g.setStroke(new BasicStroke(5));
-            g.drawPolygon(p);
+    void drawFace(Graphics2D graphics, int width, int height, boolean isHovered, boolean down, Color color) {
+        Polygon outline = chamfer(2, 2, width - 5, height - 5, Math.min(10, height / 4));
+        if (isHovered || chosen || down) {
+            graphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 85));
+            graphics.setStroke(new BasicStroke(5));
+            graphics.drawPolygon(outline);
         }
-        g.setColor(primary ? band() : INK);
-        g.fillPolygon(p);
-        if (chosen || hot || down) {
-            g.setColor(down ? LIGHT : chosen ? color : new Color(color.getRed(), color.getGreen(), color.getBlue(), 88));
-            g.fillPolygon(p);
+        graphics.setColor(primary ? band() : INK_COLOR);
+        graphics.fillPolygon(outline);
+        if (chosen || isHovered || down) {
+            graphics.setColor(down ? LIGHT : chosen ? color : new Color(color.getRed(), color.getGreen(), color.getBlue(), 88));
+            graphics.fillPolygon(outline);
         }
-        g.setStroke(new BasicStroke(primary || hot || chosen ? 2 : 1));
-        g.setColor(hot || down ? Color.WHITE : color);
-        g.drawPolygon(p);
+        graphics.setStroke(new BasicStroke(primary || isHovered || chosen ? 2 : 1));
+        graphics.setColor(isHovered || down ? Color.WHITE : color);
+        graphics.drawPolygon(outline);
         if (primary) {
             for (int i = 0; i < 3; i++) {
                 int offset = 14 + i * 3;
-                int len = 14 - i * 4;
-                g.fillRect(offset, (h - len) / 2, 2, len);
-                g.fillRect(w - offset - 2, (h - len) / 2, 2, len);
+                int length = 14 - i * 4;
+                graphics.fillRect(offset, (height - length) / 2, 2, length);
+                graphics.fillRect(width - offset - 2, (height - length) / 2, 2, length);
             }
-        } else if (hot) {
-            g.fillRect(6, h - 9, 4, 4);
-            g.fillRect(w - 10, 5, 4, 4);
+        } else if (isHovered) {
+            graphics.fillRect(6, height - 9, 4, 4);
+            graphics.fillRect(width - 10, 5, 4, 4);
         }
-        g.setFont(getFont());
-        FontMetrics fm = g.getFontMetrics();
-        int y = (h + fm.getAscent() - fm.getDescent()) / 2;
+        graphics.setFont(getFont());
+        FontMetrics fontMetrics = graphics.getFontMetrics();
+        int drawY = (height + fontMetrics.getAscent() - fontMetrics.getDescent()) / 2;
         if (isEnabled() && (down || chosen)) {
-            g.setColor(INK);
-            g.drawString(caption, w / 2 - fm.stringWidth(caption) / 2, y);
+            graphics.setColor(INK_COLOR);
+            graphics.drawString(caption, width / 2 - fontMetrics.stringWidth(caption) / 2, drawY);
         } else {
-            label(g, caption, w / 2, y, !isEnabled() ? Color.GRAY : hot ? Color.WHITE : LIGHT);
+            label(graphics, caption, width / 2, drawY, !isEnabled() ? Color.GRAY : isHovered ? Color.WHITE : LIGHT);
         }
     }
 
-    public void mouseEntered(MouseEvent e) {
+    public void mouseEntered(MouseEvent event) {
         hover = true;
         Sound.play("hover");
         repaint();
     }
 
-    public void mouseExited(MouseEvent e) {
+    public void mouseExited(MouseEvent event) {
         hover = false;
         repaint();
     }
 
-    public void mouseClicked(MouseEvent e) {
+    public void mouseClicked(MouseEvent event) {
     }
 
-    public void mousePressed(MouseEvent e) {
+    public void mousePressed(MouseEvent event) {
         Sound.play("click");
     }
 
-    public void mouseReleased(MouseEvent e) {
+    public void mouseReleased(MouseEvent event) {
     }
 }

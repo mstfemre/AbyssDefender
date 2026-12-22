@@ -6,95 +6,96 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 
+/** Kaya engeli: boyutuna gore cani vardir, mermiyi durdurur. */
 public class Asteroid {
 
-    static Random rnd = new Random();
+    static Random random = new Random();
 
-    double x, y, vx, vy;
+    double positionX, positionY, velocityX, velocityY;
     int size;
-    int px;
-    int hp;
-    BufferedImage img;
+    int sizePixels;
+    int health;
+    BufferedImage image;
 
-    public Asteroid(int size, double x, double y, double vx, double vy) {
+    public Asteroid(int size, double positionX, double positionY, double velocityX, double velocityY) {
         this.size = size;
-        this.x = x;
-        this.y = y;
-        this.vx = vx;
-        this.vy = vy;
+        this.positionX = positionX;
+        this.positionY = positionY;
+        this.velocityX = velocityX;
+        this.velocityY = velocityY;
         if (size == 0) {
-            px = 24;
-            hp = 10;
+            sizePixels = 24;
+            health = 10;
         } else if (size == 1) {
-            px = 39;
-            hp = 18;
+            sizePixels = 39;
+            health = 18;
         } else {
-            px = 63;
-            hp = 28;
+            sizePixels = 63;
+            health = 28;
         }
-        img = makeImage();
+        image = makeImage();
     }
 
     public int contactDamage() {
         return 12 + size * 9;
     }
 
-    public boolean hit(int dmg) {
-        hp -= dmg;
-        return hp <= 0;
+    public boolean hit(int damage) {
+        health -= damage;
+        return health <= 0;
     }
 
     BufferedImage makeImage() {
-        int n = px / 3;
-        BufferedImage im = new BufferedImage(px, px, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = im.createGraphics();
+        int gridSize = sizePixels / 3;
+        BufferedImage image = new BufferedImage(sizePixels, sizePixels, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
 
-        int r, gr, b;
-        if (rnd.nextBoolean()) {
-            r = 68;
-            gr = 112;
-            b = 118;
+        int red, green, blue;
+        if (random.nextBoolean()) {
+            red = 68;
+            green = 112;
+            blue = 118;
         } else {
-            r = 82;
-            gr = 102;
-            b = 92;
+            red = 82;
+            green = 102;
+            blue = 92;
         }
 
-        double a1 = rnd.nextDouble() * 6.28;
-        double a2 = rnd.nextDouble() * 6.28;
-        double[] cx = new double[3];
-        double[] cy = new double[3];
-        double[] cr = new double[3];
-        for (int i = 0; i < 3; i++) {
-            cx[i] = n * (0.3 + rnd.nextDouble() * 0.4);
-            cy[i] = n * (0.3 + rnd.nextDouble() * 0.4);
-            cr[i] = n * (0.08 + rnd.nextDouble() * 0.1);
+        double phaseOne = random.nextDouble() * 6.28;
+        double phaseTwo = random.nextDouble() * 6.28;
+        double[] craterX = new double[3];
+        double[] craterY = new double[3];
+        double[] craterRadius = new double[3];
+        for (int craterIndex = 0; craterIndex < 3; craterIndex++) {
+            craterX[craterIndex] = gridSize * (0.3 + random.nextDouble() * 0.4);
+            craterY[craterIndex] = gridSize * (0.3 + random.nextDouble() * 0.4);
+            craterRadius[craterIndex] = gridSize * (0.08 + random.nextDouble() * 0.1);
         }
 
-        double c = (n - 1) / 2.0;
-        for (int yy = 0; yy < n; yy++) {
-            for (int xx = 0; xx < n; xx++) {
-                double dx = xx - c;
-                double dy = yy - c;
-                double dist = Math.sqrt(dx * dx + dy * dy);
-                double ang = Math.atan2(dy, dx);
-                double edge = c * (0.82 + 0.1 * Math.sin(ang * 3 + a1) + 0.07 * Math.sin(ang * 5 + a2));
+        double center = (gridSize - 1) / 2.0;
+        for (int row = 0; row < gridSize; row++) {
+            for (int column = 0; column < gridSize; column++) {
+                double offsetX = column - center;
+                double offsetY = row - center;
+                double dist = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+                double angle = Math.atan2(offsetY, offsetX);
+                double edge = center * (0.82 + 0.1 * Math.sin(angle * 3 + phaseOne) + 0.07 * Math.sin(angle * 5 + phaseTwo));
                 if (dist > edge) {
                     continue;
                 }
-                double light = 1.0 - (dx + dy) / (2.5 * c);
+                double light = 1.0 - (offsetX + offsetY) / (2.5 * center);
                 if (dist > edge - 1.2) {
                     light -= 0.35;
                 }
                 boolean mossSpot = false;
-                for (int i = 0; i < 3; i++) {
-                    double ex = xx - cx[i];
-                    double ey = yy - cy[i];
-                    if (ex * ex + ey * ey < cr[i] * cr[i]) {
+                for (int craterIndex = 0; craterIndex < 3; craterIndex++) {
+                    double deltaCraterX = column - craterX[craterIndex];
+                    double deltaCraterY = row - craterY[craterIndex];
+                    if (deltaCraterX * deltaCraterX + deltaCraterY * deltaCraterY < craterRadius[craterIndex] * craterRadius[craterIndex]) {
                         mossSpot = true;
                     }
                 }
-                if (rnd.nextInt(9) == 0) {
+                if (random.nextInt(9) == 0) {
                     light -= 0.12;
                 }
                 if (light < 0.3) {
@@ -104,56 +105,58 @@ public class Asteroid {
                     light = 1.4;
                 }
                 if (mossSpot) {
-                    if ((xx + yy) % 3 == 0) {
-                        g.setColor(new Color(clamp(220 * light), clamp(105 * light), clamp(135 * light)));
+                    if ((column + row) % 3 == 0) {
+                        graphics.setColor(new Color(clamp(220 * light), clamp(105 * light), clamp(135 * light)));
                     } else {
-                        g.setColor(new Color(clamp(45 * light), clamp(165 * light), clamp(120 * light)));
+                        graphics.setColor(new Color(clamp(45 * light), clamp(165 * light), clamp(120 * light)));
                     }
                 } else {
-                    g.setColor(new Color(clamp(r * light), clamp(gr * light), clamp(b * light)));
+                    graphics.setColor(new Color(clamp(red * light), clamp(green * light), clamp(blue * light)));
                 }
-                g.fillRect(xx * 3, yy * 3, 3, 3);
+                graphics.fillRect(column * 3, row * 3, 3, 3);
             }
         }
-        g.dispose();
-        return im;
+        graphics.dispose();
+        return image;
     }
 
-    int clamp(double v) {
-        if (v > 255) {
+    int clamp(double value) {
+        if (value > 255) {
             return 255;
         }
-        if (v < 0) {
+        if (value < 0) {
             return 0;
         }
-        return (int) v;
+        return (int) value;
     }
 
+    // Her karede cagrilir: durumu bir adim ilerletir.
     public void update(double f) {
-        x += vx * f;
-        y += vy * f;
-        if (x < 0 && vx < 0) {
-            vx = -vx;
+        positionX += velocityX * f;
+        positionY += velocityY * f;
+        if (positionX < 0 && velocityX < 0) {
+            velocityX = -velocityX;
         }
-        if (x + px > AbyssDefender.W && vx > 0) {
-            vx = -vx;
+        if (positionX + sizePixels > AbyssDefender.SCREEN_WIDTH && velocityX > 0) {
+            velocityX = -velocityX;
         }
     }
 
     public boolean isOut() {
-        return y > AbyssDefender.H + 10;
+        return positionY > AbyssDefender.SCREEN_HEIGHT + 10;
     }
 
     public Rectangle getBounds() {
-        int m = px / 6;
-        return new Rectangle((int) x + m, (int) y + m, px - 2 * m, px - 2 * m);
+        int margin = sizePixels / 6;
+        return new Rectangle((int) positionX + margin, (int) positionY + margin, sizePixels - 2 * margin, sizePixels - 2 * margin);
     }
 
     public Color getColor() {
-        return new Color(img.getRGB(px / 2, px / 2));
+        return new Color(image.getRGB(sizePixels / 2, sizePixels / 2));
     }
 
-    public void draw(Graphics2D g) {
-        g.drawImage(img, (int) x, (int) y, null);
+    // Bu nesneyi ekrana cizer.
+    public void draw(Graphics2D graphics) {
+        graphics.drawImage(image, (int) positionX, (int) positionY, null);
     }
 }

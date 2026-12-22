@@ -7,20 +7,21 @@ import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.SourceDataLine;
 
+/** Ses efektlerini ve muzigi calar (karistirici). */
 public class Sound implements Runnable {
 
-    public static final int SR = 22050;
+    public static final int SAMPLE_RATE = 22050;
     static final float MUSIC_VOL = 0.45f;
     static final float SFX_VOL = 0.9f;
 
     static Sound engine;
-    static volatile HashMap<String, short[]> sfx;
+    static volatile HashMap<String, short[]> soundEffects;
     static HashMap<String, Long> last = new HashMap<String, Long>();
     static volatile boolean muted = false;
     static String wanted = null;
     static String current = null;
 
-    volatile boolean ok = true;
+    volatile boolean isReady = true;
     volatile boolean duck = false;
     volatile short[] pendingMusic;
     volatile boolean pendingLoop;
@@ -32,17 +33,17 @@ public class Sound implements Runnable {
     int musicPos;
     boolean loop;
     float fadeIn = 1;
-    short[] old;
+    short[] previous;
     int oldPos;
     float oldFade;
     float duckLevel = 1;
 
     static class Voice {
-        short[] d;
-        int p = 0;
+        short[] samples;
+        int position = 0;
 
-        Voice(short[] d) {
-            this.d = d;
+        Voice(short[] samples) {
+            this.samples = samples;
         }
     }
 
@@ -51,77 +52,77 @@ public class Sound implements Runnable {
             return;
         }
         if (AbyssDefender.WEB) {
-            sfx = new HashMap<String, short[]>();
-            Thread g = new Thread(new Runnable() {
+            soundEffects = new HashMap<String, short[]>();
+            Thread generatorThread = new Thread(new Runnable() {
                 public void run() {
                     try {
                         Thread.sleep(1500);
-                    } catch (InterruptedException e) {
+                    } catch (InterruptedException error) {
                     }
-                    sfx = Synth.makeSfx();
+                    soundEffects = Synth.makeSfx();
                 }
             }, "sfx-maker");
-            g.setDaemon(true);
-            g.start();
+            generatorThread.setDaemon(true);
+            generatorThread.start();
         } else {
-            sfx = Synth.makeSfx();
+            soundEffects = Synth.makeSfx();
         }
         engine = new Sound();
-        Thread t = new Thread(engine, "audio");
-        t.setDaemon(true);
-        t.start();
+        Thread mixerThread = new Thread(engine, "audio");
+        mixerThread.setDaemon(true);
+        mixerThread.start();
         Music.preload();
     }
 
     public static void play(String name) {
-        if (engine == null || !engine.ok || muted) {
+        if (engine == null || !engine.isReady || muted) {
             return;
         }
         String variant = "o_" + name;
-        if (sfx.containsKey(variant)) {
+        if (soundEffects.containsKey(variant)) {
             name = variant;
         }
-        short[] d = sfx.get(name);
-        if (d == null) {
+        short[] samples = soundEffects.get(name);
+        if (samples == null) {
             return;
         }
-        long now = System.currentTimeMillis();
-        Long l = last.get(name);
-        if (l != null && now - l < 40) {
+        long currentTime = System.currentTimeMillis();
+        Long lastPlayed = last.get(name);
+        if (lastPlayed != null && currentTime - lastPlayed < 40) {
             return;
         }
-        last.put(name, now);
-        engine.queue.add(d);
+        last.put(name, currentTime);
+        engine.queue.add(samples);
     }
 
-    static boolean isLoop(String k) {
-        if (k.startsWith("o_")) {
-            k = k.substring(2);
+    static boolean isLoop(String soundName) {
+        if (soundName.startsWith("o_")) {
+            soundName = soundName.substring(2);
         }
-        return !(k.equals("clear") || k.equals("gameover") || k.equals("victory"));
+        return !(soundName.equals("clear") || soundName.equals("gameover") || soundName.equals("victory"));
     }
 
-    public static synchronized void music(String key) {
-        if (key != null && Music.hasTrack(key)) {
-            key = "o_" + key;
-            Music.request(key);
+    public static synchronized void music(String trackName) {
+        if (trackName != null && Music.hasTrack(trackName)) {
+            trackName = "o_" + trackName;
+            Music.request(trackName);
         }
-        wanted = key;
+        wanted = trackName;
         if (engine == null) {
             return;
         }
-        if (key == null) {
+        if (trackName == null) {
             current = null;
             engine.setMusic(null, false);
             return;
         }
-        if (key.equals(current) && isLoop(key)) {
+        if (trackName.equals(current) && isLoop(trackName)) {
             return;
         }
-        short[] d = Music.get(key);
-        if (d != null) {
-            current = key;
-            engine.setMusic(d, isLoop(key));
+        short[] samples = Music.get(trackName);
+        if (samples != null) {
+            current = trackName;
+            engine.setMusic(samples, isLoop(trackName));
         }
     }
 
@@ -136,45 +137,45 @@ public class Sound implements Runnable {
         muted = !muted;
     }
 
-    public static void setDuck(boolean d) {
+    public static void setDuck(boolean ducked) {
         if (engine != null) {
-            engine.duck = d;
+            engine.duck = ducked;
         }
     }
 
-    void setMusic(short[] d, boolean lp) {
-        pendingMusic = d;
-        pendingLoop = lp;
+    void setMusic(short[] samples, boolean loop) {
+        pendingMusic = samples;
+        pendingLoop = loop;
         changeMusic = true;
     }
 
     public void run() {
         SourceDataLine line;
         try {
-            AudioFormat f = new AudioFormat(SR, 16, 1, true, false);
-            line = AudioSystem.getSourceDataLine(f);
-            line.open(f, AbyssDefender.WEB ? 8192 : 4096);
+            AudioFormat format = new AudioFormat(SAMPLE_RATE, 16, 1, true, false);
+            line = AudioSystem.getSourceDataLine(format);
+            line.open(format, AbyssDefender.WEB ? 8192 : 4096);
             line.start();
-        } catch (Exception e) {
-            ok = false;
+        } catch (Exception error) {
+            isReady = false;
             System.out.println("Ses cihazi acilamadi");
             return;
         }
-        int n = AbyssDefender.WEB ? 512 : 256;
-        int msh = Music.SR == SR ? 0 : 1;
-        float[] mix = new float[n];
-        byte[] out = new byte[n * 2];
+        int byteCount = AbyssDefender.WEB ? 512 : 256;
+        int musicShort = Music.SAMPLE_RATE == SAMPLE_RATE ? 0 : 1;
+        float[] mixBuffer = new float[byteCount];
+        byte[] output = new byte[byteCount * 2];
         while (true) {
-            short[] q = queue.poll();
-            while (q != null) {
+            short[] queuedSamples = queue.poll();
+            while (queuedSamples != null) {
                 if (voices.size() < 24) {
-                    voices.add(new Voice(q));
+                    voices.add(new Voice(queuedSamples));
                 }
-                q = queue.poll();
+                queuedSamples = queue.poll();
             }
             if (changeMusic) {
                 changeMusic = false;
-                old = music;
+                previous = music;
                 oldPos = musicPos;
                 oldFade = 1;
                 music = pendingMusic;
@@ -186,12 +187,12 @@ public class Sound implements Runnable {
             if (duck) {
                 target = 0.3f;
             }
-            for (int i = 0; i < n; i++) {
-                float s = 0;
+            for (int i = 0; i < byteCount; i++) {
+                float sample = 0;
                 if (music != null) {
-                    s += music[musicPos >> msh] / 32768f * MUSIC_VOL * fadeIn * duckLevel;
+                    sample += music[musicPos >> musicShort] / 32768f * MUSIC_VOL * fadeIn * duckLevel;
                     musicPos++;
-                    if (musicPos >= (music.length << msh)) {
+                    if (musicPos >= (music.length << musicShort)) {
                         if (loop) {
                             musicPos = 0;
                         } else {
@@ -199,47 +200,47 @@ public class Sound implements Runnable {
                         }
                     }
                     if (fadeIn < 1) {
-                        fadeIn += 1f / (SR * 0.4f);
+                        fadeIn += 1f / (SAMPLE_RATE * 0.4f);
                         if (fadeIn > 1) {
                             fadeIn = 1;
                         }
                     }
                 }
-                if (old != null) {
-                    s += old[oldPos >> msh] / 32768f * MUSIC_VOL * oldFade * duckLevel;
+                if (previous != null) {
+                    sample += previous[oldPos >> musicShort] / 32768f * MUSIC_VOL * oldFade * duckLevel;
                     oldPos++;
-                    if (oldPos >= (old.length << msh)) {
+                    if (oldPos >= (previous.length << musicShort)) {
                         oldPos = 0;
                     }
-                    oldFade -= 1f / (SR * 0.5f);
+                    oldFade -= 1f / (SAMPLE_RATE * 0.5f);
                     if (oldFade <= 0) {
-                        old = null;
+                        previous = null;
                     }
                 }
                 duckLevel += (target - duckLevel) * 0.0005f;
-                mix[i] = s;
+                mixBuffer[i] = sample;
             }
-            for (int v = voices.size() - 1; v >= 0; v--) {
-                Voice vo = voices.get(v);
-                for (int i = 0; i < n && vo.p < vo.d.length; i++) {
-                    mix[i] += vo.d[vo.p] / 32768f * SFX_VOL;
-                    vo.p++;
+            for (int value = voices.size() - 1; value >= 0; value--) {
+                Voice voice = voices.get(value);
+                for (int i = 0; i < byteCount && voice.position < voice.samples.length; i++) {
+                    mixBuffer[i] += voice.samples[voice.position] / 32768f * SFX_VOL;
+                    voice.position++;
                 }
-                if (vo.p >= vo.d.length) {
-                    voices.remove(v);
+                if (voice.position >= voice.samples.length) {
+                    voices.remove(value);
                 }
             }
-            for (int i = 0; i < n; i++) {
-                float s = mix[i];
+            for (int i = 0; i < byteCount; i++) {
+                float sample = mixBuffer[i];
                 if (muted) {
-                    s = 0;
+                    sample = 0;
                 }
-                s = (float) Math.tanh(s);
-                int v = (int) (s * 32000);
-                out[i * 2] = (byte) v;
-                out[i * 2 + 1] = (byte) (v >> 8);
+                sample = (float) Math.tanh(sample);
+                int value = (int) (sample * 32000);
+                output[i * 2] = (byte) value;
+                output[i * 2 + 1] = (byte) (value >> 8);
             }
-            line.write(out, 0, out.length);
+            line.write(output, 0, output.length);
         }
     }
 }

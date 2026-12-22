@@ -25,6 +25,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
+/** Dalistan once denizalti secme ekrani. */
 public class HangarPanel extends JPanel implements ActionListener, KeyListener, MouseListener, MouseMotionListener {
 
     AbyssDefender frame;
@@ -50,7 +51,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
 
     public HangarPanel(AbyssDefender frame) {
         this.frame = frame;
-        setPreferredSize(new Dimension(AbyssDefender.W, AbyssDefender.H));
+        setPreferredSize(new Dimension(AbyssDefender.SCREEN_WIDTH, AbyssDefender.SCREEN_HEIGHT));
         setBackground(Color.BLACK);
         setLayout(null);
         setFocusable(true);
@@ -85,23 +86,23 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         launchButton.accent = cyan;
     }
 
-    public void open(int m, int d, int s1, int s2, int players, int ch) {
+    public void open(int gameMode, int difficultyLevel, int shipOne, int shipTwo, int players, int chapterNumber) {
         applyColors();
-        mode = m;
-        difficulty = d;
-        chapter = ch;
-        playerCount = m == DuelPanel.DUEL_MODE ? 2 : players;
-        selected1 = Progress.isShipUnlocked(s1) ? s1 : 0;
-        selected2 = Progress.isShipUnlocked(s2) ? s2 : 1;
-        launchButton.setText(m == DuelPanel.DUEL_MODE ? "FIGHT >" : "DIVE >");
+        mode = gameMode;
+        difficulty = difficultyLevel;
+        chapter = chapterNumber;
+        playerCount = gameMode == DuelPanel.DUEL_MODE ? 2 : players;
+        selected1 = Progress.isShipUnlocked(shipOne) ? shipOne : 0;
+        selected2 = Progress.isShipUnlocked(shipTwo) ? shipTwo : 1;
+        launchButton.setText(gameMode == DuelPanel.DUEL_MODE ? "FIGHT >" : "DIVE >");
         tick = 0;
         timer.start();
     }
 
-    int stepUnlocked(int cur, int dir) {
-        int n = ShipType.ALL.length;
-        for (int step = 1; step <= n; step++) {
-            int cand = (cur + dir * step + n * 4) % n;
+    int stepUnlocked(int current, int direction) {
+        int next = ShipType.ALL.length;
+        for (int step = 1; step <= next; step++) {
+            int cand = (current + direction * step + next * 4) % next;
             if (Progress.isShipUnlocked(cand)) {
                 return cand;
             }
@@ -133,14 +134,15 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         repaint();
     }
 
-    public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == timer) {
+    // Zamanlayici ve dugme olaylarini karsilar.
+    public void actionPerformed(ActionEvent event) {
+        if (event.getSource() == timer) {
             tick++;
             stars.update(1);
             repaint();
-        } else if (e.getSource() == backButton) {
+        } else if (event.getSource() == backButton) {
             goBack();
-        } else if (e.getSource() == launchButton) {
+        } else if (event.getSource() == launchButton) {
             frame.startGame(mode, difficulty, selected1, selected2, playerCount, chapter);
         }
     }
@@ -153,44 +155,46 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         }
     }
 
-    public void keyPressed(KeyEvent e) {
-        int k = e.getKeyCode();
+    // Bir tusa basildiginda calisir.
+    public void keyPressed(KeyEvent event) {
+        int keyCode = event.getKeyCode();
         if (playerCount == 1) {
-            if (k == KeyEvent.VK_LEFT || k == KeyEvent.VK_A) {
+            if (keyCode == KeyEvent.VK_LEFT || keyCode == KeyEvent.VK_A) {
                 selectP1(stepUnlocked(selected1, -1));
-            } else if (k == KeyEvent.VK_RIGHT || k == KeyEvent.VK_D) {
+            } else if (keyCode == KeyEvent.VK_RIGHT || keyCode == KeyEvent.VK_D) {
                 selectP1(stepUnlocked(selected1, 1));
             }
         } else {
-            if (k == KeyEvent.VK_A) {
+            if (keyCode == KeyEvent.VK_A) {
                 selectP1(stepUnlocked(selected1, -1));
-            } else if (k == KeyEvent.VK_D) {
+            } else if (keyCode == KeyEvent.VK_D) {
                 selectP1(stepUnlocked(selected1, 1));
-            } else if (k == KeyEvent.VK_LEFT) {
+            } else if (keyCode == KeyEvent.VK_LEFT) {
                 selectP2(stepUnlocked(selected2, -1));
-            } else if (k == KeyEvent.VK_RIGHT) {
+            } else if (keyCode == KeyEvent.VK_RIGHT) {
                 selectP2(stepUnlocked(selected2, 1));
             }
         }
-        if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_SPACE) {
+        if (keyCode == KeyEvent.VK_ENTER || keyCode == KeyEvent.VK_SPACE) {
             frame.startGame(mode, difficulty, selected1, selected2, playerCount, chapter);
-        } else if (k == KeyEvent.VK_ESCAPE) {
+        } else if (keyCode == KeyEvent.VK_ESCAPE) {
             goBack();
-        } else if (k == KeyEvent.VK_M) {
+        } else if (keyCode == KeyEvent.VK_M) {
             Sound.toggleMute();
         }
     }
 
-    public void keyReleased(KeyEvent e) {
+    // Tus birakildiginda calisir.
+    public void keyReleased(KeyEvent event) {
     }
 
-    public void keyTyped(KeyEvent e) {
+    public void keyTyped(KeyEvent event) {
     }
 
-    public void mousePressed(MouseEvent e) {
+    public void mousePressed(MouseEvent event) {
         for (int i = 0; i < 5; i++) {
-            if (cards[i].contains(e.getPoint())) {
-                if (playerCount == 2 && SwingUtilities.isRightMouseButton(e)) {
+            if (cards[i].contains(event.getPoint())) {
+                if (playerCount == 2 && SwingUtilities.isRightMouseButton(event)) {
                     selectP2(i);
                 } else {
                     selectP1(i);
@@ -200,47 +204,48 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         requestFocusInWindow();
     }
 
-    public void mouseMoved(MouseEvent e) {
+    public void mouseMoved(MouseEvent event) {
         hover = -1;
         for (int i = 0; i < 5; i++) {
-            if (cards[i].contains(e.getPoint())) {
+            if (cards[i].contains(event.getPoint())) {
                 hover = i;
             }
         }
     }
 
-    public void mouseClicked(MouseEvent e) {
+    public void mouseClicked(MouseEvent event) {
     }
 
-    public void mouseReleased(MouseEvent e) {
+    public void mouseReleased(MouseEvent event) {
     }
 
-    public void mouseEntered(MouseEvent e) {
+    public void mouseEntered(MouseEvent event) {
     }
 
-    public void mouseExited(MouseEvent e) {
+    public void mouseExited(MouseEvent event) {
         hover = -1;
     }
 
-    public void mouseDragged(MouseEvent e) {
+    public void mouseDragged(MouseEvent event) {
     }
 
-    Color alpha(Color c, int a) {
-        return new Color(c.getRed(), c.getGreen(), c.getBlue(), a);
+    Color alpha(Color color, int alpha) {
+        return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha);
     }
 
-    void center(Graphics2D g, String s, int cx, int y) {
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString(s, cx - fm.stringWidth(s) / 2, y);
+    void center(Graphics2D graphics, String message, int centerX, int drawY) {
+        FontMetrics fontMetrics = graphics.getFontMetrics();
+        graphics.drawString(message, centerX - fontMetrics.stringWidth(message) / 2, drawY);
     }
 
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
-        stars.draw(g2);
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+    // Swing tarafindan cagrilir: ekranin tamamini cizer.
+    protected void paintComponent(Graphics baseGraphics) {
+        super.paintComponent(baseGraphics);
+        Graphics2D graphics2D = (Graphics2D) baseGraphics;
+        stars.draw(graphics2D);
+        graphics2D.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-        int bob = (int) (Math.sin(tick / 20.0) * 5);
+        int bobOffset = (int) (Math.sin(tick / 20.0) * 5);
 
         String title;
         if (mode == DuelPanel.DUEL_MODE) {
@@ -250,232 +255,232 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
         } else {
             title = "SELECT SUBMARINE";
         }
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 30));
-        g2.setColor(new Color(6, 35, 65));
-        center(g2, title, 323, 56);
-        g2.setPaint(new GradientPaint(0, 30, new Color(180, 255, 250), 0, 56, new Color(40, 185, 225)));
-        center(g2, title, 320, 53);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 30));
+        graphics2D.setColor(new Color(6, 35, 65));
+        center(graphics2D, title, 323, 56);
+        graphics2D.setPaint(new GradientPaint(0, 30, new Color(180, 255, 250), 0, 56, new Color(40, 185, 225)));
+        center(graphics2D, title, 320, 53);
 
         String diffName = difficulty == 0 ? "EASY" : (difficulty == 1 ? "NORMAL" : (difficulty == 2 ? "HARD" : "INSANE"));
         String modeName = mode == DuelPanel.DUEL_MODE ? "BEST OF 3 ROUNDS TRENCH"
                 : (mode == GamePanel.CLASSIC
                 ? ("ZONE " + (chapter + 1) + ": " + Chapter.ALL[chapter].getTitle() + "  -  " + diffName)
                 : ("ENDLESS ABYSS" + "  -  " + diffName));
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
-        g2.setColor(gray);
-        center(g2, modeName, 320, 78);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
+        graphics2D.setColor(gray);
+        center(graphics2D, modeName, 320, 78);
 
         if (playerCount == 1) {
-            drawSingleShowcase(g2, ShipType.ALL[selected1], bob);
+            drawSingleShowcase(graphics2D, ShipType.ALL[selected1], bobOffset);
         } else {
-            drawCoopHalf(g2, ShipType.ALL[selected1], 25, 92, 288, 376, "PLAYER 1 [A / D]",
-                    "MOVE:WASD  FIRE:SPACE/F  E & Q", cyan, bob);
-            drawCoopHalf(g2, ShipType.ALL[selected2], 327, 92, 288, 376, "PLAYER 2 [LEFT / RIGHT]",
-                    "MOVE:ARROWS FIRE:ENTER/J K & L", gold, -bob);
+            drawCoopHalf(graphics2D, ShipType.ALL[selected1], 25, 92, 288, 376, "PLAYER 1 [A / D]",
+                    "MOVE:WASD  FIRE:SPACE/F  E & Q", cyan, bobOffset);
+            drawCoopHalf(graphics2D, ShipType.ALL[selected2], 327, 92, 288, 376, "PLAYER 2 [LEFT / RIGHT]",
+                    "MOVE:ARROWS FIRE:ENTER/J K & L", gold, -bobOffset);
         }
 
         for (int i = 0; i < 5; i++) {
-            Rectangle r = cards[i];
-            ShipType s = ShipType.ALL[i];
+            Rectangle bounds = cards[i];
+            ShipType ship = ShipType.ALL[i];
             Color accent = subColors[i];
             boolean unlocked = Progress.isShipUnlocked(i);
             boolean isP1 = i == selected1;
             boolean isP2 = playerCount == 2 && i == selected2;
-            Polygon p = PixelButton.chamfer(r.x, r.y, r.width, r.height, 10);
+            Polygon outline = PixelButton.chamfer(bounds.x, bounds.y, bounds.width, bounds.height, 10);
 
             if (isP1 || isP2) {
-                g2.setColor(alpha(accent, 55));
+                graphics2D.setColor(alpha(accent, 55));
             } else if (i == hover) {
-                g2.setColor(alpha(cyan, 35));
+                graphics2D.setColor(alpha(cyan, 35));
             } else {
-                g2.setColor(panelColor);
+                graphics2D.setColor(panelColor);
             }
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.fillPolygon(p);
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+            graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics2D.fillPolygon(outline);
+            graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
             if (isP1 && isP2) {
-                g2.setStroke(new BasicStroke(3));
-                g2.setColor(Color.WHITE);
+                graphics2D.setStroke(new BasicStroke(3));
+                graphics2D.setColor(Color.WHITE);
             } else if (isP1) {
-                g2.setStroke(new BasicStroke(3));
-                g2.setColor(playerCount == 2 ? cyan : accent);
+                graphics2D.setStroke(new BasicStroke(3));
+                graphics2D.setColor(playerCount == 2 ? cyan : accent);
             } else if (isP2) {
-                g2.setStroke(new BasicStroke(3));
-                g2.setColor(gold);
+                graphics2D.setStroke(new BasicStroke(3));
+                graphics2D.setColor(gold);
             } else {
-                g2.setStroke(new BasicStroke(2));
-                g2.setColor(i == hover ? accent.darker() : (new Color(40, 105, 120)));
+                graphics2D.setStroke(new BasicStroke(2));
+                graphics2D.setColor(i == hover ? accent.darker() : (new Color(40, 105, 120)));
             }
-            g2.drawPolygon(p);
+            graphics2D.drawPolygon(outline);
 
-            int sy = r.y + 22 + ((isP1 || isP2) ? bob / 2 : 0);
+            int statY = bounds.y + 22 + ((isP1 || isP2) ? bobOffset / 2 : 0);
             if (unlocked) {
-                Player.drawShip(g2, s, s.getSprite(), r.x + (r.width - Player.WIDTH) / 2, sy, 1, tick / 3, 0);
+                Player.drawShip(graphics2D, ship, ship.getSprite(), bounds.x + (bounds.width - Player.WIDTH) / 2, statY, 1, tick / 3, 0);
             } else {
-                Composite old = g2.getComposite();
-                g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.2f));
-                g2.drawImage(s.getSprite(), r.x + (r.width - Player.WIDTH) / 2, sy, null);
-                g2.setComposite(old);
-                g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
-                g2.setColor(gold);
-                center(g2, "LOCKED", r.x + r.width / 2, sy + 22);
+                Composite previousComposite = graphics2D.getComposite();
+                graphics2D.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.2f));
+                graphics2D.drawImage(ship.getSprite(), bounds.x + (bounds.width - Player.WIDTH) / 2, statY, null);
+                graphics2D.setComposite(previousComposite);
+                graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
+                graphics2D.setColor(gold);
+                center(graphics2D, "LOCKED", bounds.x + bounds.width / 2, statY + 22);
             }
 
             if (playerCount == 2) {
-                g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
+                graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
                 if (isP1) {
-                    g2.setColor(cyan);
-                    g2.drawString("P1", r.x + 7, r.y + 15);
+                    graphics2D.setColor(cyan);
+                    graphics2D.drawString("P1", bounds.x + 7, bounds.y + 15);
                 }
                 if (isP2) {
-                    g2.setColor(gold);
-                    g2.drawString("P2", r.x + r.width - 21, r.y + 15);
+                    graphics2D.setColor(gold);
+                    graphics2D.drawString("P2", bounds.x + bounds.width - 21, bounds.y + 15);
                 }
             }
 
-            g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
-            g2.setColor(!unlocked ? (gray) : ((isP1 || isP2) ? accent : Color.WHITE));
-            center(g2, s.getName(), r.x + r.width / 2, r.y + 92);
+            graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
+            graphics2D.setColor(!unlocked ? (gray) : ((isP1 || isP2) ? accent : Color.WHITE));
+            center(graphics2D, ship.getName(), bounds.x + bounds.width / 2, bounds.y + 92);
 
-            g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 10));
-            g2.setColor(gray);
-            String sub = unlocked ? (s.maxHp + " HP") : "Beat Ch.4";
-            center(g2, sub, r.x + r.width / 2, r.y + 110);
+            graphics2D.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 10));
+            graphics2D.setColor(gray);
+            String subtitle = unlocked ? (ship.maxHp + " HP") : "Beat Ch.4";
+            center(graphics2D, subtitle, bounds.x + bounds.width / 2, bounds.y + 110);
         }
-        g2.setStroke(new BasicStroke(1));
+        graphics2D.setStroke(new BasicStroke(1));
 
-        g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
-        g2.setColor(gray);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+        graphics2D.setColor(gray);
         if (playerCount == 1) {
-            center(g2, "A/D or LEFT/RIGHT: select   ENTER: launch   ESC: back", 320, 700);
+            center(graphics2D, "A/D or LEFT/RIGHT: select   ENTER: launch   ESC: back", 320, 700);
         } else {
-            center(g2, "P1: A/D (L-Click)   P2: ARROWS (R-Click)   ENTER: start   ESC: back", 320, 700);
+            center(graphics2D, "P1: A/D (L-Click)   P2: ARROWS (R-Click)   ENTER: start   ESC: back", 320, 700);
         }
 
-        KeyCombo.drawToast(g2);
+        KeyCombo.drawToast(graphics2D);
         Toolkit.getDefaultToolkit().sync();
     }
 
-    void drawSingleShowcase(Graphics2D g2, ShipType t, int bob) {
-        Color accent = subColors[t.id];
-        Polygon box = PixelButton.chamfer(25, 92, 590, 374, 16);
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setColor(panelColor);
-        g2.fillPolygon(box);
-        g2.setStroke(new BasicStroke(2));
-        g2.setColor(alpha(accent, 175));
-        g2.drawPolygon(box);
+    void drawSingleShowcase(Graphics2D graphics2D, ShipType ship, int bobOffset) {
+        Color accent = subColors[ship.shipId];
+        Polygon frameShape = PixelButton.chamfer(25, 92, 590, 374, 16);
+        graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        graphics2D.setColor(panelColor);
+        graphics2D.fillPolygon(frameShape);
+        graphics2D.setStroke(new BasicStroke(2));
+        graphics2D.setColor(alpha(accent, 175));
+        graphics2D.drawPolygon(frameShape);
 
-        int cx = 145;
+        int centerX = 145;
         int baseY = 392;
-        g2.setPaint(new GradientPaint(0, baseY, alpha(accent, 70), 0, baseY - 230, alpha(accent, 0)));
-        g2.fillPolygon(new int[]{cx - 86, cx + 86, cx + 62, cx - 62}, new int[]{baseY, baseY, baseY - 230, baseY - 230}, 4);
-        g2.setColor(alpha(accent, 40));
-        g2.fillOval(cx - 86, baseY - 18, 172, 36);
-        g2.setColor(alpha(accent, 150));
-        g2.drawOval(cx - 86, baseY - 18, 172, 36);
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+        graphics2D.setPaint(new GradientPaint(0, baseY, alpha(accent, 70), 0, baseY - 230, alpha(accent, 0)));
+        graphics2D.fillPolygon(new int[]{centerX - 86, centerX + 86, centerX + 62, centerX - 62}, new int[]{baseY, baseY, baseY - 230, baseY - 230}, 4);
+        graphics2D.setColor(alpha(accent, 40));
+        graphics2D.fillOval(centerX - 86, baseY - 18, 172, 36);
+        graphics2D.setColor(alpha(accent, 150));
+        graphics2D.drawOval(centerX - 86, baseY - 18, 172, 36);
+        graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
-        Player.drawShip(g2, t, t.getBig(), cx - 45, 206 + bob, 2, tick / 3, 0);
+        Player.drawShip(graphics2D, ship, ship.getBig(), centerX - 45, 206 + bobOffset, 2, tick / 3, 0);
 
-        int ix = 272;
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 28));
-        g2.setColor(accent);
-        g2.drawString(t.getName(), ix, 130);
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
-        g2.setColor(gray);
-        g2.drawString(t.getRole() + "  |  " + t.getWeaponName(), ix, 150);
+        int infoX = 272;
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 28));
+        graphics2D.setColor(accent);
+        graphics2D.drawString(ship.getName(), infoX, 130);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
+        graphics2D.setColor(gray);
+        graphics2D.drawString(ship.getRole() + "  |  " + ship.getWeaponName(), infoX, 150);
 
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
-        g2.setColor(Color.WHITE);
-        g2.drawString("HULL HP", ix, 178);
-        g2.setColor(statBackground);
-        g2.fillRect(ix + 95, 166, 140, 12);
-        g2.setColor(green);
-        g2.fillRect(ix + 95, 166, Math.min(140, t.maxHp * 140 / 140), 12);
-        g2.setColor(Color.WHITE);
-        g2.drawString(t.maxHp + " HP", ix + 244, 178);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
+        graphics2D.setColor(Color.WHITE);
+        graphics2D.drawString("HULL HP", infoX, 178);
+        graphics2D.setColor(statBackground);
+        graphics2D.fillRect(infoX + 95, 166, 140, 12);
+        graphics2D.setColor(green);
+        graphics2D.fillRect(infoX + 95, 166, Math.min(140, ship.maxHp * 140 / 140), 12);
+        graphics2D.setColor(Color.WHITE);
+        graphics2D.drawString(ship.maxHp + " HP", infoX + 244, 178);
 
         String[] labels = {"MOVE SPD", "DAMAGE", "PROJ SPD", "FIRE RATE"};
-        int[] values = {t.statSpeed, t.statPower, t.statBulletSpd, t.statFire};
+        int[] values = {ship.statSpeed, ship.statPower, ship.statBulletSpd, ship.statFire};
         for (int i = 0; i < 4; i++) {
-            int y = 204 + i * 22;
-            g2.setColor(Color.WHITE);
-            g2.drawString(labels[i], ix, y);
-            for (int s = 0; s < 5; s++) {
-                g2.setColor(s < values[i] ? accent : statBackground);
-                g2.fillRect(ix + 95 + s * 28, y - 10, 24, 10);
+            int drawY = 204 + i * 22;
+            graphics2D.setColor(Color.WHITE);
+            graphics2D.drawString(labels[i], infoX, drawY);
+            for (int statIndex = 0; statIndex < 5; statIndex++) {
+                graphics2D.setColor(statIndex < values[i] ? accent : statBackground);
+                graphics2D.fillRect(infoX + 95 + statIndex * 28, drawY - 10, 24, 10);
             }
         }
 
-        String cdTxt = t.id == ShipType.SHIP_STEALTH ? "7.5s" : "15s";
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
-        g2.setColor(Color.WHITE);
-        g2.drawString("PASSIVE:", ix, 304);
-        g2.setColor(green);
-        g2.drawString(t.getPassiveInfo(), ix + 74, 304);
+        String cdTxt = ship.shipId == ShipType.SHIP_STEALTH ? "7.5s" : "15s";
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
+        graphics2D.setColor(Color.WHITE);
+        graphics2D.drawString("PASSIVE:", infoX, 304);
+        graphics2D.setColor(green);
+        graphics2D.drawString(ship.getPassiveInfo(), infoX + 74, 304);
 
-        g2.setColor(accent);
-        g2.drawString("[E] " + t.getEName() + " (" + cdTxt + ")", ix, 336);
-        g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-        g2.setColor(gray);
-        g2.drawString(t.getEDesc(), ix + 14, 354);
+        graphics2D.setColor(accent);
+        graphics2D.drawString("[E] " + ship.getEName() + " (" + cdTxt + ")", infoX, 336);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        graphics2D.setColor(gray);
+        graphics2D.drawString(ship.getEDesc(), infoX + 14, 354);
 
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
-        g2.setColor(cyan);
-        g2.drawString("[Q] " + t.getQName() + " (" + cdTxt + ")", ix, 386);
-        g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
-        g2.setColor(gray);
-        g2.drawString(t.getQDesc(), ix + 14, 404);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 12));
+        graphics2D.setColor(cyan);
+        graphics2D.drawString("[Q] " + ship.getQName() + " (" + cdTxt + ")", infoX, 386);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        graphics2D.setColor(gray);
+        graphics2D.drawString(ship.getQDesc(), infoX + 14, 404);
     }
 
-    void drawCoopHalf(Graphics2D g2, ShipType t, int x, int y, int w, int h, String header, String keyHint, Color badge, int bob) {
-        Color accent = subColors[t.id];
-        Polygon box = PixelButton.chamfer(x, y, w, h, 14);
-        g2.setColor(panelColor);
-        g2.fillPolygon(box);
-        g2.setStroke(new BasicStroke(2));
-        g2.setColor(badge);
-        g2.drawPolygon(box);
+    void drawCoopHalf(Graphics2D graphics2D, ShipType ship, int drawX, int drawY, int halfWidth, int halfHeight, String header, String keyHint, Color badge, int bobOffset) {
+        Color accent = subColors[ship.shipId];
+        Polygon frameShape = PixelButton.chamfer(drawX, drawY, halfWidth, halfHeight, 14);
+        graphics2D.setColor(panelColor);
+        graphics2D.fillPolygon(frameShape);
+        graphics2D.setStroke(new BasicStroke(2));
+        graphics2D.setColor(badge);
+        graphics2D.drawPolygon(frameShape);
 
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
-        g2.setColor(badge);
-        center(g2, header, x + w / 2, y + 20);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
+        graphics2D.setColor(badge);
+        center(graphics2D, header, drawX + halfWidth / 2, drawY + 20);
 
-        Player.drawShip(g2, t, t.getBig(), x + w / 2 - 45, y + 32 + bob, 2, tick / 3, 0);
+        Player.drawShip(graphics2D, ship, ship.getBig(), drawX + halfWidth / 2 - 45, drawY + 32 + bobOffset, 2, tick / 3, 0);
 
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 20));
-        g2.setColor(accent);
-        center(g2, t.getName() + " (" + t.maxHp + " HP)", x + w / 2, y + 144);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 20));
+        graphics2D.setColor(accent);
+        center(graphics2D, ship.getName() + " (" + ship.maxHp + " HP)", drawX + halfWidth / 2, drawY + 144);
 
-        String cdTxt = t.id == ShipType.SHIP_STEALTH ? "7.5s" : "15s";
-        int lx = x + 14;
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
-        g2.setColor(green);
-        g2.drawString("PAS: " + t.getPassiveInfo(), lx, y + 170);
+        String cdTxt = ship.shipId == ShipType.SHIP_STEALTH ? "7.5s" : "15s";
+        int labelX = drawX + 14;
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
+        graphics2D.setColor(green);
+        graphics2D.drawString("PAS: " + ship.getPassiveInfo(), labelX, drawY + 170);
 
-        g2.setColor(accent);
-        g2.drawString("[1] " + t.getEName() + " (" + cdTxt + ")", lx, y + 198);
-        g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
-        g2.setColor(gray);
-        g2.drawString(t.getEDesc(), lx + 8, y + 214);
+        graphics2D.setColor(accent);
+        graphics2D.drawString("[1] " + ship.getEName() + " (" + cdTxt + ")", labelX, drawY + 198);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+        graphics2D.setColor(gray);
+        graphics2D.drawString(ship.getEDesc(), labelX + 8, drawY + 214);
 
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
-        g2.setColor(cyan);
-        g2.drawString("[2] " + t.getQName() + " (" + cdTxt + ")", lx, y + 242);
-        g2.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
-        g2.setColor(gray);
-        g2.drawString(t.getQDesc(), lx + 8, y + 258);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
+        graphics2D.setColor(cyan);
+        graphics2D.drawString("[2] " + ship.getQName() + " (" + cdTxt + ")", labelX, drawY + 242);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+        graphics2D.setColor(gray);
+        graphics2D.drawString(ship.getQDesc(), labelX + 8, drawY + 258);
 
         // Explicit Keybind Hint Box at bottom of each player's panel!
-        g2.setColor(new Color(9, 56, 76, 220));
-        g2.fillRoundRect(x + 10, y + h - 54, w - 20, 42, 8, 8);
-        g2.setColor(badge);
-        g2.drawRoundRect(x + 10, y + h - 54, w - 20, 42, 8, 8);
-        g2.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
-        center(g2, "CONTROLS:", x + w / 2, y + h - 38);
-        g2.setColor(Color.WHITE);
-        center(g2, keyHint, x + w / 2, y + h - 20);
+        graphics2D.setColor(new Color(9, 56, 76, 220));
+        graphics2D.fillRoundRect(drawX + 10, drawY + halfHeight - 54, halfWidth - 20, 42, 8, 8);
+        graphics2D.setColor(badge);
+        graphics2D.drawRoundRect(drawX + 10, drawY + halfHeight - 54, halfWidth - 20, 42, 8, 8);
+        graphics2D.setFont(new Font(Font.MONOSPACED, Font.BOLD, 11));
+        center(graphics2D, "CONTROLS:", drawX + halfWidth / 2, drawY + halfHeight - 38);
+        graphics2D.setColor(Color.WHITE);
+        center(graphics2D, keyHint, drawX + halfWidth / 2, drawY + halfHeight - 20);
     }
 }

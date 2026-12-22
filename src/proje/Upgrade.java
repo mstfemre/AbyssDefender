@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Random;
 
+/** Seviye atlayinca secilen kalici gelistirme kartlari. */
 public class Upgrade {
 
     public static final int DAMAGE = 0;       // +10% / +20% / +30% damage
@@ -45,8 +46,8 @@ public class Upgrade {
             case ARMOR:
                 return "Shield Armor +" + (nextLv * 10) + "%";
             case REGEN:
-                String sec = nextLv == 1 ? "3.0s" : (nextLv == 2 ? "2.2s" : "1.5s");
-                return "+5 HP every " + sec;
+                String seconds = nextLv == 1 ? "3.0s" : (nextLv == 2 ? "2.2s" : "1.5s");
+                return "+5 HP every " + seconds;
             case MAX_HP:
                 return "Max HP +" + (nextLv * 10);
             case MOVE_SPEED:
@@ -54,8 +55,8 @@ public class Upgrade {
             case COOLDOWN:
                 return "Skill CD -" + (nextLv * 10) + "%";
             case MAGNET:
-                int pct = nextLv == 1 ? 30 : (nextLv == 2 ? 50 : 80);
-                return "Magnet +" + pct + "%";
+                int percent = nextLv == 1 ? 30 : (nextLv == 2 ? 50 : 80);
+                return "Magnet +" + percent + "%";
             default:
                 return "";
         }
@@ -200,26 +201,26 @@ public class Upgrade {
         add(MAGNET, "TIDAL MAGNET", false, new Color(235, 120, 245));
     }
 
-    static void add(int id, String ot, boolean rare, Color c) {
-        Upgrade u = new Upgrade();
-        u.id = id;
-        u.oceanTitle = ot;
-        u.rare = rare;
-        u.color = c;
+    static void add(int id, String oceanTitle, boolean rare, Color color) {
+        Upgrade upgrade = new Upgrade();
+        upgrade.id = id;
+        upgrade.oceanTitle = oceanTitle;
+        upgrade.rare = rare;
+        upgrade.color = color;
         char[] keys = {'C', 'W'};
-        Color[] cols = {c, Color.WHITE};
-        u.cardIcon = Sprites.make(GRIDS[id], keys, cols, 3);
-        u.hudIcon = Sprites.make(GRIDS[id], keys, cols, 2);
-        ALL[id] = u;
+        Color[] cols = {color, Color.WHITE};
+        upgrade.cardIcon = Sprites.make(GRIDS[id], keys, cols, 3);
+        upgrade.hudIcon = Sprites.make(GRIDS[id], keys, cols, 2);
+        ALL[id] = upgrade;
     }
 
-    public static int[] rollThree(Player p, Random rnd) {
+    public static int[] rollThree(Player player, Random random) {
         ArrayList<Integer> pool = new ArrayList<Integer>();
         for (int i = 0; i < COUNT; i++) {
-            Upgrade u = ALL[i];
-            if (p.upg[i] < u.maxLevel) {
+            Upgrade upgrade = ALL[i];
+            if (player.upgradeLevels[i] < upgrade.maxLevel) {
                 pool.add(i);
-                if (!u.rare) {
+                if (!upgrade.rare) {
                     pool.add(i);
                     pool.add(i);
                     pool.add(i);
@@ -230,7 +231,7 @@ public class Upgrade {
         int guard = 0;
         while (chosen.size() < 3 && !pool.isEmpty() && guard < 80) {
             guard++;
-            int pick = pool.get(rnd.nextInt(pool.size()));
+            int pick = pool.get(random.nextInt(pool.size()));
             if (!chosen.contains(pick)) {
                 chosen.add(pick);
             }

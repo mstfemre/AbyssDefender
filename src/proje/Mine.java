@@ -6,102 +6,105 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Rectangle;
 
+/** Deniz mayini: vurulunca cevresine hasar verir. */
 public class Mine {
 
     public static final int SIZE = 34;
     public static final double BLAST_RADIUS = 115;
 
-    double x, y, vx, vy;
+    double positionX, positionY, velocityX, velocityY;
     boolean magnetic;
-    int t = 0;
+    int ticks = 0;
 
-    public Mine(double x, double y, double vx, double vy, boolean magnetic) {
-        this.x = x;
-        this.y = y;
-        this.vx = vx;
-        this.vy = vy;
+    public Mine(double positionX, double positionY, double velocityX, double velocityY, boolean magnetic) {
+        this.positionX = positionX;
+        this.positionY = positionY;
+        this.velocityX = velocityX;
+        this.velocityY = velocityY;
         this.magnetic = magnetic;
     }
 
+    // Her karede cagrilir: durumu bir adim ilerletir.
     public void update(double f, Player target) {
-        t++;
+        ticks++;
         if (magnetic && target != null && target.isAlive()) {
-            double cx = x + SIZE / 2.0;
-            double cy = y + SIZE / 2.0;
-            double tx = target.x + Player.WIDTH / 2.0;
-            double ty = target.y + Player.HEIGHT / 2.0;
-            double dx = tx - cx;
-            double dy = ty - cy;
-            double d = Math.sqrt(dx * dx + dy * dy);
-            if (d < 230 && d > 1) {
-                vx += (dx / d) * 0.05 * f;
-                vy += (dy / d) * 0.03 * f;
+            double centerX = positionX + SIZE / 2.0;
+            double centerY = positionY + SIZE / 2.0;
+            double targetX = target.positionX + Player.WIDTH / 2.0;
+            double targetY = target.positionY + Player.HEIGHT / 2.0;
+            double deltaX = targetX - centerX;
+            double deltaY = targetY - centerY;
+            double distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            if (distance < 230 && distance > 1) {
+                velocityX += (deltaX / distance) * 0.05 * f;
+                velocityY += (deltaY / distance) * 0.03 * f;
             }
         }
-        x += (vx + Math.sin(t / 14.0) * 0.35) * f;
-        y += vy * f;
-        if (x < 6 && vx < 0) {
-            vx = -vx;
+        positionX += (velocityX + Math.sin(ticks / 14.0) * 0.35) * f;
+        positionY += velocityY * f;
+        if (positionX < 6 && velocityX < 0) {
+            velocityX = -velocityX;
         }
-        if (x + SIZE > AbyssDefender.W - 6 && vx > 0) {
-            vx = -vx;
+        if (positionX + SIZE > AbyssDefender.SCREEN_WIDTH - 6 && velocityX > 0) {
+            velocityX = -velocityX;
         }
     }
 
     public boolean isOut() {
-        return y > AbyssDefender.H + 24;
+        return positionY > AbyssDefender.SCREEN_HEIGHT + 24;
     }
 
     public Rectangle getBounds() {
-        return new Rectangle((int) x + 4, (int) y + 4, SIZE - 8, SIZE - 8);
+        return new Rectangle((int) positionX + 4, (int) positionY + 4, SIZE - 8, SIZE - 8);
     }
 
-    public void draw(Graphics2D g) {
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        drawBody(g);
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+    // Bu nesneyi ekrana cizer.
+    public void draw(Graphics2D graphics) {
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawBody(graphics);
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
     }
 
-    void drawBody(Graphics2D g) {
-        int cx = (int) (x + SIZE / 2.0);
-        int cy = (int) (y + SIZE / 2.0);
-        boolean blink = (t / 10) % 2 == 0;
+    void drawBody(Graphics2D graphics) {
+        int centerX = (int) (positionX + SIZE / 2.0);
+        int centerY = (int) (positionY + SIZE / 2.0);
+        boolean blink = (ticks / 10) % 2 == 0;
 
         if (magnetic) {
-            g.setColor(new Color(255, 70, 90, 28 + (blink ? 24 : 0)));
-            g.drawOval(cx - 24, cy - 24, 48, 48);
+            graphics.setColor(new Color(255, 70, 90, 28 + (blink ? 24 : 0)));
+            graphics.drawOval(centerX - 24, centerY - 24, 48, 48);
         }
 
-        g.setStroke(new BasicStroke(3));
-        g.setColor(new Color(55, 70, 82));
+        graphics.setStroke(new BasicStroke(3));
+        graphics.setColor(new Color(55, 70, 82));
         for (int i = 0; i < 8; i++) {
-            double a = i * Math.PI / 4.0;
-            int x1 = cx + (int) (Math.cos(a) * 9);
-            int y1 = cy + (int) (Math.sin(a) * 9);
-            int x2 = cx + (int) (Math.cos(a) * 16);
-            int y2 = cy + (int) (Math.sin(a) * 16);
-            g.drawLine(x1, y1, x2, y2);
+            double angle = i * Math.PI / 4.0;
+            int x1 = centerX + (int) (Math.cos(angle) * 9);
+            int y1 = centerY + (int) (Math.sin(angle) * 9);
+            int x2 = centerX + (int) (Math.cos(angle) * 16);
+            int y2 = centerY + (int) (Math.sin(angle) * 16);
+            graphics.drawLine(x1, y1, x2, y2);
         }
-        g.setStroke(new BasicStroke(1));
+        graphics.setStroke(new BasicStroke(1));
 
-        g.setColor(new Color(34, 46, 56));
-        g.fillOval(cx - 12, cy - 12, 24, 24);
-        g.setColor(new Color(75, 95, 110));
-        g.fillOval(cx - 9, cy - 10, 11, 8);
-        g.setColor(new Color(20, 26, 34));
-        g.drawOval(cx - 12, cy - 12, 24, 24);
+        graphics.setColor(new Color(34, 46, 56));
+        graphics.fillOval(centerX - 12, centerY - 12, 24, 24);
+        graphics.setColor(new Color(75, 95, 110));
+        graphics.fillOval(centerX - 9, centerY - 10, 11, 8);
+        graphics.setColor(new Color(20, 26, 34));
+        graphics.drawOval(centerX - 12, centerY - 12, 24, 24);
 
         if (blink) {
-            Color led = magnetic ? new Color(255, 60, 220) : new Color(255, 55, 55);
-            g.setColor(new Color(led.getRed(), led.getGreen(), led.getBlue(), 110));
-            g.fillOval(cx - 7, cy - 7, 14, 14);
-            g.setColor(led);
-            g.fillOval(cx - 4, cy - 4, 8, 8);
-            g.setColor(Color.WHITE);
-            g.fillRect(cx - 1, cy - 1, 2, 2);
+            Color lightColor = magnetic ? new Color(255, 60, 220) : new Color(255, 55, 55);
+            graphics.setColor(new Color(lightColor.getRed(), lightColor.getGreen(), lightColor.getBlue(), 110));
+            graphics.fillOval(centerX - 7, centerY - 7, 14, 14);
+            graphics.setColor(lightColor);
+            graphics.fillOval(centerX - 4, centerY - 4, 8, 8);
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(centerX - 1, centerY - 1, 2, 2);
         } else {
-            g.setColor(new Color(110, 25, 30));
-            g.fillOval(cx - 3, cy - 3, 6, 6);
+            graphics.setColor(new Color(110, 25, 30));
+            graphics.fillOval(centerX - 3, centerY - 3, 6, 6);
         }
     }
 }

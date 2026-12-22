@@ -8,6 +8,7 @@ import java.awt.Polygon;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
+/** Toplanabilen guclendirme kutusu. */
 public class PowerUp {
 
     public static final int MULTISHOT = 0;
@@ -123,21 +124,21 @@ public class PowerUp {
 
     static {
         for (int i = 0; i < COUNT; i++) {
-            Color c = COLORS[i];
+            Color color = COLORS[i];
             char[] keys = {'C', 'W', 'Y'};
-            Color[] cols = {c, Color.WHITE, new Color(255, 240, 90)};
+            Color[] cols = {color, Color.WHITE, new Color(255, 240, 90)};
             ICONS[i] = Sprites.make(ICON_GRIDS[i], keys, cols, 2);
             MINI_ICONS[i] = Sprites.make(ICON_GRIDS[i], keys, cols, 2);
         }
     }
 
-    double x, y;
+    double positionX, positionY;
     int type;
-    int t = 0;
+    int ticks = 0;
 
-    public PowerUp(double x, double y, int type) {
-        this.x = x;
-        this.y = y;
+    public PowerUp(double positionX, double positionY, int type) {
+        this.positionX = positionX;
+        this.positionY = positionY;
         this.type = type;
     }
 
@@ -145,40 +146,42 @@ public class PowerUp {
         return OCEAN_NAMES[type];
     }
 
-    public boolean update(double f) {
-        y += 1.45 * f;
-        t++;
-        return y < AbyssDefender.H + 24;
+    // Her karede cagrilir: durumu bir adim ilerletir.
+    public boolean update(double slowFactor) {
+        positionY += 1.45 * slowFactor;
+        ticks++;
+        return positionY < AbyssDefender.SCREEN_HEIGHT + 24;
     }
 
     public Rectangle getBounds() {
-        return new Rectangle((int) x - 16, (int) y - 16, 32, 32);
+        return new Rectangle((int) positionX - 16, (int) positionY - 16, 32, 32);
     }
 
-    public void draw(Graphics2D g) {
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        drawBody(g);
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+    // Bu nesneyi ekrana cizer.
+    public void draw(Graphics2D graphics) {
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        drawBody(graphics);
+        graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
     }
 
-    void drawBody(Graphics2D g) {
-        Color c = COLORS[type];
-        int cx = (int) x;
-        int cy = (int) y + (int) (Math.sin(t / 8.0) * 2);
-        int glow = 45 + (t % 30) * 3;
-        g.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), glow));
-        g.fillOval(cx - 21, cy - 21, 42, 42);
+    void drawBody(Graphics2D graphics) {
+        Color color = COLORS[type];
+        int centerX = (int) positionX;
+        int centerY = (int) positionY + (int) (Math.sin(ticks / 8.0) * 2);
+        int glow = 45 + (ticks % 30) * 3;
+        graphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), glow));
+        graphics.fillOval(centerX - 21, centerY - 21, 42, 42);
 
-        g.setColor(new Color(10, 34, 60, 215));
-        g.fillOval(cx - 15, cy - 15, 30, 30);
-        g.setStroke(new BasicStroke(2));
-        g.setColor(c);
-        g.drawOval(cx - 15, cy - 15, 30, 30);
-        g.setColor(new Color(230, 255, 255, 180));
-        g.drawArc(cx - 11, cy - 11, 22, 22, 45, 70);
-        g.setStroke(new BasicStroke(1));
+        graphics.setColor(new Color(10, 34, 60, 215));
+        graphics.fillOval(centerX - 15, centerY - 15, 30, 30);
+        graphics.setStroke(new BasicStroke(2));
+        graphics.setColor(color);
+        graphics.drawOval(centerX - 15, centerY - 15, 30, 30);
+        graphics.setColor(new Color(230, 255, 255, 180));
+        graphics.drawArc(centerX - 11, centerY - 11, 22, 22, 45, 70);
+        graphics.setStroke(new BasicStroke(1));
 
-        BufferedImage ic = ICONS[type];
-        g.drawImage(ic, cx - ic.getWidth() / 2, cy - ic.getHeight() / 2 + 1, null);
+        BufferedImage icon = ICONS[type];
+        graphics.drawImage(icon, centerX - icon.getWidth() / 2, centerY - icon.getHeight() / 2 + 1, null);
     }
 }

@@ -16,6 +16,7 @@ import java.awt.geom.AffineTransform;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
+/** Ana menu ekrani: mod secimi, ayarlar ve logo. */
 public class MenuPanel extends JPanel implements ActionListener, KeyListener {
 
     AbyssDefender frame;
@@ -52,29 +53,29 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
 
     public MenuPanel(AbyssDefender frame) {
         this.frame = frame;
-        setPreferredSize(new Dimension(AbyssDefender.W, AbyssDefender.H));
+        setPreferredSize(new Dimension(AbyssDefender.SCREEN_WIDTH, AbyssDefender.SCREEN_HEIGHT));
         setBackground(Color.BLACK);
         setLayout(null);
         setFocusable(true);
         addKeyListener(this);
 
-        int cx = AbyssDefender.W / 2;
+        int centerX = AbyssDefender.SCREEN_WIDTH / 2;
 
-        classicButton = makeButton("CLASSIC CAMPAIGN", 21, cx - 178, 224, 356, 52, cyan);
-        endlessButton = makeButton("ENDLESS ABYSS", 21, cx - 178, 280, 356, 52, cyan);
-        duelButton = makeButton("1v1 DUEL (PROTOTYPE)", 16, cx - 178, 336, 356, 46, new Color(255, 148, 200));
+        classicButton = makeButton("CLASSIC CAMPAIGN", 21, centerX - 178, 224, 356, 52, cyan);
+        endlessButton = makeButton("ENDLESS ABYSS", 21, centerX - 178, 280, 356, 52, cyan);
+        duelButton = makeButton("1v1 DUEL", 16, centerX - 178, 336, 356, 46, new Color(255, 148, 200));
         classicButton.primary = true;
         endlessButton.primary = true;
 
-        playersButton = makeButton("1P SOLO", 14, cx - 136, 406, 128, 38, new Color(255, 200, 75));
-        autoFireButton = makeButton("AUTOFIRE:OFF", 13, cx + 8, 406, 128, 38, new Color(165, 195, 255));
+        playersButton = makeButton("1P SOLO", 14, centerX - 136, 406, 128, 38, new Color(255, 200, 75));
+        autoFireButton = makeButton("AUTOFIRE:OFF", 13, centerX + 8, 406, 128, 38, new Color(165, 195, 255));
 
-        easyButton = makeButton("EASY", 14, cx - 202, 478, 95, 38, new Color(120, 230, 145));
-        normalButton = makeButton("NORMAL", 14, cx - 99, 478, 95, 38, new Color(255, 209, 96));
-        hardButton = makeButton("HARD", 14, cx + 4, 478, 95, 38, new Color(255, 112, 115));
-        insaneButton = makeButton("INSANE", 14, cx + 107, 478, 95, 38, new Color(218, 135, 255));
+        easyButton = makeButton("EASY", 14, centerX - 202, 478, 95, 38, new Color(120, 230, 145));
+        normalButton = makeButton("NORMAL", 14, centerX - 99, 478, 95, 38, new Color(255, 209, 96));
+        hardButton = makeButton("HARD", 14, centerX + 4, 478, 95, 38, new Color(255, 112, 115));
+        insaneButton = makeButton("INSANE", 14, centerX + 107, 478, 95, 38, new Color(218, 135, 255));
 
-        exitButton = makeButton("EXIT", 15, cx - 66, 586, 132, 38, new Color(150, 170, 200));
+        exitButton = makeButton("EXIT", 15, centerX - 66, 586, 132, 38, new Color(150, 170, 200));
         exitButton.setVisible(!AbyssDefender.WEB);
 
         updateDifficultyButtons();
@@ -82,14 +83,14 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         refresh();
     }
 
-    PixelButton makeButton(String text, int size, int x, int y, int w, int h, Color c) {
-        PixelButton b = new PixelButton(text, size, c);
-        b.setFocusable(true);
-        b.addKeyListener(this);
-        b.setBounds(x, y, w, h);
-        b.addActionListener(this);
-        add(b);
-        return b;
+    PixelButton makeButton(String text, int size, int drawX, int drawY, int width, int height, Color color) {
+        PixelButton button = new PixelButton(text, size, color);
+        button.setFocusable(true);
+        button.addKeyListener(this);
+        button.setBounds(drawX, drawY, width, height);
+        button.addActionListener(this);
+        add(button);
+        return button;
     }
 
     public void refresh() {
@@ -126,54 +127,57 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         updateToggleLabels();
     }
 
-    public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == timer) {
+    // Zamanlayici ve dugme olaylarini karsilar.
+    public void actionPerformed(ActionEvent event) {
+        if (event.getSource() == timer) {
             tick++;
             stars.update(1);
             repaint();
-        } else if (e.getSource() == classicButton) {
+        } else if (event.getSource() == classicButton) {
             frame.openChapters(difficulty, playerCount);
-        } else if (e.getSource() == endlessButton) {
+        } else if (event.getSource() == endlessButton) {
             frame.openHangar(GamePanel.ENDLESS, difficulty, 0, playerCount);
-        } else if (e.getSource() == duelButton) {
+        } else if (event.getSource() == duelButton) {
             frame.openHangar(DuelPanel.DUEL_MODE, difficulty, 0, 2);
-        } else if (e.getSource() == playersButton) {
+        } else if (event.getSource() == playersButton) {
             togglePlayers();
-        } else if (e.getSource() == autoFireButton) {
+        } else if (event.getSource() == autoFireButton) {
             toggleAutoFire();
-        } else if (e.getSource() == easyButton) {
+        } else if (event.getSource() == easyButton) {
             difficulty = 0;
             updateDifficultyButtons();
-        } else if (e.getSource() == normalButton) {
+        } else if (event.getSource() == normalButton) {
             difficulty = 1;
             updateDifficultyButtons();
-        } else if (e.getSource() == hardButton) {
+        } else if (event.getSource() == hardButton) {
             difficulty = 2;
             updateDifficultyButtons();
-        } else if (e.getSource() == insaneButton) {
+        } else if (event.getSource() == insaneButton) {
             difficulty = 3;
             updateDifficultyButtons();
-        } else if (e.getSource() == exitButton) {
+        } else if (event.getSource() == exitButton) {
             System.exit(0);
         }
         requestFocusInWindow();
     }
 
-    public void keyPressed(KeyEvent e) {
-        int k = e.getKeyCode();
-        if (k == KeyEvent.VK_C) {
+    // Bir tusa basildiginda calisir.
+    public void keyPressed(KeyEvent event) {
+        int keyCode = event.getKeyCode();
+        if (keyCode == KeyEvent.VK_C) {
             togglePlayers();
-        } else if (k == KeyEvent.VK_B) {
+        } else if (keyCode == KeyEvent.VK_B) {
             toggleAutoFire();
-        } else if (k == KeyEvent.VK_M) {
+        } else if (keyCode == KeyEvent.VK_M) {
             Sound.toggleMute();
         }
     }
 
-    public void keyReleased(KeyEvent e) {
+    // Tus birakildiginda calisir.
+    public void keyReleased(KeyEvent event) {
     }
 
-    public void keyTyped(KeyEvent e) {
+    public void keyTyped(KeyEvent event) {
     }
 
     static final String LETTERS = "ABYSG LXDEFNR";
@@ -187,30 +191,30 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         {30,17,17,30,20,18,17}
     };
 
-    void drawWord(Graphics2D g, String word, int y, int size, Color light, Color dark) {
-        int x = (logo.getWidth() - (word.length() * 6 - 1) * size) / 2;
+    void drawWord(Graphics2D graphics, String word, int drawY, int size, Color light, Color dark) {
+        int drawX = (logo.getWidth() - (word.length() * 6 - 1) * size) / 2;
         for (int pass = 0; pass < 3; pass++) {
             for (int i = 0; i < word.length(); i++) {
                 int[] glyph = PIXELS[LETTERS.indexOf(word.charAt(i))];
                 for (int row = 0; row < 7; row++) {
-                    for (int col = 0; col < 5; col++) {
-                        if ((glyph[row] & (16 >> col)) == 0) {
+                    for (int column = 0; column < 5; column++) {
+                        if ((glyph[row] & (16 >> column)) == 0) {
                             continue;
                         }
-                        int px = x + (i * 6 + col) * size;
-                        int py = y + row * size;
+                        int pixelX = drawX + (i * 6 + column) * size;
+                        int pixelY = drawY + row * size;
                         if (pass == 0) {
-                            g.setColor(PixelButton.INK);
-                            g.fillRect(px - 3, py - 3, size + 6, size + 12);
+                            graphics.setColor(PixelButton.INK_COLOR);
+                            graphics.fillRect(pixelX - 3, pixelY - 3, size + 6, size + 12);
                         } else if (pass == 1) {
-                            g.setColor(dark.darker().darker());
-                            g.fillRect(px, py + 5, size, size);
+                            graphics.setColor(dark.darker().darker());
+                            graphics.fillRect(pixelX, pixelY + 5, size, size);
                         } else {
-                            g.setColor(row < 3 ? light : dark);
-                            g.fillRect(px, py, size, size);
-                            if (row == 0 || (glyph[row - 1] & (16 >> col)) == 0) {
-                                g.setColor(Color.WHITE);
-                                g.fillRect(px, py, size, 2);
+                            graphics.setColor(row < 3 ? light : dark);
+                            graphics.fillRect(pixelX, pixelY, size, size);
+                            if (row == 0 || (glyph[row - 1] & (16 >> column)) == 0) {
+                                graphics.setColor(Color.WHITE);
+                                graphics.fillRect(pixelX, pixelY, size, 2);
                             }
                         }
                     }
@@ -221,84 +225,85 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
 
     void buildLogo() {
         logo = PixelButton.layer(480, 176);
-        Graphics2D g = PixelButton.painter(logo);
-        g.setColor(new Color(43, 177, 184, 105));
-        for (int r = 40; r <= 80; r += 20) {
-            g.drawOval(240 - r, 88 - r, r * 2, r * 2);
+        Graphics2D graphics = PixelButton.painter(logo);
+        graphics.setColor(new Color(43, 177, 184, 105));
+        for (int ringRadius = 40; ringRadius <= 80; ringRadius += 20) {
+            graphics.drawOval(240 - ringRadius, 88 - ringRadius, ringRadius * 2, ringRadius * 2);
         }
-        g.drawLine(240, 2, 240, 174);
-        g.drawLine(240, 88, 294, 34);
+        graphics.drawLine(240, 2, 240, 174);
+        graphics.drawLine(240, 88, 294, 34);
         for (int side = 0; side < 2; side++) {
-            int x = side == 0 ? 30 : 390;
+            int drawX = side == 0 ? 30 : 390;
             for (int i = 0; i < 60; i += 3) {
                 int wave = (int) (5 * Math.sin(i * Math.PI / 15));
-                g.fillRect(x + i, 60 + wave, 3, 2);
-                g.fillRect(x + i, 67 + wave, 3, 2);
+                graphics.fillRect(drawX + i, 60 + wave, 3, 2);
+                graphics.fillRect(drawX + i, 67 + wave, 3, 2);
             }
-            g.drawOval(x + 24, 32, 11, 11);
-            g.drawOval(x + 36, 23, 6, 6);
+            graphics.drawOval(drawX + 24, 32, 11, 11);
+            graphics.drawOval(drawX + 36, 23, 6, 6);
         }
-        drawWord(g, "ABYSS", 24, 8, PixelButton.LIGHT, PixelButton.highlight());
-        drawWord(g, "DEFENDER", 96, 8, cyan,
+        drawWord(graphics, "ABYSS", 24, 8, PixelButton.LIGHT, PixelButton.highlight());
+        drawWord(graphics, "DEFENDER", 96, 8, cyan,
                 new Color(50, 153, 235));
-        g.dispose();
+        graphics.dispose();
     }
 
     void buildSettings() {
         int width = 432;
-        int mid = width / 2;
+        int middleX = width / 2;
         settings = PixelButton.layer(width, AbyssDefender.WEB ? 228 : 184);
-        Graphics2D g = PixelButton.painter(settings);
+        Graphics2D graphics = PixelButton.painter(settings);
         Color edge = PixelButton.highlight();
-        PixelButton.panel(g, 0, 0, width, 138, edge, 0);
-        g.setFont(hintFont);
+        PixelButton.panel(graphics, 0, 0, width, 138, edge, 0);
+        graphics.setFont(hintFont);
         String info = difficulty == 0 ? "EASY  /  Low damage"
                 : difficulty == 1 ? "NORMAL  /  Balanced"
                 : difficulty == 2 ? "HARD  /  More HP and bullets"
                 : "INSANE  /  More speed, HP and bullets";
-        PixelButton.label(g, "DIFFICULTY   " + info, mid, 74, PixelButton.LIGHT);
+        PixelButton.label(graphics, "DIFFICULTY   " + info, middleX, 74, PixelButton.LIGHT);
         int height = settings.getHeight() - 148;
-        PixelButton.panel(g, 0, 148, width, height, edge, 0);
-        g.setFont(AbyssDefender.WEB ? PixelButton.BODY : hintFont);
-        int y = AbyssDefender.WEB ? 178 : 171;
-        PixelButton.label(g, AbyssDefender.WEB ? "CLASSIC BEST" : "CLASSIC", AbyssDefender.WEB ? 108 : 80, y, edge);
-        PixelButton.label(g, AbyssDefender.WEB ? "ENDLESS BEST" : "ENDLESS", AbyssDefender.WEB ? 324 : 286, y, edge);
-        g.setColor(PixelButton.band());
-        g.fillRect(mid, 156, 2, height - 16);
+        PixelButton.panel(graphics, 0, 148, width, height, edge, 0);
+        graphics.setFont(AbyssDefender.WEB ? PixelButton.BODY : hintFont);
+        int drawY = AbyssDefender.WEB ? 178 : 171;
+        PixelButton.label(graphics, AbyssDefender.WEB ? "CLASSIC BEST" : "CLASSIC", AbyssDefender.WEB ? 108 : 80, drawY, edge);
+        PixelButton.label(graphics, AbyssDefender.WEB ? "ENDLESS BEST" : "ENDLESS", AbyssDefender.WEB ? 324 : 286, drawY, edge);
+        graphics.setColor(PixelButton.band());
+        graphics.fillRect(middleX, 156, 2, height - 16);
         if (AbyssDefender.WEB) {
-            g.setFont(classicButton.getFont());
-            PixelButton.label(g, String.format("%06d", classicBest), 108, 207, Color.WHITE);
-            PixelButton.label(g, String.format("%06d", endlessBest), 324, 207, Color.WHITE);
+            graphics.setFont(classicButton.getFont());
+            PixelButton.label(graphics, String.format("%06d", classicBest), 108, 207, Color.WHITE);
+            PixelButton.label(graphics, String.format("%06d", endlessBest), 324, 207, Color.WHITE);
         } else {
-            PixelButton.label(g, String.format("%06d", classicBest), 154, y, Color.WHITE);
-            PixelButton.label(g, String.format("%06d", endlessBest), 360, y, Color.WHITE);
+            PixelButton.label(graphics, String.format("%06d", classicBest), 154, drawY, Color.WHITE);
+            PixelButton.label(graphics, String.format("%06d", endlessBest), 360, drawY, Color.WHITE);
         }
-        g.dispose();
+        graphics.dispose();
         shownDifficulty = difficulty;
         shownClassic = classicBest;
         shownEndless = endlessBest;
     }
 
     void buildHints() {
-        int width = AbyssDefender.W - 36;
+        int width = AbyssDefender.SCREEN_WIDTH - 36;
         hints = PixelButton.layer(width, 68);
-        Graphics2D g = PixelButton.painter(hints);
-        PixelButton.panel(g, 0, 0, width, 68, PixelButton.highlight(), 29);
-        g.setFont(hintFont);
-        PixelButton.label(g, "P1   WASD   SPACE/F   E/Q", width / 4, 22, Color.WHITE);
-        PixelButton.label(g, "P2   ARROWS   ENTER/J   K/L", width * 3 / 4, 22, Color.WHITE);
-        PixelButton.label(g, "[C] Players     [B] Auto-fire     [M] Mute", width / 2, 54, PixelButton.highlight());
-        g.dispose();
+        Graphics2D graphics = PixelButton.painter(hints);
+        PixelButton.panel(graphics, 0, 0, width, 68, PixelButton.highlight(), 29);
+        graphics.setFont(hintFont);
+        PixelButton.label(graphics, "P1   WASD   SPACE/F   E/Q", width / 4, 22, Color.WHITE);
+        PixelButton.label(graphics, "P2   ARROWS   ENTER/J   K/L", width * 3 / 4, 22, Color.WHITE);
+        PixelButton.label(graphics, "[C] Players     [B] Auto-fire     [M] Mute", width / 2, 54, PixelButton.highlight());
+        graphics.dispose();
     }
 
-    protected void paintComponent(Graphics g) {
+    // Swing tarafindan cagrilir: ekranin tamamini cizer.
+    protected void paintComponent(Graphics baseGraphics) {
         if (AbyssDefender.WEB && !readySent && ++readyPaints >= 10) {
             readySent = true;
             System.out.println("ABYSS_READY");
         }
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
-        stars.draw(g2);
+        super.paintComponent(baseGraphics);
+        Graphics2D graphics2D = (Graphics2D) baseGraphics;
+        stars.draw(graphics2D);
         if (logo == null) {
             buildLogo();
             buildHints();
@@ -306,27 +311,27 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
         } else if (shownDifficulty != difficulty || shownClassic != classicBest || shownEndless != endlessBest) {
             buildSettings();
         }
-        int cx = AbyssDefender.W / 2;
-        g2.drawImage(logo, cx - 240, 6 + (int) (Math.sin(tick / 28.0) * 2.5), null);
-        g2.drawImage(settings, cx - 216, 392, null);
-        g2.drawImage(hints, 18, AbyssDefender.H - 80, null);
+        int centerX = AbyssDefender.SCREEN_WIDTH / 2;
+        graphics2D.drawImage(logo, centerX - 240, 6 + (int) (Math.sin(tick / 28.0) * 2.5), null);
+        graphics2D.drawImage(settings, centerX - 216, 392, null);
+        graphics2D.drawImage(hints, 18, AbyssDefender.SCREEN_HEIGHT - 80, null);
 
         for (int i = 0; i < 4; i++) {
-            ShipType s = ShipType.ALL[i];
-            int x = (tick * 2 + i * 190) % 760 - 60;
-            int y = 177 + (int) (Math.sin((tick + i * 30) / 15.0) * 3);
-            g2.setColor(trail);
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.drawOval(x - 24, y + 14, 8, 8);
-            g2.drawOval(x - 38, y + 16, 5, 5);
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
-            AffineTransform old = g2.getTransform();
-            g2.rotate(Math.PI / 2, x + Player.WIDTH / 2.0, y + Player.HEIGHT / 2.0);
-            Player.drawShip(g2, s, s.getSprite(), x, y, 1, tick / 3, -2);
-            g2.setTransform(old);
+            ShipType ship = ShipType.ALL[i];
+            int drawX = (tick * 2 + i * 190) % 760 - 60;
+            int drawY = 177 + (int) (Math.sin((tick + i * 30) / 15.0) * 3);
+            graphics2D.setColor(trail);
+            graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics2D.drawOval(drawX - 24, drawY + 14, 8, 8);
+            graphics2D.drawOval(drawX - 38, drawY + 16, 5, 5);
+            graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+            AffineTransform previousTransform = graphics2D.getTransform();
+            graphics2D.rotate(Math.PI / 2, drawX + Player.WIDTH / 2.0, drawY + Player.HEIGHT / 2.0);
+            Player.drawShip(graphics2D, ship, ship.getSprite(), drawX, drawY, 1, tick / 3, -2);
+            graphics2D.setTransform(previousTransform);
         }
 
-        KeyCombo.drawToast(g2, 12);
+        KeyCombo.drawToast(graphics2D, 12);
         Toolkit.getDefaultToolkit().sync();
     }
 }

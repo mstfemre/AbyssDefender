@@ -28,6 +28,7 @@ import java.util.Random;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
+/** Tek ve iki kisilik ana oyun: oyun dongusu, carpismalar, dalgalar ve ekrana cizim. */
 public class GamePanel extends JPanel implements ActionListener, KeyListener, MouseListener, MouseMotionListener, FocusListener {
 
     public static final int CLASSIC = 1;
@@ -38,11 +39,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     public static boolean autoFire = false;
 
-    static final int W = AbyssDefender.W;
-    static final int H = AbyssDefender.H;
+    static final int SCREEN_WIDTH = AbyssDefender.SCREEN_WIDTH;
+    static final int SCREEN_HEIGHT = AbyssDefender.SCREEN_HEIGHT;
 
     AbyssDefender frame;
-    Random rnd = new Random();
+    Random random = new Random();
     Ocean stars = new Ocean();
 
     Timer gameTimer = new Timer(16, this);
@@ -142,7 +143,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     public GamePanel(AbyssDefender frame) {
         this.frame = frame;
-        setPreferredSize(new Dimension(W, H));
+        setPreferredSize(new Dimension(SCREEN_WIDTH, SCREEN_HEIGHT));
         setBackground(Color.BLACK);
         setLayout(null);
         setFocusable(true);
@@ -152,43 +153,43 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         addMouseMotionListener(this);
         addFocusListener(this);
 
-        for (int i = 0; i < 3; i++) {
-            soloCardRects[i] = new Rectangle(32 + i * 196, 205, 184, 265);
-            coopCardRects[0][i] = new Rectangle(32 + i * 196, 108, 184, 232);
-            coopCardRects[1][i] = new Rectangle(32 + i * 196, 414, 184, 232);
+        for (int buttonIndex = 0; buttonIndex < 3; buttonIndex++) {
+            soloCardRects[buttonIndex] = new Rectangle(32 + buttonIndex * 196, 205, 184, 265);
+            coopCardRects[0][buttonIndex] = new Rectangle(32 + buttonIndex * 196, 108, 184, 232);
+            coopCardRects[1][buttonIndex] = new Rectangle(32 + buttonIndex * 196, 414, 184, 232);
         }
 
-        restartButton = addButton("RETRY", W / 2 - 170, 468);
-        nextButton = addButton("NEXT CHAPTER", W / 2 - 170, 468);
-        menuButton = addButton("MENU", W / 2 + 10, 468);
-        resumeButton = addButton("RESUME", W / 2 - 170, 380);
-        quitButton = addButton("MENU", W / 2 + 10, 380);
+        restartButton = addButton("RETRY", SCREEN_WIDTH / 2 - 170, 468);
+        nextButton = addButton("NEXT CHAPTER", SCREEN_WIDTH / 2 - 170, 468);
+        menuButton = addButton("MENU", SCREEN_WIDTH / 2 + 10, 468);
+        resumeButton = addButton("RESUME", SCREEN_WIDTH / 2 - 170, 380);
+        quitButton = addButton("MENU", SCREEN_WIDTH / 2 + 10, 380);
     }
 
-    PixelButton addButton(String text, int x, int y) {
-        PixelButton b = new PixelButton(text, 17, cyan);
-        b.setBounds(x, y, 160, 46);
-        b.addActionListener(this);
-        b.setVisible(false);
-        add(b);
-        return b;
+    PixelButton addButton(String text, int drawX, int drawY) {
+        PixelButton button = new PixelButton(text, 17, cyan);
+        button.setBounds(drawX, drawY, 160, 46);
+        button.addActionListener(this);
+        button.setVisible(false);
+        add(button);
+        return button;
     }
 
     public boolean hasPlayers() {
         return players != null && players.length > 0 && players[0] != null;
     }
 
-    public Player nearestPlayer(double fx, double fy) {
+    public Player nearestPlayer(double fromX, double fromY) {
         Player best = null;
         double bestDist = Double.MAX_VALUE;
-        for (Player p : players) {
-            if (p != null && p.isAlive()) {
-                double px = p.x + Player.WIDTH / 2.0;
-                double py = p.y + Player.HEIGHT / 2.0;
-                double d = (px - fx) * (px - fx) + (py - fy) * (py - fy);
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = p;
+        for (Player player : players) {
+            if (player != null && player.isAlive()) {
+                double targetX = player.positionX + Player.WIDTH / 2.0;
+                double targetY = player.positionY + Player.HEIGHT / 2.0;
+                double distance = (targetX - fromX) * (targetX - fromX) + (targetY - fromY) * (targetY - fromY);
+                if (distance < bestDist) {
+                    bestDist = distance;
+                    best = player;
                 }
             }
         }
@@ -198,28 +199,28 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         return best;
     }
 
-    public Player nearestTargetPlayer(double fx, double fy) {
+    public Player nearestTargetPlayer(double fromX, double fromY) {
         Player best = null;
         double bestDist = Double.MAX_VALUE;
-        for (Player p : players) {
-            if (p != null && p.isAlive() && !p.stealthOn()) {
-                double px = p.x + Player.WIDTH / 2.0;
-                double py = p.y + Player.HEIGHT / 2.0;
-                double d = (px - fx) * (px - fx) + (py - fy) * (py - fy);
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = p;
+        for (Player player : players) {
+            if (player != null && player.isAlive() && !player.stealthOn()) {
+                double targetX = player.positionX + Player.WIDTH / 2.0;
+                double targetY = player.positionY + Player.HEIGHT / 2.0;
+                double distance = (targetX - fromX) * (targetX - fromX) + (targetY - fromY) * (targetY - fromY);
+                if (distance < bestDist) {
+                    bestDist = distance;
+                    best = player;
                 }
             }
         }
-        return best != null ? best : nearestPlayer(fx, fy);
+        return best != null ? best : nearestPlayer(fromX, fromY);
     }
 
-    Player getPartner(Player p) {
+    Player getPartner(Player player) {
         if (playerCount < 2) {
             return null;
         }
-        return p.index == 0 ? players[1] : players[0];
+        return player.index == 0 ? players[1] : players[0];
     }
 
     void setupDifficultyMultipliers() {
@@ -246,17 +247,17 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
     }
 
-    public void start(int m, int d, int s1, int ch) {
-        start(m, d, s1, (s1 + 1) % 4, 1, ch);
+    public void start(int gameMode, int difficultyLevel, int shipOne, int chapterNumber) {
+        start(gameMode, difficultyLevel, shipOne, (shipOne + 1) % 4, 1, chapterNumber);
     }
 
-    public void start(int m, int d, int s1, int s2, int pCount, int ch) {
-        mode = m;
-        difficulty = d;
-        ship1Index = s1;
-        ship2Index = s2;
+    public void start(int gameMode, int difficultyLevel, int shipOne, int shipTwo, int pCount, int chapterNumber) {
+        mode = gameMode;
+        difficulty = difficultyLevel;
+        ship1Index = shipOne;
+        ship2Index = shipTwo;
         playerCount = pCount;
-        chapter = ch;
+        chapter = chapterNumber;
         setupDifficultyMultipliers();
 
         score = 0;
@@ -266,10 +267,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
         players = new Player[playerCount];
         if (playerCount == 1) {
-            players[0] = new Player(0, ShipType.ALL[s1], W / 2.0 - Player.WIDTH / 2.0, H - 110);
+            players[0] = new Player(0, ShipType.ALL[shipOne], SCREEN_WIDTH / 2.0 - Player.WIDTH / 2.0, SCREEN_HEIGHT - 110);
         } else {
-            players[0] = new Player(0, ShipType.ALL[s1], W / 2.0 - 95, H - 110);
-            players[1] = new Player(1, ShipType.ALL[s2], W / 2.0 + 50, H - 110);
+            players[0] = new Player(0, ShipType.ALL[shipOne], SCREEN_WIDTH / 2.0 - 95, SCREEN_HEIGHT - 110);
+            players[1] = new Player(1, ShipType.ALL[shipTwo], SCREEN_WIDTH / 2.0 + 50, SCREEN_HEIGHT - 110);
         }
         highScore = HighScore.get(mode);
         newRecord = false;
@@ -286,10 +287,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         Arrays.fill(rawKeys, false);
         if (keepPlayers) {
             if (playerCount == 1) {
-                players[0].resetForChapter(W / 2.0 - Player.WIDTH / 2.0, H - 110);
+                players[0].resetForChapter(SCREEN_WIDTH / 2.0 - Player.WIDTH / 2.0, SCREEN_HEIGHT - 110);
             } else {
-                players[0].resetForChapter(W / 2.0 - 95, H - 110);
-                players[1].resetForChapter(W / 2.0 + 50, H - 110);
+                players[0].resetForChapter(SCREEN_WIDTH / 2.0 - 95, SCREEN_HEIGHT - 110);
+                players[1].resetForChapter(SCREEN_WIDTH / 2.0 + 50, SCREEN_HEIGHT - 110);
             }
         }
         bullets.clear();
@@ -383,9 +384,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         speedTimer.stop();
     }
 
-    void showBanner(String text, String sub, int time) {
+    void showBanner(String text, String subtitle, int time) {
         banner = text;
-        subBanner = sub;
+        subBanner = subtitle;
         bannerTime = time;
     }
 
@@ -393,6 +394,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         return chapter * 3 + wave;
     }
 
+    // Yeni dusman dalgasini olusturur.
     void createWave() {
         aliens.clear();
         String[] baseRows = chap.waves[wave - 1];
@@ -402,32 +404,32 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         int extraCols = Math.min(2, (chapter >= 2 ? 1 : 0) + (subWave >= 2 && difficulty >= 2 ? 1 : 0));
         int totalCols = baseRows[0].length() + extraCols;
         int colStep = totalCols >= 10 ? 54 : (totalCols == 9 ? 58 : 60);
-        int startX = (W - (totalCols - 1) * colStep - Alien.WIDTH) / 2;
+        int startX = (SCREEN_WIDTH - (totalCols - 1) * colStep - Alien.WIDTH) / 2;
 
-        for (int r = 0; r < baseRows.length; r++) {
-            String row = baseRows[r];
-            for (int c = 0; c < totalCols; c++) {
-                char k;
-                if (c < row.length()) {
-                    k = row.charAt(c);
+        for (int rowIndex = 0; rowIndex < baseRows.length; rowIndex++) {
+            String rowPattern = baseRows[rowIndex];
+            for (int column = 0; column < totalCols; column++) {
+                char symbol;
+                if (column < rowPattern.length()) {
+                    symbol = rowPattern.charAt(column);
                 } else {
-                    k = row.charAt(c % row.length());
+                    symbol = rowPattern.charAt(column % rowPattern.length());
                 }
-                if (k != '.') {
-                    int type = k - '0';
-                    if (subWave >= 2 && type <= 2 && (r + c + subWave) % 5 == 0) {
+                if (symbol != '.') {
+                    int type = symbol - '0';
+                    if (subWave >= 2 && type <= 2 && (rowIndex + column + subWave) % 5 == 0) {
                         type = chapter >= 2 ? 6 : 3;
                     }
-                    aliens.add(new Alien(startX + c * colStep, 92 + r * 42, type, chapterHpScale));
+                    aliens.add(new Alien(startX + column * colStep, 92 + rowIndex * 42, type, chapterHpScale));
                 }
             }
         }
         // Add an extra reinforcement vanguard row on part 3
         if (subWave == 3 && baseRows.length < 5) {
-            int r = baseRows.length;
+            int rowIndex = baseRows.length;
             int vanguardType = chapter >= 2 ? 5 : 3;
-            for (int c = 1; c < totalCols - 1; c += 2) {
-                aliens.add(new Alien(startX + c * colStep, 92 + r * 42, vanguardType, chapterHpScale));
+            for (int column = 1; column < totalCols - 1; column += 2) {
+                aliens.add(new Alien(startX + column * colStep, 92 + rowIndex * 42, vanguardType, chapterHpScale));
             }
         }
 
@@ -438,20 +440,21 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     int shootDelay() {
         int base = difficulty == 0 ? 1350 : (difficulty == 1 ? 1100 : (difficulty == 2 ? 860 : 660));
-        int d = base - (stage() - 1) * 45;
-        return Math.max(260, d);
+        int delay = base - (stage() - 1) * 45;
+        return Math.max(260, delay);
     }
 
     long lastStep = 0;
     double stepAcc = 0;
 
+    // Zamanlayicidan gelen sureye gore oyunu sabit hizda (saniyede 60 adim) ilerletir.
     void runSteps() {
-        long now = System.nanoTime();
-        if (lastStep == 0 || now - lastStep > 250000000L) {
-            lastStep = now - 16666667L;
+        long currentTime = System.nanoTime();
+        if (lastStep == 0 || currentTime - lastStep > 250000000L) {
+            lastStep = currentTime - 16666667L;
         }
-        stepAcc += (now - lastStep) / 16666667.0;
-        lastStep = now;
+        stepAcc += (currentTime - lastStep) / 16666667.0;
+        lastStep = currentTime;
         int steps = 0;
         while (stepAcc >= 1 && steps < 4) {
             update();
@@ -466,20 +469,21 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
     }
 
-    public void actionPerformed(ActionEvent e) {
-        if (e.getSource() == gameTimer) {
+    // Zamanlayici ve dugme olaylarini karsilar.
+    public void actionPerformed(ActionEvent event) {
+        if (event.getSource() == gameTimer) {
             runSteps();
-        } else if (e.getSource() == alienShootTimer) {
+        } else if (event.getSource() == alienShootTimer) {
             alienShoot();
-        } else if (e.getSource() == speedTimer) {
+        } else if (event.getSource() == speedTimer) {
             speedUp();
-        } else if (e.getSource() == restartButton) {
+        } else if (event.getSource() == restartButton) {
             start(mode, difficulty, ship1Index, ship2Index, playerCount, mode == CLASSIC ? chapter : 0);
-        } else if (e.getSource() == nextButton) {
+        } else if (event.getSource() == nextButton) {
             nextChapter();
-        } else if (e.getSource() == menuButton || e.getSource() == quitButton) {
+        } else if (event.getSource() == menuButton || event.getSource() == quitButton) {
             frame.showMenu();
-        } else if (e.getSource() == resumeButton) {
+        } else if (event.getSource() == resumeButton) {
             togglePause();
         }
         requestFocusInWindow();
@@ -494,29 +498,30 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             return;
         }
         if (playerCount == 1) {
-            Player p1 = players[0];
-            p1.left = isKeyDown(KeyEvent.VK_A) || isKeyDown(KeyEvent.VK_LEFT);
-            p1.right = isKeyDown(KeyEvent.VK_D) || isKeyDown(KeyEvent.VK_RIGHT);
-            p1.up = isKeyDown(KeyEvent.VK_W) || isKeyDown(KeyEvent.VK_UP);
-            p1.down = isKeyDown(KeyEvent.VK_S) || isKeyDown(KeyEvent.VK_DOWN);
-            p1.fire = autoFire || isKeyDown(KeyEvent.VK_SPACE) || isKeyDown(KeyEvent.VK_F) || isKeyDown(KeyEvent.VK_ENTER);
+            Player playerOne = players[0];
+            playerOne.left = isKeyDown(KeyEvent.VK_A) || isKeyDown(KeyEvent.VK_LEFT);
+            playerOne.right = isKeyDown(KeyEvent.VK_D) || isKeyDown(KeyEvent.VK_RIGHT);
+            playerOne.movingUp = isKeyDown(KeyEvent.VK_W) || isKeyDown(KeyEvent.VK_UP);
+            playerOne.down = isKeyDown(KeyEvent.VK_S) || isKeyDown(KeyEvent.VK_DOWN);
+            playerOne.fire = autoFire || isKeyDown(KeyEvent.VK_SPACE) || isKeyDown(KeyEvent.VK_F) || isKeyDown(KeyEvent.VK_ENTER);
         } else {
-            Player p1 = players[0];
-            Player p2 = players[1];
-            p1.left = isKeyDown(KeyEvent.VK_A);
-            p1.right = isKeyDown(KeyEvent.VK_D);
-            p1.up = isKeyDown(KeyEvent.VK_W);
-            p1.down = isKeyDown(KeyEvent.VK_S);
-            p1.fire = autoFire || isKeyDown(KeyEvent.VK_SPACE) || isKeyDown(KeyEvent.VK_F);
+            Player playerOne = players[0];
+            Player playerTwo = players[1];
+            playerOne.left = isKeyDown(KeyEvent.VK_A);
+            playerOne.right = isKeyDown(KeyEvent.VK_D);
+            playerOne.movingUp = isKeyDown(KeyEvent.VK_W);
+            playerOne.down = isKeyDown(KeyEvent.VK_S);
+            playerOne.fire = autoFire || isKeyDown(KeyEvent.VK_SPACE) || isKeyDown(KeyEvent.VK_F);
 
-            p2.left = isKeyDown(KeyEvent.VK_LEFT);
-            p2.right = isKeyDown(KeyEvent.VK_RIGHT);
-            p2.up = isKeyDown(KeyEvent.VK_UP);
-            p2.down = isKeyDown(KeyEvent.VK_DOWN);
-            p2.fire = autoFire || isKeyDown(KeyEvent.VK_ENTER) || isKeyDown(KeyEvent.VK_NUMPAD0) || isKeyDown(KeyEvent.VK_J);
+            playerTwo.left = isKeyDown(KeyEvent.VK_LEFT);
+            playerTwo.right = isKeyDown(KeyEvent.VK_RIGHT);
+            playerTwo.movingUp = isKeyDown(KeyEvent.VK_UP);
+            playerTwo.down = isKeyDown(KeyEvent.VK_DOWN);
+            playerTwo.fire = autoFire || isKeyDown(KeyEvent.VK_ENTER) || isKeyDown(KeyEvent.VK_NUMPAD0) || isKeyDown(KeyEvent.VK_J);
         }
     }
 
+    // Her karede cagrilir: durumu bir adim ilerletir.
     void update() {
         if (paused) {
             return;
@@ -559,10 +564,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             }
         }
         for (int i = shockRings.size() - 1; i >= 0; i--) {
-            double[] sr = shockRings.get(i);
-            sr[2] += (sr[3] - sr[2]) * 0.22;
-            sr[4]--;
-            if (sr[4] <= 0) {
+            double[] ring = shockRings.get(i);
+            ring[2] += (ring[3] - ring[2]) * 0.22;
+            ring[4]--;
+            if (ring[4] <= 0) {
                 shockRings.remove(i);
             }
         }
@@ -596,8 +601,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             slowTime--;
         }
 
-        for (Player p : players) {
-            updateSinglePlayer(p);
+        for (Player player : players) {
+            updateSinglePlayer(player);
         }
         updateCoopRevive();
         updatePowerUps();
@@ -605,14 +610,14 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         updateBossLasers();
 
         for (int i = bullets.size() - 1; i >= 0; i--) {
-            Bullet b = bullets.get(i);
-            b.update();
-            if (b.skillBomb && b.tick >= 34) {
+            Bullet bullet = bullets.get(i);
+            bullet.update();
+            if (bullet.skillBomb && bullet.tick >= 34) {
                 bullets.remove(i);
-                explodePlayerBomb(b);
+                explodePlayerBomb(bullet);
                 continue;
             }
-            if (b.isOut()) {
+            if (bullet.isOut()) {
                 bullets.remove(i);
             }
         }
@@ -626,67 +631,67 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         checkLevelUpTrigger();
     }
 
-    void updateSinglePlayer(Player p) {
-        if (p.downed) {
-            p.pushTrail();
+    void updateSinglePlayer(Player player) {
+        if (player.downed) {
+            player.pushTrail();
             return;
         }
-        movePlayer(p);
+        movePlayer(player);
 
-        if (p.eTimer > 0) {
-            p.eTimer--;
+        if (player.eTimer > 0) {
+            player.eTimer--;
         }
-        if (p.qTimer > 0) {
-            p.qTimer--;
+        if (player.qTimer > 0) {
+            player.qTimer--;
         }
-        if (p.eCooldown > 0) {
-            p.eCooldown--;
-            if (p.eCooldown == 0) {
-                popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 8, "E READY", p.type.color));
+        if (player.eCooldown > 0) {
+            player.eCooldown--;
+            if (player.eCooldown == 0) {
+                popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 8, "E READY", player.type.color));
                 Sound.play("ready");
             }
         }
-        if (p.qCooldown > 0) {
-            p.qCooldown--;
-            if (p.qCooldown == 0) {
-                popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 8, "Q READY", p.type.color));
+        if (player.qCooldown > 0) {
+            player.qCooldown--;
+            if (player.qCooldown == 0) {
+                popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 8, "Q READY", player.type.color));
                 Sound.play("ready");
             }
         }
-        if (p.fireCooldown > 0) {
-            p.fireCooldown--;
+        if (player.fireCooldown > 0) {
+            player.fireCooldown--;
         }
-        if (p.fire && p.fireCooldown == 0) {
-            shoot(p);
+        if (player.fire && player.fireCooldown == 0) {
+            shoot(player);
         }
-        if (p.invincible > 0) {
-            p.invincible--;
-        }
-
-        if (p.multiShotTime > 0) {
-            p.multiShotTime--;
-        }
-        if (p.speedBootTime > 0) {
-            p.speedBootTime--;
-        }
-        if (p.halfShieldTime > 0) {
-            p.halfShieldTime--;
-        }
-        if (p.fastBulletTime > 0) {
-            p.fastBulletTime--;
-        }
-        if (p.magnetTime > 0) {
-            p.magnetTime--;
+        if (player.invincible > 0) {
+            player.invincible--;
         }
 
-        int regInt = p.getRegenIntervalFrames();
+        if (player.multiShotTime > 0) {
+            player.multiShotTime--;
+        }
+        if (player.speedBootTime > 0) {
+            player.speedBootTime--;
+        }
+        if (player.halfShieldTime > 0) {
+            player.halfShieldTime--;
+        }
+        if (player.fastBulletTime > 0) {
+            player.fastBulletTime--;
+        }
+        if (player.magnetTime > 0) {
+            player.magnetTime--;
+        }
+
+        int regInt = player.getRegenIntervalFrames();
         if (regInt > 0) {
-            p.regenTick++;
-            if (p.regenTick >= regInt) {
-                p.regenTick = 0;
-                if (p.hp < p.maxHp) {
-                    p.heal(5);
-                    popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 6, "+5 HP", green));
+            player.regenTick++;
+            if (player.regenTick >= regInt) {
+                player.regenTick = 0;
+                if (player.health < player.maxHp) {
+                    player.heal(5);
+                    popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 6, "+5 HP", green));
                 }
             }
         }
@@ -696,108 +701,110 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (playerCount < 2) {
             return;
         }
-        for (Player p : players) {
-            if (p.downed) {
-                Player ally = getPartner(p);
+        for (Player player : players) {
+            if (player.downed) {
+                Player ally = getPartner(player);
                 if (ally != null && ally.isAlive()) {
-                    double dx = (p.x + Player.WIDTH / 2.0) - (ally.x + Player.WIDTH / 2.0);
-                    double dy = (p.y + Player.HEIGHT / 2.0) - (ally.y + Player.HEIGHT / 2.0);
-                    if (dx * dx + dy * dy <= 75 * 75) {
-                        p.reviveProgress += 2;
-                        if (p.reviveProgress >= Player.REVIVE_NEEDED) {
-                            p.downed = false;
-                            p.reviveProgress = 0;
-                            p.hp = Math.max(25, p.maxHp * 35 / 100);
-                            p.displayHp = p.hp;
-                            p.invincible = 120;
-                            popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 12, "P" + (p.index + 1) + " REVIVED!", green));
+                    double deltaX = (player.positionX + Player.WIDTH / 2.0) - (ally.positionX + Player.WIDTH / 2.0);
+                    double deltaY = (player.positionY + Player.HEIGHT / 2.0) - (ally.positionY + Player.HEIGHT / 2.0);
+                    if (deltaX * deltaX + deltaY * deltaY <= 75 * 75) {
+                        player.reviveProgress += 2;
+                        if (player.reviveProgress >= Player.REVIVE_NEEDED) {
+                            player.downed = false;
+                            player.reviveProgress = 0;
+                            player.health = Math.max(25, player.maxHp * 35 / 100);
+                            player.displayHp = player.health;
+                            player.invincible = 120;
+                            popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 12, "P" + (player.index + 1) + " REVIVED!", green));
                             Sound.play("revive");
                         }
-                    } else if (p.reviveProgress > 0) {
-                        p.reviveProgress--;
+                    } else if (player.reviveProgress > 0) {
+                        player.reviveProgress--;
                     }
                 }
             }
         }
     }
 
-    void movePlayer(Player p) {
-        double dx = 0;
-        double dy = 0;
-        if (p.left) {
-            dx -= 1;
+    // Oyuncuyu basili tuslara gore hareket ettirir.
+    void movePlayer(Player player) {
+        double deltaX = 0;
+        double deltaY = 0;
+        if (player.left) {
+            deltaX -= 1;
         }
-        if (p.right) {
-            dx += 1;
+        if (player.right) {
+            deltaX += 1;
         }
-        if (p.up) {
-            dy -= 1;
+        if (player.movingUp) {
+            deltaY -= 1;
         }
-        if (p.down) {
-            dy += 1;
+        if (player.down) {
+            deltaY += 1;
         }
-        if (dx != 0 && dy != 0) {
-            dx *= 0.7071;
-            dy *= 0.7071;
+        if (deltaX != 0 && deltaY != 0) {
+            deltaX *= 0.7071;
+            deltaY *= 0.7071;
         }
-        double sp = p.getSpeed();
-        if (p.dashTime > 0) {
-            double k = p.dashTime / (double) Player.DASH_TIME;
-            p.x += p.dashDX * 15 * k + dx * sp * 0.3;
-            p.y += p.dashDY * 15 * k + dy * sp * 0.3;
-            p.dashTime--;
+        double speed = player.getSpeed();
+        if (player.dashTime > 0) {
+            double dashProgress = player.dashTime / (double) Player.DASH_TIME;
+            player.positionX += player.dashDX * 15 * dashProgress + deltaX * speed * 0.3;
+            player.positionY += player.dashDY * 15 * dashProgress + deltaY * speed * 0.3;
+            player.dashTime--;
         } else {
-            p.x += dx * sp;
-            p.y += dy * sp;
+            player.positionX += deltaX * speed;
+            player.positionY += deltaY * speed;
         }
-        p.pushTrail();
-        if (dx > 0) {
-            p.lastDirX = 1;
-        } else if (dx < 0) {
-            p.lastDirX = -1;
+        player.pushTrail();
+        if (deltaX > 0) {
+            player.lastDirX = 1;
+        } else if (deltaX < 0) {
+            player.lastDirX = -1;
         }
-        p.moveY = dy < 0 ? -1 : (dy > 0 ? 1 : 0);
+        player.moveY = deltaY < 0 ? -1 : (deltaY > 0 ? 1 : 0);
 
-        int minY = (mode == CLASSIC && !inMinefieldTransition && boss == null) ? H / 2 - 40 : 125;
-        p.x = Math.max(5, Math.min(W - Player.WIDTH - 5, p.x));
-        p.y = Math.max(minY, Math.min(H - Player.HEIGHT - 34, p.y));
+        int minY = (mode == CLASSIC && !inMinefieldTransition && boss == null) ? SCREEN_HEIGHT / 2 - 40 : 125;
+        player.positionX = Math.max(5, Math.min(SCREEN_WIDTH - Player.WIDTH - 5, player.positionX));
+        player.positionY = Math.max(minY, Math.min(SCREEN_HEIGHT - Player.HEIGHT - 34, player.positionY));
     }
 
-    void shoot(Player p) {
-        ShipType ship = p.type;
-        double delayD = ship.fireDelay / p.getFireRateMult();
+    // Oyuncunun ates etmesini saglar.
+    void shoot(Player player) {
+        ShipType ship = player.type;
+        double delayD = ship.fireDelay / player.getFireRateMult();
         int delay = Math.max(3, (int) Math.round(delayD));
 
         int style = ship.weapon;
-        if (ship.id == ShipType.SHIP_BALANCED && p.eTimer > 0) {
+        if (ship.shipId == ShipType.SHIP_BALANCED && player.eTimer > 0) {
             style = 4;
         }
 
-        double bSpeed = p.getBulletSpeed();
-        int dmg = Math.max(1, (int) Math.round(ship.baseDamage * p.getDamageMult() * playerDmgMult));
+        double bSpeed = player.getBulletSpeed();
+        int damage = Math.max(1, (int) Math.round(ship.baseDamage * player.getDamageMult() * playerDmgMult));
         int baseCount = ship.weapon == ShipType.TWIN ? 2 : 1;
-        int totalBullets = baseCount + p.getExtraBullets();
+        int totalBullets = baseCount + player.getExtraBullets();
 
-        double cx = p.x + Player.WIDTH / 2.0;
-        double top = p.y - 8;
+        double centerX = player.positionX + Player.WIDTH / 2.0;
+        double topY = player.positionY - 8;
 
         if (totalBullets == 1) {
-            spawnPlayerShot(p, cx, top, 0, -bSpeed, style, dmg);
+            spawnPlayerShot(player, centerX, topY, 0, -bSpeed, style, damage);
         } else if (totalBullets == 2) {
-            spawnPlayerShot(p, p.x + 10, top + 4, 0, -bSpeed, style, dmg);
-            spawnPlayerShot(p, p.x + Player.WIDTH - 10, top + 4, 0, -bSpeed, style, dmg);
+            spawnPlayerShot(player, player.positionX + 10, topY + 4, 0, -bSpeed, style, damage);
+            spawnPlayerShot(player, player.positionX + Player.WIDTH - 10, topY + 4, 0, -bSpeed, style, damage);
         } else {
             // Fan out 3+ stacked projectiles cleanly!
             double maxSpread = Math.min(0.44, 0.11 * (totalBullets - 1));
             for (int i = 0; i < totalBullets; i++) {
                 double frac = (double) i / (totalBullets - 1) - 0.5; // -0.5 .. +0.5
-                double ang = -Math.PI / 2.0 + frac * maxSpread * 2.0;
-                double ox = frac * Math.min(26, totalBullets * 6);
-                spawnPlayerShot(p, cx + ox, top + Math.abs(frac) * 8, Math.cos(ang) * bSpeed, Math.sin(ang) * bSpeed, style, dmg);
+                double angle = -Math.PI / 2.0 + frac * maxSpread * 2.0;
+                double offsetX = frac * Math.min(26, totalBullets * 6);
+                spawnPlayerShot(player, centerX + offsetX, topY + Math.abs(frac) * 8, Math.cos(angle) * bSpeed, Math.sin(angle) * bSpeed, style, damage);
             }
         }
 
-        p.fireCooldown = delay;
+        player.fireCooldown = delay;
         if (style == 4) {
             Sound.play("shoot4");
         } else if (style == 5) {
@@ -807,41 +814,41 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
     }
 
-    void spawnPlayerShot(Player p, double cx, double y, double vx, double vy, int style, int dmg) {
-        Bullet b = new Bullet(cx, y, vx, vy, style);
-        b.ownerIndex = p.index;
-        b.damage = dmg;
+    void spawnPlayerShot(Player player, double centerX, double positionY, double velocityX, double velocityY, int style, int damage) {
+        Bullet bullet = new Bullet(centerX, positionY, velocityX, velocityY, style);
+        bullet.ownerIndex = player.index;
+        bullet.damage = damage;
         if (style == ShipType.TORPEDO) {
-            b.explosive = true;
-            b.blastRadius = (p.type.id == ShipType.SHIP_SIEGE && p.eTimer > 0) ? 105 : 75;
+            bullet.explosive = true;
+            bullet.blastRadius = (player.type.shipId == ShipType.SHIP_SIEGE && player.eTimer > 0) ? 105 : 75;
         }
-        bullets.add(b);
+        bullets.add(bullet);
     }
 
     // E Skill for each of the 5 ships (all base 15s CD)
-    void useESkill(Player p) {
-        if (gameOver || paused || chapterClear || levelUpActive || !p.isAlive() || p.eCooldown > 0) {
+    void useESkill(Player player) {
+        if (gameOver || paused || chapterClear || levelUpActive || !player.isAlive() || player.eCooldown > 0) {
             return;
         }
-        ShipType ship = p.type;
-        p.eCooldown = p.getSkillMaxCooldown();
-        p.eTimer = ship.eDuration;
-        popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 10, ship.getEName() + "!", ship.color));
+        ShipType ship = player.type;
+        player.eCooldown = player.getSkillMaxCooldown();
+        player.eTimer = ship.eDuration;
+        popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 10, ship.getEName() + "!", ship.color));
 
-        if (ship.id == ShipType.SHIP_SIPHON) {
+        if (ship.shipId == ShipType.SHIP_SIPHON) {
             // Ship 4 E: Launch forward AoE bomb!
-            Bullet bomb = new Bullet(p.x + Player.WIDTH / 2.0, p.y - 10, 0, -7.5, 6);
-            bomb.ownerIndex = p.index;
-            bomb.damage = (int) Math.round(95 * p.getDamageMult());
+            Bullet bomb = new Bullet(player.positionX + Player.WIDTH / 2.0, player.positionY - 10, 0, -7.5, 6);
+            bomb.ownerIndex = player.index;
+            bomb.damage = (int) Math.round(95 * player.getDamageMult());
             bullets.add(bomb);
             Sound.play("shoot2");
-        } else if (ship.id == ShipType.SHIP_TANK) {
+        } else if (ship.shipId == ShipType.SHIP_TANK) {
             // Ship 3 E: 50% Armor active for 6s (handled via p.eTimer > 0 in hasHalfDamageShield)
             Sound.play("ab2");
-        } else if (ship.id == ShipType.SHIP_STEALTH) {
+        } else if (ship.shipId == ShipType.SHIP_STEALTH) {
             // Ship 2 E: Speed + Fire boost
             Sound.play("ab0");
-        } else if (ship.id == ShipType.SHIP_SIEGE) {
+        } else if (ship.shipId == ShipType.SHIP_SIEGE) {
             // Ship 5 E: +65% Damage & Blast Surge
             Sound.play("ab0");
         } else {
@@ -851,169 +858,169 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     // Q Skill for each of the 5 ships (all base 15s CD)
-    void useQSkill(Player p) {
-        if (gameOver || paused || chapterClear || levelUpActive || !p.isAlive() || p.qCooldown > 0) {
+    void useQSkill(Player player) {
+        if (gameOver || paused || chapterClear || levelUpActive || !player.isAlive() || player.qCooldown > 0) {
             return;
         }
-        ShipType ship = p.type;
-        p.qCooldown = p.getSkillMaxCooldown();
-        p.qTimer = ship.qDuration;
-        popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 10, ship.getQName() + "!", ship.color));
+        ShipType ship = player.type;
+        player.qCooldown = player.getSkillMaxCooldown();
+        player.qTimer = ship.qDuration;
+        popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 10, ship.getQName() + "!", ship.color));
 
-        if (ship.id == ShipType.SHIP_BALANCED) {
+        if (ship.shipId == ShipType.SHIP_BALANCED) {
             // Ship 1 Q: Directional Dash + 2.5s agility boost
-            double dx = (p.right ? 1 : 0) - (p.left ? 1 : 0);
-            double dy = (p.down ? 1 : 0) - (p.up ? 1 : 0);
-            if (dx == 0 && dy == 0) {
-                dx = p.lastDirX;
+            double deltaX = (player.right ? 1 : 0) - (player.left ? 1 : 0);
+            double deltaY = (player.down ? 1 : 0) - (player.movingUp ? 1 : 0);
+            if (deltaX == 0 && deltaY == 0) {
+                deltaX = player.lastDirX;
             }
-            double l = Math.sqrt(dx * dx + dy * dy);
-            p.dashDX = dx / l;
-            p.dashDY = dy / l;
-            p.dashTime = Player.DASH_TIME;
+            double length = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            player.dashDX = deltaX / length;
+            player.dashDY = deltaY / length;
+            player.dashTime = Player.DASH_TIME;
             Sound.play("dash");
-        } else if (ship.id == ShipType.SHIP_STEALTH) {
+        } else if (ship.shipId == ShipType.SHIP_STEALTH) {
             // Ship 2 Q: 3s Invisible Stealth
             Sound.play("ab1");
-        } else if (ship.id == ShipType.SHIP_TANK) {
+        } else if (ship.shipId == ShipType.SHIP_TANK) {
             // Ship 3 Q: 3 Zero-Damage Hit Shield charges
-            p.hitShieldCharges = Math.min(6, Math.max(3, p.hitShieldCharges + 3));
+            player.hitShieldCharges = Math.min(6, Math.max(3, player.hitShieldCharges + 3));
             Sound.play("ab2");
-        } else if (ship.id == ShipType.SHIP_SIPHON) {
+        } else if (ship.shipId == ShipType.SHIP_SIPHON) {
             // Ship 4 Q: Time Dilation (4.5s slow)
             slowTime = Math.max(slowTime, ship.qDuration);
             Sound.play("sonar");
-        } else if (ship.id == ShipType.SHIP_SIEGE) {
+        } else if (ship.shipId == ShipType.SHIP_SIEGE) {
             // Ship 5 Q: Radial Shockwave clearing bullets + 6s full-screen Magnet
             Sound.play("sonar");
-            radialPulseBlast(p, 210, 55, true);
+            radialPulseBlast(player, 210, 55, true);
         }
     }
 
-    void radialPulseBlast(Player p, double rad, int dmg, boolean clearShots) {
-        double cx = p.x + Player.WIDTH / 2.0;
-        double cy = p.y + Player.HEIGHT / 2.0;
-        novaX = cx;
-        novaY = cy;
-        novaColor = p.type.color;
+    void radialPulseBlast(Player player, double radius, int damage, boolean clearShots) {
+        double centerX = player.positionX + Player.WIDTH / 2.0;
+        double centerY = player.positionY + Player.HEIGHT / 2.0;
+        novaX = centerX;
+        novaY = centerY;
+        novaColor = player.type.color;
         novaTime = 36;
         shake = 11;
 
         if (clearShots) {
             for (int i = enemyBullets.size() - 1; i >= 0; i--) {
-                Bullet eb = enemyBullets.get(i);
-                double dx = eb.x - cx;
-                double dy = eb.y - cy;
-                if (dx * dx + dy * dy <= rad * rad) {
-                    explosions.add(new Explosion(eb.x, eb.y, 4, p.type.color));
+                Bullet enemyBullet = enemyBullets.get(i);
+                double deltaX = enemyBullet.positionX - centerX;
+                double deltaY = enemyBullet.positionY - centerY;
+                if (deltaX * deltaX + deltaY * deltaY <= radius * radius) {
+                    explosions.add(new Explosion(enemyBullet.positionX, enemyBullet.positionY, 4, player.type.color));
                     enemyBullets.remove(i);
                 }
             }
         }
-        for (int j = aliens.size() - 1; j >= 0; j--) {
-            Alien a = aliens.get(j);
-            double dx = (a.x + Alien.WIDTH / 2.0) - cx;
-            double dy = (a.y + Alien.HEIGHT / 2.0) - cy;
-            if (dx * dx + dy * dy <= rad * rad && a.hit(dmg)) {
-                killAlien(j, p.index);
+        for (int innerIndex = aliens.size() - 1; innerIndex >= 0; innerIndex--) {
+            Alien alien = aliens.get(innerIndex);
+            double deltaX = (alien.positionX + Alien.WIDTH / 2.0) - centerX;
+            double deltaY = (alien.positionY + Alien.HEIGHT / 2.0) - centerY;
+            if (deltaX * deltaX + deltaY * deltaY <= radius * radius && alien.hit(damage)) {
+                killAlien(innerIndex, player.index);
             }
         }
-        for (int j = asteroids.size() - 1; j >= 0; j--) {
-            Asteroid a = asteroids.get(j);
-            double dx = (a.x + a.px / 2.0) - cx;
-            double dy = (a.y + a.px / 2.0) - cy;
-            if (dx * dx + dy * dy <= rad * rad && a.hit(dmg)) {
-                breakAsteroid(j, p.index);
+        for (int innerIndex = asteroids.size() - 1; innerIndex >= 0; innerIndex--) {
+            Asteroid asteroid = asteroids.get(innerIndex);
+            double deltaX = (asteroid.positionX + asteroid.sizePixels / 2.0) - centerX;
+            double deltaY = (asteroid.positionY + asteroid.sizePixels / 2.0) - centerY;
+            if (deltaX * deltaX + deltaY * deltaY <= radius * radius && asteroid.hit(damage)) {
+                breakAsteroid(innerIndex, player.index);
             }
         }
-        for (int j = mines.size() - 1; j >= 0; j--) {
-            Mine m = mines.get(j);
-            double dx = (m.x + Mine.SIZE / 2.0) - cx;
-            double dy = (m.y + Mine.SIZE / 2.0) - cy;
-            if (dx * dx + dy * dy <= rad * rad) {
-                detonateMine(j, p.index, 0);
+        for (int innerIndex = mines.size() - 1; innerIndex >= 0; innerIndex--) {
+            Mine mine = mines.get(innerIndex);
+            double deltaX = (mine.positionX + Mine.SIZE / 2.0) - centerX;
+            double deltaY = (mine.positionY + Mine.SIZE / 2.0) - centerY;
+            if (deltaX * deltaX + deltaY * deltaY <= radius * radius) {
+                detonateMine(innerIndex, player.index, 0);
             }
         }
         if (boss != null && bossDying == 0) {
-            double dx = (boss.x + boss.w / 2.0) - cx;
-            double dy = (boss.y + boss.h / 2.0) - cy;
-            if (dx * dx + dy * dy <= (rad + 50) * (rad + 50) && boss.hit(dmg + 25)) {
+            double deltaX = (boss.positionX + boss.width / 2.0) - centerX;
+            double deltaY = (boss.positionY + boss.height / 2.0) - centerY;
+            if (deltaX * deltaX + deltaY * deltaY <= (radius + 50) * (radius + 50) && boss.hit(damage + 25)) {
                 bossDefeated();
             }
         }
     }
 
-    void explodePlayerBomb(Bullet b) {
-        double cx = b.x + b.w / 2.0;
-        double cy = b.y + b.h / 2.0;
-        double rad = b.blastRadius;
-        shockRings.add(new double[]{cx, cy, 8, rad, 18});
-        explosions.add(new Explosion(cx, cy, b.skillBomb ? 24 : 14, null));
-        Sound.play(b.skillBomb ? "mineboom" : "explode");
-        if (b.skillBomb) {
+    void explodePlayerBomb(Bullet bullet) {
+        double centerX = bullet.positionX + bullet.width / 2.0;
+        double centerY = bullet.positionY + bullet.height / 2.0;
+        double radius = bullet.blastRadius;
+        shockRings.add(new double[]{centerX, centerY, 8, radius, 18});
+        explosions.add(new Explosion(centerX, centerY, bullet.skillBomb ? 24 : 14, null));
+        Sound.play(bullet.skillBomb ? "mineboom" : "explode");
+        if (bullet.skillBomb) {
             shake = Math.max(shake, 10);
         }
-        int splash = b.skillBomb ? b.damage : Math.max(10, b.damage * 2 / 3);
-        for (int j = aliens.size() - 1; j >= 0; j--) {
-            Alien a = aliens.get(j);
-            double dx = (a.x + Alien.WIDTH / 2.0) - cx;
-            double dy = (a.y + Alien.HEIGHT / 2.0) - cy;
-            if (dx * dx + dy * dy <= rad * rad && a.hit(splash)) {
-                killAlien(j, b.ownerIndex);
+        int splash = bullet.skillBomb ? bullet.damage : Math.max(10, bullet.damage * 2 / 3);
+        for (int innerIndex = aliens.size() - 1; innerIndex >= 0; innerIndex--) {
+            Alien alien = aliens.get(innerIndex);
+            double deltaX = (alien.positionX + Alien.WIDTH / 2.0) - centerX;
+            double deltaY = (alien.positionY + Alien.HEIGHT / 2.0) - centerY;
+            if (deltaX * deltaX + deltaY * deltaY <= radius * radius && alien.hit(splash)) {
+                killAlien(innerIndex, bullet.ownerIndex);
             }
         }
-        for (int j = asteroids.size() - 1; j >= 0; j--) {
-            Asteroid a = asteroids.get(j);
-            double dx = (a.x + a.px / 2.0) - cx;
-            double dy = (a.y + a.px / 2.0) - cy;
-            if (dx * dx + dy * dy <= rad * rad && a.hit(splash)) {
-                breakAsteroid(j, b.ownerIndex);
+        for (int innerIndex = asteroids.size() - 1; innerIndex >= 0; innerIndex--) {
+            Asteroid asteroid = asteroids.get(innerIndex);
+            double deltaX = (asteroid.positionX + asteroid.sizePixels / 2.0) - centerX;
+            double deltaY = (asteroid.positionY + asteroid.sizePixels / 2.0) - centerY;
+            if (deltaX * deltaX + deltaY * deltaY <= radius * radius && asteroid.hit(splash)) {
+                breakAsteroid(innerIndex, bullet.ownerIndex);
             }
         }
-        if (b.skillBomb && boss != null && bossDying == 0) {
-            double dx = (boss.x + boss.w / 2.0) - cx;
-            double dy = (boss.y + boss.h / 2.0) - cy;
-            if (dx * dx + dy * dy <= (rad + 40) * (rad + 40) && boss.hit(splash)) {
+        if (bullet.skillBomb && boss != null && bossDying == 0) {
+            double deltaX = (boss.positionX + boss.width / 2.0) - centerX;
+            double deltaY = (boss.positionY + boss.height / 2.0) - centerY;
+            if (deltaX * deltaX + deltaY * deltaY <= (radius + 40) * (radius + 40) && boss.hit(splash)) {
                 bossDefeated();
             }
         }
     }
 
-    public void spawnBossLaser(boolean vertical, double pos, double thickness, int warnFrames, int activeFrames) {
+    public void spawnBossLaser(boolean vertical, double laserPosition, double thickness, int warnFrames, int activeFrames) {
         int adjWarn = difficulty == 0 ? warnFrames + 20 : (difficulty == 1 ? warnFrames : (difficulty == 2 ? Math.max(48, warnFrames - 24) : Math.max(38, warnFrames - 36)));
         double adjThick = difficulty == 0 ? thickness * 0.85 : (difficulty == 1 ? thickness : (difficulty == 2 ? thickness * 1.18 : thickness * 1.32));
-        bossLasers.add(new double[]{vertical ? 1 : 0, pos, adjThick, adjWarn, activeFrames, activeFrames});
+        bossLasers.add(new double[]{vertical ? 1 : 0, laserPosition, adjThick, adjWarn, activeFrames, activeFrames});
         Sound.play(boss != null && boss.type == Boss.VOLT ? "thunder" : "sonar");
     }
 
-    public void bossThrowMine(double x, double y, double vx, double vy, boolean mag) {
-        mines.add(new Mine(Math.max(12, Math.min(W - Mine.SIZE - 12, x)), y, vx, vy, mag));
+    public void bossThrowMine(double positionX, double positionY, double velocityX, double velocityY, boolean isMagnetic) {
+        mines.add(new Mine(Math.max(12, Math.min(SCREEN_WIDTH - Mine.SIZE - 12, positionX)), positionY, velocityX, velocityY, isMagnetic));
     }
 
     void updateBossLasers() {
         for (int i = bossLasers.size() - 1; i >= 0; i--) {
-            double[] ls = bossLasers.get(i);
-            if (ls[3] > 0) {
-                ls[3]--;
-                if (ls[3] == 0) {
+            double[] laser = bossLasers.get(i);
+            if (laser[3] > 0) {
+                laser[3]--;
+                if (laser[3] == 0) {
                     shake = Math.max(shake, 14);
                     Sound.play("ab3");
                 }
-            } else if (ls[4] > 0) {
-                ls[4]--;
-                boolean vert = ls[0] == 1;
-                int thick = (int) ls[2];
+            } else if (laser[4] > 0) {
+                laser[4]--;
+                boolean vert = laser[0] == 1;
+                int thick = (int) laser[2];
                 Rectangle beamRect = vert
-                        ? new Rectangle((int) (ls[1] - thick / 2.0), 0, thick, H)
-                        : new Rectangle(0, (int) (ls[1] - thick / 2.0), W, thick);
-                for (Player p : players) {
-                    if (p.isAlive() && p.canBeHit() && beamRect.intersects(p.hitBox())) {
+                        ? new Rectangle((int) (laser[1] - thick / 2.0), 0, thick, SCREEN_HEIGHT)
+                        : new Rectangle(0, (int) (laser[1] - thick / 2.0), SCREEN_WIDTH, thick);
+                for (Player player : players) {
+                    if (player.isAlive() && player.canBeHit() && beamRect.intersects(player.hitBox())) {
                         // One-shot lethal on Normal/Hard/Insane (999), heavy 65 dmg on Easy!
                         int laserDmg = 22;
-                        playerHit(p, laserDmg, true);
+                        playerHit(player, laserDmg, true);
                     }
                 }
-                if (ls[4] <= 0) {
+                if (laser[4] <= 0) {
                     bossLasers.remove(i);
                 }
             }
@@ -1040,11 +1047,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     void finishMinefieldTransition() {
         inMinefieldTransition = false;
-        for (Asteroid a : asteroids) {
-            explosions.add(new Explosion(a.x + a.px / 2, a.y + a.px / 2, 7, a.getColor()));
+        for (Asteroid asteroid : asteroids) {
+            explosions.add(new Explosion(asteroid.positionX + asteroid.sizePixels / 2, asteroid.positionY + asteroid.sizePixels / 2, 7, asteroid.getColor()));
         }
-        for (Mine m : mines) {
-            explosions.add(new Explosion(m.x + Mine.SIZE / 2, m.y + Mine.SIZE / 2, 7, null));
+        for (Mine mine : mines) {
+            explosions.add(new Explosion(mine.positionX + Mine.SIZE / 2, mine.positionY + Mine.SIZE / 2, 7, null));
         }
         asteroids.clear();
         mines.clear();
@@ -1056,8 +1063,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             createWave();
             alienShootTimer.setDelay(shootDelay());
             alienShootTimer.start();
-            String sub = subWavesTotal > 1 ? ("PART 1 / " + subWavesTotal) : "";
-            showBanner("WAVE " + wave, sub, 100);
+            String subtitle = subWavesTotal > 1 ? ("PART 1 / " + subWavesTotal) : "";
+            showBanner("WAVE " + wave, subtitle, 100);
         } else {
             triggerBossWarning();
         }
@@ -1073,14 +1080,14 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (playerCount < 2) {
             return;
         }
-        for (Player p : players) {
-            if (p.downed) {
-                p.downed = false;
-                p.reviveProgress = 0;
-                p.hp = Math.max(20, p.maxHp * 30 / 100);
-                p.displayHp = p.hp;
-                p.invincible = 90;
-                popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 12, "P" + (p.index + 1) + " BACK!", green));
+        for (Player player : players) {
+            if (player.downed) {
+                player.downed = false;
+                player.reviveProgress = 0;
+                player.health = Math.max(20, player.maxHp * 30 / 100);
+                player.displayHp = player.health;
+                player.invincible = 90;
+                popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 12, "P" + (player.index + 1) + " BACK!", green));
             }
         }
     }
@@ -1096,33 +1103,33 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             return;
         }
 
-        double sf = slowFactor();
+        double slowFactor = slowFactor();
 
         boolean hitEdge = false;
-        for (Alien a : aliens) {
-            if (!a.minion) {
-                a.homeX += alienSpeed * alienDir * sf;
-                if (a.homeX < 10 || a.homeX + Alien.WIDTH > W - 10) {
+        for (Alien alien : aliens) {
+            if (!alien.minion) {
+                alien.homeX += alienSpeed * alienDir * slowFactor;
+                if (alien.homeX < 10 || alien.homeX + Alien.WIDTH > SCREEN_WIDTH - 10) {
                     hitEdge = true;
                 }
             }
         }
         if (hitEdge) {
             alienDir = -alienDir;
-            for (Alien a : aliens) {
-                if (!a.minion) {
-                    a.homeX += alienSpeed * alienDir;
-                    a.homeY += 14;
+            for (Alien alien : aliens) {
+                if (!alien.minion) {
+                    alien.homeX += alienSpeed * alienDir;
+                    alien.homeY += 14;
                 }
             }
         }
-        for (int j = aliens.size() - 1; j >= 0; j--) {
-            Alien al = aliens.get(j);
-            Player target = nearestTargetPlayer(al.x + Alien.WIDTH / 2.0, al.y);
-            double tx = target != null ? target.x + Player.WIDTH / 2.0 : W / 2.0;
-            al.update(tx, sf);
-            if (al.dead) {
-                aliens.remove(j);
+        for (int innerIndex = aliens.size() - 1; innerIndex >= 0; innerIndex--) {
+            Alien otherAlien = aliens.get(innerIndex);
+            Player target = nearestTargetPlayer(otherAlien.positionX + Alien.WIDTH / 2.0, otherAlien.positionY);
+            double targetX = target != null ? target.positionX + Player.WIDTH / 2.0 : SCREEN_WIDTH / 2.0;
+            otherAlien.update(targetX, slowFactor);
+            if (otherAlien.dead) {
+                aliens.remove(innerIndex);
             }
         }
 
@@ -1137,23 +1144,23 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
         // Boss thrown mines can exist during boss fights too!
         if (!mines.isEmpty() || !asteroids.isEmpty()) {
-            updateActiveArenaMinesAndRocks(sf);
+            updateActiveArenaMinesAndRocks(slowFactor);
         }
 
         for (int i = bullets.size() - 1; i >= 0; i--) {
-            Bullet b = bullets.get(i);
-            for (int j = aliens.size() - 1; j >= 0; j--) {
-                Alien al = aliens.get(j);
-                if (b.getBounds().intersects(al.getBounds())) {
+            Bullet bullet = bullets.get(i);
+            for (int innerIndex = aliens.size() - 1; innerIndex >= 0; innerIndex--) {
+                Alien otherAlien = aliens.get(innerIndex);
+                if (bullet.getBounds().intersects(otherAlien.getBounds())) {
                     bullets.remove(i);
-                    if (b.explosive) {
-                        explodePlayerBomb(b);
+                    if (bullet.explosive) {
+                        explodePlayerBomb(bullet);
                         break;
                     }
-                    if (al.hit(b.damage)) {
-                        killAlien(j, b.ownerIndex);
+                    if (otherAlien.hit(bullet.damage)) {
+                        killAlien(innerIndex, bullet.ownerIndex);
                     } else {
-                        explosions.add(new Explosion(b.x, b.y, 5, new Color(210, 220, 235)));
+                        explosions.add(new Explosion(bullet.positionX, bullet.positionY, 5, new Color(210, 220, 235)));
                         Sound.play("clank");
                     }
                     break;
@@ -1173,25 +1180,25 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                 }
                 if (boss.solid()) {
                     for (int i = bullets.size() - 1; i >= 0; i--) {
-                        Bullet b = bullets.get(i);
-                        if (boss.hitTest(b.getBounds())) {
+                        Bullet bullet = bullets.get(i);
+                        if (boss.hitTest(bullet.getBounds())) {
                             bullets.remove(i);
-                            if (b.explosive) {
-                                explodePlayerBomb(b);
+                            if (bullet.explosive) {
+                                explodePlayerBomb(bullet);
                             }
-                            explosions.add(new Explosion(b.x, b.y, 4, gold));
+                            explosions.add(new Explosion(bullet.positionX, bullet.positionY, 4, gold));
                             Sound.play("tick");
-                            addScore(b.ownerIndex, 2);
-                            if (boss.hit(b.damage)) {
+                            addScore(bullet.ownerIndex, 2);
+                            if (boss.hit(bullet.damage)) {
                                 bossDefeated();
                                 break;
                             }
                         }
                     }
                     if (bossDying == 0) {
-                        for (Player p : players) {
-                            if (p.isAlive() && boss.getBounds().intersects(p.hitBox()) && p.canBeHit()) {
-                                playerHit(p, 18, false);
+                        for (Player player : players) {
+                            if (player.isAlive() && boss.getBounds().intersects(player.hitBox()) && player.canBeHit()) {
+                                playerHit(player, 18, false);
                                 if (gameOver) {
                                     return;
                                 }
@@ -1202,17 +1209,17 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             }
         }
 
-        updateEnemyBulletsCollision(sf);
+        updateEnemyBulletsCollision(slowFactor);
         if (gameOver) {
             return;
         }
 
-        for (int j = aliens.size() - 1; j >= 0; j--) {
-            Alien al = aliens.get(j);
-            for (Player p : players) {
-                if (p.isAlive() && al.getBounds().intersects(p.hitBox()) && p.canBeHit()) {
-                    killAlien(j, p.index);
-                    playerHit(p, 22, false);
+        for (int innerIndex = aliens.size() - 1; innerIndex >= 0; innerIndex--) {
+            Alien otherAlien = aliens.get(innerIndex);
+            for (Player player : players) {
+                if (player.isAlive() && otherAlien.getBounds().intersects(player.hitBox()) && player.canBeHit()) {
+                    killAlien(innerIndex, player.index);
+                    playerHit(player, 22, false);
                     if (gameOver) {
                         return;
                     }
@@ -1221,8 +1228,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             }
         }
 
-        for (Alien a : aliens) {
-            if (!a.minion && a.state == 0 && a.homeY + Alien.HEIGHT >= H - 20) {
+        for (Alien alien : aliens) {
+            if (!alien.minion && alien.state == 0 && alien.homeY + Alien.HEIGHT >= SCREEN_HEIGHT - 20) {
                 shake = 20;
                 flash = 20;
                 endGame("THE SWARM OVERRAN THE REEF");
@@ -1251,8 +1258,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             }
             int waveBonus = 100 * stage();
             score += waveBonus;
-            popups.add(new Popup(W / 2, H / 2 + 40, "WAVE BONUS +" + waveBonus, gold));
-            spawnXp(W / 2.0, H / 2.0 - 20, 14);
+            popups.add(new Popup(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 + 40, "WAVE BONUS +" + waveBonus, gold));
+            spawnXp(SCREEN_WIDTH / 2.0, SCREEN_HEIGHT / 2.0 - 20, 14);
             Sound.play("wave");
             enemyBullets.clear();
             reviveDownedAfterWave();
@@ -1271,50 +1278,50 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
     }
 
-    void updateActiveArenaMinesAndRocks(double sf) {
+    void updateActiveArenaMinesAndRocks(double slowFactor) {
         for (int i = mines.size() - 1; i >= 0; i--) {
-            Mine m = mines.get(i);
-            m.update(sf, nearestTargetPlayer(m.x + Mine.SIZE / 2.0, m.y + Mine.SIZE / 2.0));
-            if (m.isOut()) {
+            Mine mine = mines.get(i);
+            mine.update(slowFactor, nearestTargetPlayer(mine.positionX + Mine.SIZE / 2.0, mine.positionY + Mine.SIZE / 2.0));
+            if (mine.isOut()) {
                 mines.remove(i);
             }
         }
         for (int i = bullets.size() - 1; i >= 0; i--) {
-            Bullet b = bullets.get(i);
-            for (int j = mines.size() - 1; j >= 0; j--) {
-                if (b.getBounds().intersects(mines.get(j).getBounds())) {
+            Bullet bullet = bullets.get(i);
+            for (int innerIndex = mines.size() - 1; innerIndex >= 0; innerIndex--) {
+                if (bullet.getBounds().intersects(mines.get(innerIndex).getBounds())) {
                     bullets.remove(i);
-                    detonateMine(j, b.ownerIndex, 0);
+                    detonateMine(innerIndex, bullet.ownerIndex, 0);
                     break;
                 }
             }
         }
-        for (int j = mines.size() - 1; j >= 0; j--) {
-            Mine m = mines.get(j);
-            for (Player p : players) {
-                if (p.isAlive() && m.getBounds().intersects(p.hitBox()) && p.canBeHit()) {
-                    detonateMine(j, p.index, 0);
+        for (int innerIndex = mines.size() - 1; innerIndex >= 0; innerIndex--) {
+            Mine mine = mines.get(innerIndex);
+            for (Player player : players) {
+                if (player.isAlive() && mine.getBounds().intersects(player.hitBox()) && player.canBeHit()) {
+                    detonateMine(innerIndex, player.index, 0);
                     break;
                 }
             }
         }
     }
 
-    void updateEnemyBulletsCollision(double sf) {
+    void updateEnemyBulletsCollision(double slowFactor) {
         for (int i = enemyBullets.size() - 1; i >= 0; i--) {
-            Bullet b = enemyBullets.get(i);
-            if (b.style == -4) {
-                b.steerEnemyToward(nearestTargetPlayer(b.x, b.y), sf);
+            Bullet bullet = enemyBullets.get(i);
+            if (bullet.style == -4) {
+                bullet.steerEnemyToward(nearestTargetPlayer(bullet.positionX, bullet.positionY), slowFactor);
             }
-            b.update(sf);
-            if (b.isOut()) {
+            bullet.update(slowFactor);
+            if (bullet.isOut()) {
                 enemyBullets.remove(i);
                 continue;
             }
-            for (Player p : players) {
-                if (p.isAlive() && b.getBounds().intersects(p.hitBox()) && p.canBeHit()) {
+            for (Player player : players) {
+                if (player.isAlive() && bullet.getBounds().intersects(player.hitBox()) && player.canBeHit()) {
                     enemyBullets.remove(i);
-                    playerHit(p, b.damage, false);
+                    playerHit(player, bullet.damage, false);
                     break;
                 }
             }
@@ -1325,8 +1332,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (boss != null || bossWarning > 0) {
             return false;
         }
-        for (Alien a : aliens) {
-            explosions.add(new Explosion(a.x + Alien.WIDTH / 2, a.y + Alien.HEIGHT / 2, 10, null));
+        for (Alien alien : aliens) {
+            explosions.add(new Explosion(alien.positionX + Alien.WIDTH / 2, alien.positionY + Alien.HEIGHT / 2, 10, null));
         }
         aliens.clear();
         asteroids.clear();
@@ -1346,53 +1353,53 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         return slowTime > 0 ? 0.45 : 1.0;
     }
 
-    void spawnXp(double x, double y, int val) {
-        double vx = (rnd.nextDouble() - 0.5) * 1.4;
-        double vy = 0.75 + rnd.nextDouble() * 0.75;
-        xpOrbs.add(new double[]{x, y, vx, vy, val});
+    void spawnXp(double positionX, double positionY, int xpValue) {
+        double velocityX = (random.nextDouble() - 0.5) * 1.4;
+        double velocityY = 0.75 + random.nextDouble() * 0.75;
+        xpOrbs.add(new double[]{positionX, positionY, velocityX, velocityY, xpValue});
     }
 
     void updateXpOrbs() {
         for (int i = xpOrbs.size() - 1; i >= 0; i--) {
-            double[] o = xpOrbs.get(i);
+            double[] orb = xpOrbs.get(i);
             Player magnetP = null;
             double bestD = Double.MAX_VALUE;
-            for (Player p : players) {
-                if (!p.isAlive()) {
+            for (Player player : players) {
+                if (!player.isAlive()) {
                     continue;
                 }
-                double px = p.x + Player.WIDTH / 2.0;
-                double py = p.y + Player.HEIGHT / 2.0;
-                double dx = px - o[0];
-                double dy = py - o[1];
-                double d = Math.sqrt(dx * dx + dy * dy);
-                if (d < 22) {
-                    int gained = (int) Math.max(1, Math.round(o[4] * p.getXpMult()));
+                double targetX = player.positionX + Player.WIDTH / 2.0;
+                double targetY = player.positionY + Player.HEIGHT / 2.0;
+                double deltaX = targetX - orb[0];
+                double deltaY = targetY - orb[1];
+                double distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                if (distance < 22) {
+                    int gained = (int) Math.max(1, Math.round(orb[4] * player.getXpMult()));
                     teamXp += gained;
                     xpOrbs.remove(i);
                     bestD = -1;
                     break;
                 }
-                if (d < p.getMagnetRadius() && d < bestD) {
-                    bestD = d;
-                    magnetP = p;
+                if (distance < player.getMagnetRadius() && distance < bestD) {
+                    bestD = distance;
+                    magnetP = player;
                 }
             }
             if (bestD < 0) {
                 continue;
             }
             if (magnetP != null) {
-                double px = magnetP.x + Player.WIDTH / 2.0;
-                double py = magnetP.y + Player.HEIGHT / 2.0;
-                double ang = Math.atan2(py - o[1], px - o[0]);
+                double targetX = magnetP.positionX + Player.WIDTH / 2.0;
+                double targetY = magnetP.positionY + Player.HEIGHT / 2.0;
+                double angle = Math.atan2(targetY - orb[1], targetX - orb[0]);
                 double pull = magnetP.getMagnetPullSpeed();
-                o[0] += Math.cos(ang) * pull;
-                o[1] += Math.sin(ang) * pull;
+                orb[0] += Math.cos(angle) * pull;
+                orb[1] += Math.sin(angle) * pull;
             } else {
-                o[0] += o[2];
-                o[1] += o[3];
-                o[2] *= 0.96;
-                if (o[1] > H + 20) {
+                orb[0] += orb[2];
+                orb[1] += orb[3];
+                orb[2] *= 0.96;
+                if (orb[1] > SCREEN_HEIGHT + 20) {
                     xpOrbs.remove(i);
                 }
             }
@@ -1416,17 +1423,17 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         alienShootTimer.stop();
         speedTimer.stop();
         Arrays.fill(rawKeys, false);
-        for (Player p : players) {
-            p.left = p.right = p.up = p.down = p.fire = false;
+        for (Player player : players) {
+            player.left = player.right = player.movingUp = player.down = player.fire = false;
         }
         levelUpActive = true;
         levelUpLockTimer = 26; // Grace period prevents accidental instant pick!
         levelUpFinishTimer = 0;
 
-        for (int idx = 0; idx < playerCount; idx++) {
-            playerCardChoices[idx] = Upgrade.rollThree(players[idx], rnd);
-            playerCardCursor[idx] = 1;
-            playerCardConfirmed[idx] = false;
+        for (int index = 0; index < playerCount; index++) {
+            playerCardChoices[index] = Upgrade.rollThree(players[index], random);
+            playerCardCursor[index] = 1;
+            playerCardConfirmed[index] = false;
         }
         if (playerCount == 1) {
             playerCardConfirmed[1] = true;
@@ -1452,18 +1459,18 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     void finalizeLevelUp() {
-        for (int idx = 0; idx < playerCount; idx++) {
-            int slot = playerCardCursor[idx];
-            int upgId = playerCardChoices[idx][slot];
-            Player p = players[idx];
-            p.applyUpgrade(upgId);
-            p.downed = false;
-            p.reviveProgress = 0;
-            p.hp = p.maxHp;
-            p.displayHp = p.maxHp;
-            Upgrade u = Upgrade.ALL[upgId];
-            popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 14, u.getTitle() + " + FULL HP!", u.color));
-            p.invincible = Math.max(p.invincible, 50);
+        for (int index = 0; index < playerCount; index++) {
+            int slot = playerCardCursor[index];
+            int upgId = playerCardChoices[index][slot];
+            Player player = players[index];
+            player.applyUpgrade(upgId);
+            player.downed = false;
+            player.reviveProgress = 0;
+            player.health = player.maxHp;
+            player.displayHp = player.maxHp;
+            Upgrade upgrade = Upgrade.ALL[upgId];
+            popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 14, upgrade.getTitle() + " + FULL HP!", upgrade.color));
+            player.invincible = Math.max(player.invincible, 50);
         }
         Sound.play("powerup");
         levelUpActive = false;
@@ -1477,105 +1484,105 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     void updatePowerUps() {
         for (int i = powerUps.size() - 1; i >= 0; i--) {
-            PowerUp pu = powerUps.get(i);
+            PowerUp powerUp = powerUps.get(i);
             Player magnetP = null;
             double bestD = Double.MAX_VALUE;
-            for (Player p : players) {
-                if (!p.isAlive()) {
+            for (Player player : players) {
+                if (!player.isAlive()) {
                     continue;
                 }
-                double rad = p.isFullMagnetActive() ? 900 : (p.upg[Upgrade.MAGNET] > 0 ? p.getMagnetRadius() * 1.25 : 0);
-                if (rad > 0) {
-                    double dx = (p.x + Player.WIDTH / 2.0) - pu.x;
-                    double dy = (p.y + Player.HEIGHT / 2.0) - pu.y;
-                    double d = Math.sqrt(dx * dx + dy * dy);
-                    if (d < rad && d < bestD) {
-                        bestD = d;
-                        magnetP = p;
+                double radius = player.isFullMagnetActive() ? 900 : (player.upgradeLevels[Upgrade.MAGNET] > 0 ? player.getMagnetRadius() * 1.25 : 0);
+                if (radius > 0) {
+                    double deltaX = (player.positionX + Player.WIDTH / 2.0) - powerUp.positionX;
+                    double deltaY = (player.positionY + Player.HEIGHT / 2.0) - powerUp.positionY;
+                    double distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                    if (distance < radius && distance < bestD) {
+                        bestD = distance;
+                        magnetP = player;
                     }
                 }
             }
             if (magnetP != null) {
-                double tx = magnetP.x + Player.WIDTH / 2.0;
-                double ty = magnetP.y + Player.HEIGHT / 2.0;
-                double ang = Math.atan2(ty - pu.y, tx - pu.x);
+                double targetX = magnetP.positionX + Player.WIDTH / 2.0;
+                double targetY = magnetP.positionY + Player.HEIGHT / 2.0;
+                double angle = Math.atan2(targetY - powerUp.positionY, targetX - powerUp.positionX);
                 double pull = magnetP.isFullMagnetActive() ? 3.2 * magnetP.getMagnetBonusMult() : 2.2 * magnetP.getMagnetBonusMult();
-                pu.x += Math.cos(ang) * pull;
-                pu.y += Math.sin(ang) * pull;
-                pu.t++;
-            } else if (!pu.update(1)) {
+                powerUp.positionX += Math.cos(angle) * pull;
+                powerUp.positionY += Math.sin(angle) * pull;
+                powerUp.ticks++;
+            } else if (!powerUp.update(1)) {
                 powerUps.remove(i);
                 continue;
             }
-            for (Player p : players) {
-                if (!p.isAlive()) {
+            for (Player player : players) {
+                if (!player.isAlive()) {
                     continue;
                 }
-                Rectangle pb = new Rectangle((int) p.x, (int) p.y, Player.WIDTH, Player.HEIGHT);
-                if (pu.getBounds().intersects(pb)) {
+                Rectangle playerBounds = new Rectangle((int) player.positionX, (int) player.positionY, Player.WIDTH, Player.HEIGHT);
+                if (powerUp.getBounds().intersects(playerBounds)) {
                     powerUps.remove(i);
-                    collect(p, pu);
+                    collect(player, powerUp);
                     break;
                 }
             }
         }
     }
 
-    void collect(Player p, PowerUp pu) {
-        Color c = PowerUp.COLORS[pu.type];
-        popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 12, PowerUp.getName(pu.type), c));
-        explosions.add(new Explosion(pu.x, pu.y, 12, c));
+    void collect(Player player, PowerUp powerUp) {
+        Color color = PowerUp.COLORS[powerUp.type];
+        popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 12, PowerUp.getName(powerUp.type), color));
+        explosions.add(new Explosion(powerUp.positionX, powerUp.positionY, 12, color));
         Sound.play("powerup");
 
-        if (pu.type == PowerUp.MULTISHOT) {
-            p.multiShotTime = Math.max(p.multiShotTime, 540); // 9s +2 bullets
-        } else if (pu.type == PowerUp.SPEED) {
-            p.speedBootTime = Math.max(p.speedBootTime, 540); // 9s 2x move speed
-        } else if (pu.type == PowerUp.HALF_SHIELD) {
-            p.halfShieldTime = Math.max(p.halfShieldTime, 600); // 10s 50% shield
-        } else if (pu.type == PowerUp.HIT_SHIELD) {
-            p.hitShieldCharges = Math.min(6, Math.max(3, p.hitShieldCharges + 3)); // 3 zero-dmg hits
-        } else if (pu.type == PowerUp.FAST_BULLET) {
-            p.fastBulletTime = Math.max(p.fastBulletTime, 540); // 9s 2x bullet speed
-        } else if (pu.type == PowerUp.BOMB) {
-            nerfedBombPickup(p);
-        } else if (pu.type == PowerUp.MAGNET) {
-            p.magnetTime = Math.max(p.magnetTime, 600); // 10s slowly pulls all items/XP!
+        if (powerUp.type == PowerUp.MULTISHOT) {
+            player.multiShotTime = Math.max(player.multiShotTime, 540); // 9s +2 bullets
+        } else if (powerUp.type == PowerUp.SPEED) {
+            player.speedBootTime = Math.max(player.speedBootTime, 540); // 9s 2x move speed
+        } else if (powerUp.type == PowerUp.HALF_SHIELD) {
+            player.halfShieldTime = Math.max(player.halfShieldTime, 600); // 10s 50% shield
+        } else if (powerUp.type == PowerUp.HIT_SHIELD) {
+            player.hitShieldCharges = Math.min(6, Math.max(3, player.hitShieldCharges + 3)); // 3 zero-dmg hits
+        } else if (powerUp.type == PowerUp.FAST_BULLET) {
+            player.fastBulletTime = Math.max(player.fastBulletTime, 540); // 9s 2x bullet speed
+        } else if (powerUp.type == PowerUp.BOMB) {
+            nerfedBombPickup(player);
+        } else if (powerUp.type == PowerUp.MAGNET) {
+            player.magnetTime = Math.max(player.magnetTime, 600); // 10s slowly pulls all items/XP!
         }
     }
 
     // Nerfed Bomb Power-Up: localized 200px blast around player instead of wiping entire screen!
-    void nerfedBombPickup(Player p) {
+    void nerfedBombPickup(Player player) {
         shake = 14;
         Sound.play("mineboom");
-        radialPulseBlast(p, 200, 52, true);
+        radialPulseBlast(player, 200, 52, true);
     }
 
     int randomType() {
         int[] weights = {18, 16, 15, 13, 18, 10, 14};
         int total = 0;
-        for (int w : weights) {
-            total += w;
+        for (int totalWeight : weights) {
+            total += totalWeight;
         }
-        int r = rnd.nextInt(total);
+        int roll = random.nextInt(total);
         for (int i = 0; i < weights.length; i++) {
-            r -= weights[i];
-            if (r < 0) {
+            roll -= weights[i];
+            if (roll < 0) {
                 return i;
             }
         }
         return 0;
     }
 
-    void maybeDrop(double x, double y, double chance) {
-        if (rnd.nextDouble() < chance) {
-            dropPowerUp(x, y, randomType());
+    void maybeDrop(double positionX, double positionY, double chance) {
+        if (random.nextDouble() < chance) {
+            dropPowerUp(positionX, positionY, randomType());
         }
     }
 
-    void dropPowerUp(double x, double y, int type) {
-        x = Math.max(22, Math.min(W - 22, x));
-        powerUps.add(new PowerUp(x, y, type));
+    void dropPowerUp(double positionX, double positionY, int type) {
+        positionX = Math.max(22, Math.min(SCREEN_WIDTH - 22, positionX));
+        powerUps.add(new PowerUp(positionX, positionY, type));
     }
 
     public void megaBomb() {
@@ -1584,56 +1591,56 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
     }
 
-    void addScore(int ownerIdx, int pts) {
-        score += pts;
+    void addScore(int ownerIdx, int points) {
+        score += points;
         if (ownerIdx >= 0 && ownerIdx < players.length) {
-            players[ownerIdx].score += pts;
+            players[ownerIdx].score += points;
         }
     }
 
     void startDive() {
         ArrayList<Alien> list = new ArrayList<Alien>();
-        for (Alien a : aliens) {
-            if (a.state == 0 && !a.minion) {
-                if (a.type == 3 || (chapter >= 2 && rnd.nextInt(3) == 0)) {
-                    list.add(a);
+        for (Alien alien : aliens) {
+            if (alien.state == 0 && !alien.minion) {
+                if (alien.type == 3 || (chapter >= 2 && random.nextInt(3) == 0)) {
+                    list.add(alien);
                 }
             }
         }
         if (!list.isEmpty()) {
-            Alien a = list.get(rnd.nextInt(list.size()));
-            a.state = 1;
-            a.diveSpeed = (3.2 + chapter * 0.32) * speedMult;
+            Alien alien = list.get(random.nextInt(list.size()));
+            alien.state = 1;
+            alien.diveSpeed = (3.2 + chapter * 0.32) * speedMult;
         }
     }
 
-    public void spawnMinion(double x, double y, int type) {
-        Alien a = new Alien(x, y, type, enemyHpMult);
-        a.minion = true;
-        a.state = 1;
-        a.diveSpeed = 3.1 * speedMult;
-        aliens.add(a);
+    public void spawnMinion(double positionX, double positionY, int type) {
+        Alien alien = new Alien(positionX, positionY, type, enemyHpMult);
+        alien.minion = true;
+        alien.state = 1;
+        alien.diveSpeed = 3.1 * speedMult;
+        aliens.add(alien);
     }
 
     public void triggerInkSplat() {
         for (int i = 0; i < 3; i++) {
-            double ix = 70 + rnd.nextInt(W - 140);
-            double iy = 180 + rnd.nextInt(H - 290);
-            double ir = 65 + rnd.nextInt(45);
-            inkSplats.add(new double[]{ix, iy, ir, 210});
+            double inkX = 70 + random.nextInt(SCREEN_WIDTH - 140);
+            double inkY = 180 + random.nextInt(SCREEN_HEIGHT - 290);
+            double inkRadius = 65 + random.nextInt(45);
+            inkSplats.add(new double[]{inkX, inkY, inkRadius, 210});
         }
-        popups.add(new Popup(W / 2.0, 200, "KRAKEN INK!", new Color(185, 110, 245)));
+        popups.add(new Popup(SCREEN_WIDTH / 2.0, 200, "KRAKEN INK!", new Color(185, 110, 245)));
     }
 
     public void bossPhaseChange(int newPhase) {
-        String msg = newPhase == 2 ? "PHASE 2 - ENRAGED!" : "PHASE 3 - BERSERK!";
-        popups.add(new Popup(boss.x + boss.w / 2, boss.y + boss.h + 24, msg, red));
+        String message = newPhase == 2 ? "PHASE 2 - ENRAGED!" : "PHASE 3 - BERSERK!";
+        popups.add(new Popup(boss.positionX + boss.width / 2, boss.positionY + boss.height + 24, message, red));
         shake = 20;
         whiteFlash = 8;
         Sound.play(boss.type == Boss.QUEEN ? "serpentroar" : (boss.type == Boss.VOLT ? "thunder" : "roar"));
-        dropPowerUp(boss.x + boss.w / 2 - 30, boss.y + boss.h, newPhase == 3 ? PowerUp.HIT_SHIELD : PowerUp.HALF_SHIELD);
-        dropPowerUp(boss.x + boss.w / 2 + 30, boss.y + boss.h, randomType());
-        spawnXp(boss.x + boss.w / 2.0, boss.y + boss.h, 22);
+        dropPowerUp(boss.positionX + boss.width / 2 - 30, boss.positionY + boss.height, newPhase == 3 ? PowerUp.HIT_SHIELD : PowerUp.HALF_SHIELD);
+        dropPowerUp(boss.positionX + boss.width / 2 + 30, boss.positionY + boss.height, randomType());
+        spawnXp(boss.positionX + boss.width / 2.0, boss.positionY + boss.height, 22);
     }
 
     void bossDefeated() {
@@ -1645,27 +1652,27 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         mines.clear();
         inkSplats.clear();
         alienShootTimer.stop();
-        for (Alien a : aliens) {
-            explosions.add(new Explosion(a.x + Alien.WIDTH / 2, a.y + Alien.HEIGHT / 2, 20, null));
+        for (Alien alien : aliens) {
+            explosions.add(new Explosion(alien.positionX + Alien.WIDTH / 2, alien.positionY + Alien.HEIGHT / 2, 20, null));
         }
         aliens.clear();
         int bonusScore = 1000 * (chapter + 1);
         score += bonusScore;
         teamXp += 40;
-        popups.add(new Popup(boss.x + boss.w / 2, boss.y + boss.h + 30, "BOSS BONUS +" + bonusScore, gold));
+        popups.add(new Popup(boss.positionX + boss.width / 2, boss.positionY + boss.height + 30, "BOSS BONUS +" + bonusScore, gold));
     }
 
     void updateBossDeath() {
         bossDying--;
         shake = 6;
         if (bossDying % 6 == 0) {
-            explosions.add(new Explosion(boss.x + rnd.nextInt(boss.w), boss.y + rnd.nextInt(boss.h), 18, null));
+            explosions.add(new Explosion(boss.positionX + random.nextInt(boss.width), boss.positionY + random.nextInt(boss.height), 18, null));
         }
         if (bossDying == 0) {
-            double cx = boss.x + boss.w / 2;
-            double cy = boss.y + boss.h / 2;
+            double centerX = boss.positionX + boss.width / 2;
+            double centerY = boss.positionY + boss.height / 2;
             for (int i = 0; i < 6; i++) {
-                explosions.add(new Explosion(cx + rnd.nextInt(60) - 30, cy + rnd.nextInt(40) - 20, 50, null));
+                explosions.add(new Explosion(centerX + random.nextInt(60) - 30, centerY + random.nextInt(40) - 20, 50, null));
             }
             whiteFlash = 20;
             shake = 25;
@@ -1678,8 +1685,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     void chapterComplete() {
         chapterClear = true;
         Arrays.fill(rawKeys, false);
-        for (Player p : players) {
-            p.fire = false;
+        for (Player player : players) {
+            player.fire = false;
         }
         alienShootTimer.stop();
         Progress.unlock(chapter + 2);
@@ -1693,9 +1700,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             newRecord = true;
         }
         if (victory) {
-            menuButton.setLocation(W / 2 - 80, 468);
+            menuButton.setLocation(SCREEN_WIDTH / 2 - 80, 468);
         } else {
-            menuButton.setLocation(W / 2 + 10, 468);
+            menuButton.setLocation(SCREEN_WIDTH / 2 + 10, 468);
             nextButton.setVisible(true);
         }
         menuButton.setVisible(true);
@@ -1703,39 +1710,40 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         Sound.music(victory ? "victory" : "clear");
     }
 
-    void killAlien(int j, int ownerIdx) {
-        Alien a = aliens.remove(j);
-        double cx = a.x + Alien.WIDTH / 2.0;
-        double cy = a.y + Alien.HEIGHT / 2.0;
-        explosions.add(new Explosion(cx, cy, 22, null));
-        addScore(ownerIdx, a.points);
+    // Dusmani oldurur; puan ve odul verir.
+    void killAlien(int alienIndex, int ownerIdx) {
+        Alien alien = aliens.remove(alienIndex);
+        double centerX = alien.positionX + Alien.WIDTH / 2.0;
+        double centerY = alien.positionY + Alien.HEIGHT / 2.0;
+        explosions.add(new Explosion(centerX, centerY, 22, null));
+        addScore(ownerIdx, alien.points);
 
         // Ship 4 (Nova / Medusa) Passive: Steal 25% of killed enemy's Max HP (and display exact stolen HP!)
         if (ownerIdx >= 0 && ownerIdx < players.length) {
             Player killer = players[ownerIdx];
-            if (killer.isAlive() && killer.type.id == ShipType.SHIP_SIPHON) {
-                int stolen = Math.max(1, Math.min(20, (int) Math.round(a.maxHp * 0.25)));
+            if (killer.isAlive() && killer.type.shipId == ShipType.SHIP_SIPHON) {
+                int stolen = Math.max(1, Math.min(20, (int) Math.round(alien.maxHp * 0.25)));
                 killer.heal(stolen);
-                popups.add(new Popup(killer.x + Player.WIDTH / 2, killer.y - 10, "+" + stolen + " HP DRAIN", green));
+                popups.add(new Popup(killer.positionX + Player.WIDTH / 2, killer.positionY - 10, "+" + stolen + " HP DRAIN", green));
             }
         }
 
-        spawnXp(cx, cy, 4 + a.type);
-        popups.add(new Popup(cx, a.y, "+" + a.points, gold));
+        spawnXp(centerX, centerY, 4 + alien.type);
+        popups.add(new Popup(centerX, alien.positionY, "+" + alien.points, gold));
         Sound.play("explode");
 
-        if (a.type == 6 && !bombing) {
+        if (alien.type == 6 && !bombing) {
             int spikes = difficulty >= 2 ? 8 : 6;
-            for (int k = 0; k < spikes; k++) {
-                double ang = k * Math.PI * 2.0 / spikes;
-                enemyBullets.add(new Bullet(cx, cy, Math.cos(ang) * 3.0 * speedMult, Math.sin(ang) * 3.0 * speedMult, -1));
+            for (int keyCode = 0; keyCode < spikes; keyCode++) {
+                double angle = keyCode * Math.PI * 2.0 / spikes;
+                enemyBullets.add(new Bullet(centerX, centerY, Math.cos(angle) * 3.0 * speedMult, Math.sin(angle) * 3.0 * speedMult, -1));
             }
         }
         if (!bombing) {
-            double ch = a.minion ? 0.08 : ((a.type >= 4) ? 0.11 : 0.055);
-            maybeDrop(cx, cy, ch);
+            double chance = alien.minion ? 0.08 : ((alien.type >= 4) ? 0.11 : 0.055);
+            maybeDrop(centerX, centerY, chance);
         }
-        if (!a.minion) {
+        if (!alien.minion) {
             alienSpeed += 0.022 * speedMult;
         }
     }
@@ -1744,42 +1752,42 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         if (paused || gameOver || chapterClear || levelUpActive || inMinefieldTransition || aliens.isEmpty()) {
             return;
         }
-        if (slowTime > 0 && rnd.nextBoolean()) {
+        if (slowTime > 0 && random.nextBoolean()) {
             return;
         }
         // Difficulty scales shot count & spread!
         int shots = 1 + (difficulty >= 1 && stage() >= 4 ? 1 : 0) + (difficulty >= 2 ? 1 : 0) + (difficulty == 3 ? 1 : 0);
-        for (int s = 0; s < shots; s++) {
-            Alien a = aliens.get(rnd.nextInt(aliens.size()));
-            if (a.state != 0 && rnd.nextBoolean()) {
+        for (int style = 0; style < shots; style++) {
+            Alien alien = aliens.get(random.nextInt(aliens.size()));
+            if (alien.state != 0 && random.nextBoolean()) {
                 continue;
             }
-            if (a.type == 4 && rnd.nextInt(2) == 0) continue;
+            if (alien.type == 4 && random.nextInt(2) == 0) continue;
             double speed = (3.3 + chapter * 0.28) * speedMult;
-            double ax = a.x + Alien.WIDTH / 2;
-            double ay = a.y + Alien.HEIGHT;
-            if (a.type == 7) {
-                enemyBullets.add(new Bullet(ax, ay, 0, 2.25 * speedMult, -4));
+            double aimX = alien.positionX + Alien.WIDTH / 2;
+            double aimY = alien.positionY + Alien.HEIGHT;
+            if (alien.type == 7) {
+                enemyBullets.add(new Bullet(aimX, aimY, 0, 2.25 * speedMult, -4));
                 Sound.play("zap");
                 continue;
             }
-            Player target = nearestTargetPlayer(ax, ay);
-            double vx = 0;
-            if (a.type == 5) {
-                if (target != null && target.y - ay > 60) {
-                    vx = Math.max(-2.0, Math.min(2.0, (target.x + Player.WIDTH / 2 - ax) / (target.y - ay) * speed));
+            Player target = nearestTargetPlayer(aimX, aimY);
+            double velocityX = 0;
+            if (alien.type == 5) {
+                if (target != null && target.positionY - aimY > 60) {
+                    velocityX = Math.max(-2.0, Math.min(2.0, (target.positionX + Player.WIDTH / 2 - aimX) / (target.positionY - aimY) * speed));
                 }
-                enemyBullets.add(new Bullet(ax, ay, vx, speed, -1));
-                enemyBullets.add(new Bullet(ax, ay, vx - 1.15, speed * 0.92, -1));
-                enemyBullets.add(new Bullet(ax, ay, vx + 1.15, speed * 0.92, -1));
+                enemyBullets.add(new Bullet(aimX, aimY, velocityX, speed, -1));
+                enemyBullets.add(new Bullet(aimX, aimY, velocityX - 1.15, speed * 0.92, -1));
+                enemyBullets.add(new Bullet(aimX, aimY, velocityX + 1.15, speed * 0.92, -1));
                 Sound.play("eshoot");
                 continue;
             }
-            if ((a.type == 0 || a.type == 4) && target != null && target.y - ay > 60 && (a.type == 4 || rnd.nextBoolean())) {
-                vx = (target.x + Player.WIDTH / 2 - ax) / (target.y - ay) * speed;
-                vx = Math.max(-2.5, Math.min(2.5, vx));
+            if ((alien.type == 0 || alien.type == 4) && target != null && target.positionY - aimY > 60 && (alien.type == 4 || random.nextBoolean())) {
+                velocityX = (target.positionX + Player.WIDTH / 2 - aimX) / (target.positionY - aimY) * speed;
+                velocityX = Math.max(-2.5, Math.min(2.5, velocityX));
             }
-            enemyBullets.add(new Bullet(ax, ay, vx, speed, -1));
+            enemyBullets.add(new Bullet(aimX, aimY, velocityX, speed, -1));
             Sound.play("eshoot");
         }
     }
@@ -1793,16 +1801,16 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     void updateRocksAndMines() {
-        double sf = slowFactor();
+        double slowFactor = slowFactor();
         if (slowTime == 0 || frames % 2 == 0) {
             spawnCounter++;
         }
         if (spawnCounter >= spawnInterval) {
             spawnCounter = 0;
-            int batch = (difficulty >= 2 && rnd.nextInt(3) == 0) ? 2 : 1;
-            for (int b = 0; b < batch; b++) {
+            int batch = (difficulty >= 2 && random.nextInt(3) == 0) ? 2 : 1;
+            for (int blastIndex = 0; blastIndex < batch; blastIndex++) {
                 double mineChance = mode == CLASSIC ? (0.24 + chapter * 0.05) : Math.min(0.38, 0.22 + level * 0.03);
-                if (rnd.nextDouble() < mineChance) {
+                if (random.nextDouble() < mineChance) {
                     spawnMine();
                 } else {
                     spawnAsteroid();
@@ -1811,26 +1819,26 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
 
         for (int i = asteroids.size() - 1; i >= 0; i--) {
-            asteroids.get(i).update(sf);
+            asteroids.get(i).update(slowFactor);
             if (asteroids.get(i).isOut()) {
                 asteroids.remove(i);
             }
         }
         for (int i = mines.size() - 1; i >= 0; i--) {
-            Mine m = mines.get(i);
-            m.update(sf, nearestTargetPlayer(m.x + Mine.SIZE / 2.0, m.y + Mine.SIZE / 2.0));
-            if (m.isOut()) {
+            Mine mine = mines.get(i);
+            mine.update(slowFactor, nearestTargetPlayer(mine.positionX + Mine.SIZE / 2.0, mine.positionY + Mine.SIZE / 2.0));
+            if (mine.isOut()) {
                 mines.remove(i);
             }
         }
 
         for (int i = bullets.size() - 1; i >= 0; i--) {
-            Bullet b = bullets.get(i);
+            Bullet blastIndex = bullets.get(i);
             boolean removed = false;
-            for (int j = mines.size() - 1; j >= 0; j--) {
-                if (b.getBounds().intersects(mines.get(j).getBounds())) {
+            for (int innerIndex = mines.size() - 1; innerIndex >= 0; innerIndex--) {
+                if (blastIndex.getBounds().intersects(mines.get(innerIndex).getBounds())) {
                     bullets.remove(i);
-                    detonateMine(j, b.ownerIndex, 0);
+                    detonateMine(innerIndex, blastIndex.ownerIndex, 0);
                     removed = true;
                     break;
                 }
@@ -1838,18 +1846,18 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             if (removed) {
                 continue;
             }
-            for (int j = asteroids.size() - 1; j >= 0; j--) {
-                Asteroid a = asteroids.get(j);
-                if (b.getBounds().intersects(a.getBounds())) {
+            for (int innerIndex = asteroids.size() - 1; innerIndex >= 0; innerIndex--) {
+                Asteroid asteroid = asteroids.get(innerIndex);
+                if (blastIndex.getBounds().intersects(asteroid.getBounds())) {
                     bullets.remove(i);
-                    if (b.explosive) {
-                        explodePlayerBomb(b);
+                    if (blastIndex.explosive) {
+                        explodePlayerBomb(blastIndex);
                         break;
                     }
-                    if (a.hit(b.damage)) {
-                        breakAsteroid(j, b.ownerIndex);
+                    if (asteroid.hit(blastIndex.damage)) {
+                        breakAsteroid(innerIndex, blastIndex.ownerIndex);
                     } else {
-                        explosions.add(new Explosion(b.x, b.y, 4, a.getColor()));
+                        explosions.add(new Explosion(blastIndex.positionX, blastIndex.positionY, 4, asteroid.getColor()));
                         Sound.play("tick");
                     }
                     break;
@@ -1857,24 +1865,24 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             }
         }
 
-        for (int j = mines.size() - 1; j >= 0; j--) {
-            Mine m = mines.get(j);
-            for (Player p : players) {
-                if (p.isAlive() && m.getBounds().intersects(p.hitBox()) && p.canBeHit()) {
-                    detonateMine(j, p.index, 0);
+        for (int innerIndex = mines.size() - 1; innerIndex >= 0; innerIndex--) {
+            Mine mine = mines.get(innerIndex);
+            for (Player player : players) {
+                if (player.isAlive() && mine.getBounds().intersects(player.hitBox()) && player.canBeHit()) {
+                    detonateMine(innerIndex, player.index, 0);
                     break;
                 }
             }
         }
 
-        for (int j = asteroids.size() - 1; j >= 0; j--) {
-            Asteroid a = asteroids.get(j);
-            for (Player p : players) {
-                if (p.isAlive() && a.getBounds().intersects(p.hitBox()) && p.canBeHit()) {
-                    int dmg = a.contactDamage();
-                    asteroids.remove(j);
-                    explosions.add(new Explosion(a.x + a.px / 2, a.y + a.px / 2, 20, a.getColor()));
-                    playerHit(p, dmg, true);
+        for (int innerIndex = asteroids.size() - 1; innerIndex >= 0; innerIndex--) {
+            Asteroid asteroid = asteroids.get(innerIndex);
+            for (Player player : players) {
+                if (player.isAlive() && asteroid.getBounds().intersects(player.hitBox()) && player.canBeHit()) {
+                    int damage = asteroid.contactDamage();
+                    asteroids.remove(innerIndex);
+                    explosions.add(new Explosion(asteroid.positionX + asteroid.sizePixels / 2, asteroid.positionY + asteroid.sizePixels / 2, 20, asteroid.getColor()));
+                    playerHit(player, damage, true);
                     break;
                 }
             }
@@ -1882,98 +1890,29 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     }
 
     void spawnMine() {
-        boolean mag = (mode == CLASSIC && chapter >= 2 && rnd.nextInt(3) == 0)
-                || (mode == ENDLESS && level >= 3 && rnd.nextInt(3) == 0);
-        double mx = 16 + rnd.nextInt(W - Mine.SIZE - 32);
-        double vx = (rnd.nextDouble() - 0.5) * 1.5;
-        double vy = rockSpeed * (0.72 + rnd.nextDouble() * 0.45);
-        mines.add(new Mine(mx, -Mine.SIZE, vx, vy, mag));
+        boolean isMagnetic = (mode == CLASSIC && chapter >= 2 && random.nextInt(3) == 0)
+                || (mode == ENDLESS && level >= 3 && random.nextInt(3) == 0);
+        double mineX = 16 + random.nextInt(SCREEN_WIDTH - Mine.SIZE - 32);
+        double velocityX = (random.nextDouble() - 0.5) * 1.5;
+        double velocityY = rockSpeed * (0.72 + random.nextDouble() * 0.45);
+        mines.add(new Mine(mineX, -Mine.SIZE, velocityX, velocityY, isMagnetic));
     }
 
     void detonateMine(int index, int ownerIdx, int chainDepth) {
         if (index < 0 || index >= mines.size()) {
             return;
         }
-        Mine m = mines.remove(index);
-        double cx = m.x + Mine.SIZE / 2.0;
-        double cy = m.y + Mine.SIZE / 2.0;
-        double rad = Mine.BLAST_RADIUS;
+        Mine mine = mines.remove(index);
+        double centerX = mine.positionX + Mine.SIZE / 2.0;
+        double centerY = mine.positionY + Mine.SIZE / 2.0;
+        double radius = Mine.BLAST_RADIUS;
 
-        explosions.add(new Explosion(cx, cy, 26, null));
-        shockRings.add(new double[]{cx, cy, 10, rad, 20});
+        explosions.add(new Explosion(centerX, centerY, 26, null));
+        shockRings.add(new double[]{centerX, centerY, 10, radius, 20});
         shake = Math.max(shake, 13);
         Sound.play("mineboom");
 
-        int pts = 35 * (chainDepth + 1);
-        if (mode == ENDLESS) {
-            bonus += pts;
-            if (ownerIdx >= 0 && ownerIdx < players.length) {
-                players[ownerIdx].score += pts;
-            }
-        } else {
-            addScore(ownerIdx, pts);
-        }
-        spawnXp(cx, cy, 7 + chainDepth * 4);
-        if (chainDepth > 0) {
-            popups.add(new Popup(cx, cy - 10, "CHAIN x" + (chainDepth + 1) + " +" + pts, new Color(255, 130, 60)));
-        } else {
-            popups.add(new Popup(cx, cy, "+" + pts, gold));
-        }
-
-        for (int j = asteroids.size() - 1; j >= 0; j--) {
-            Asteroid a = asteroids.get(j);
-            double dx = (a.x + a.px / 2.0) - cx;
-            double dy = (a.y + a.px / 2.0) - cy;
-            if (dx * dx + dy * dy <= rad * rad) {
-                breakAsteroid(j, ownerIdx);
-            }
-        }
-
-        for (Player p : players) {
-            if (!p.isAlive() || !p.canBeHit()) {
-                continue;
-            }
-            double dx = (p.x + Player.WIDTH / 2.0) - cx;
-            double dy = (p.y + Player.HEIGHT / 2.0) - cy;
-            double d = Math.sqrt(dx * dx + dy * dy);
-            if (d <= rad) {
-                int blastDmg = (int) (36 - (d / rad) * 16);
-                playerHit(p, Math.max(14, blastDmg), true);
-            }
-        }
-
-        if (chainDepth < 5) {
-            for (int j = mines.size() - 1; j >= 0; j--) {
-                Mine other = mines.get(j);
-                double dx = (other.x + Mine.SIZE / 2.0) - cx;
-                double dy = (other.y + Mine.SIZE / 2.0) - cy;
-                if (dx * dx + dy * dy <= rad * rad) {
-                    detonateMine(j, ownerIdx, chainDepth + 1);
-                    break;
-                }
-            }
-        }
-    }
-
-    void spawnAsteroid() {
-        int r = rnd.nextInt(10);
-        int size = r < 3 ? 0 : (r < 7 ? 1 : 2);
-        Asteroid a = new Asteroid(size, 0, 0, (rnd.nextDouble() - 0.5) * 2.2, rockSpeed * (0.75 + rnd.nextDouble() * 0.55));
-        a.hp = (int) Math.max(8, Math.round(a.hp * enemyHpMult * 0.85));
-        a.x = rnd.nextInt(W - a.px);
-        a.y = -a.px;
-        asteroids.add(a);
-    }
-
-    void breakAsteroid(int index, int ownerIdx) {
-        if (index < 0 || index >= asteroids.size()) {
-            return;
-        }
-        Asteroid a = asteroids.remove(index);
-        double cx = a.x + a.px / 2;
-        double cy = a.y + a.px / 2;
-        explosions.add(new Explosion(cx, cy, 10 + a.size * 7, a.getColor()));
-        int points = 12 * (a.size + 1);
+        int points = 35 * (chainDepth + 1);
         if (mode == ENDLESS) {
             bonus += points;
             if (ownerIdx >= 0 && ownerIdx < players.length) {
@@ -1982,20 +1921,89 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         } else {
             addScore(ownerIdx, points);
         }
-        spawnXp(cx, cy, 2 + a.size * 2);
-        popups.add(new Popup(cx, cy, "+" + points, gold));
-        Sound.play("rock");
-        if (!bombing && a.size == 2) {
-            maybeDrop(cx, cy, 0.08);
-        } else if (!bombing && a.size == 1) {
-            maybeDrop(cx, cy, 0.03);
+        spawnXp(centerX, centerY, 7 + chainDepth * 4);
+        if (chainDepth > 0) {
+            popups.add(new Popup(centerX, centerY - 10, "CHAIN x" + (chainDepth + 1) + " +" + points, new Color(255, 130, 60)));
+        } else {
+            popups.add(new Popup(centerX, centerY, "+" + points, gold));
         }
-        if (a.size > 0) {
-            for (int k = -1; k <= 1; k += 2) {
-                Asteroid piece = new Asteroid(a.size - 1, 0, 0, k * 1.6, a.vy);
-                piece.hp = (int) Math.max(6, Math.round(piece.hp * enemyHpMult * 0.85));
-                piece.x = Math.max(4, Math.min(W - piece.px - 4, cx - piece.px / 2 + k * piece.px / 2));
-                piece.y = cy - piece.px / 2;
+
+        for (int innerIndex = asteroids.size() - 1; innerIndex >= 0; innerIndex--) {
+            Asteroid asteroid = asteroids.get(innerIndex);
+            double deltaX = (asteroid.positionX + asteroid.sizePixels / 2.0) - centerX;
+            double deltaY = (asteroid.positionY + asteroid.sizePixels / 2.0) - centerY;
+            if (deltaX * deltaX + deltaY * deltaY <= radius * radius) {
+                breakAsteroid(innerIndex, ownerIdx);
+            }
+        }
+
+        for (Player player : players) {
+            if (!player.isAlive() || !player.canBeHit()) {
+                continue;
+            }
+            double deltaX = (player.positionX + Player.WIDTH / 2.0) - centerX;
+            double deltaY = (player.positionY + Player.HEIGHT / 2.0) - centerY;
+            double distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+            if (distance <= radius) {
+                int blastDmg = (int) (36 - (distance / radius) * 16);
+                playerHit(player, Math.max(14, blastDmg), true);
+            }
+        }
+
+        if (chainDepth < 5) {
+            for (int innerIndex = mines.size() - 1; innerIndex >= 0; innerIndex--) {
+                Mine other = mines.get(innerIndex);
+                double deltaX = (other.positionX + Mine.SIZE / 2.0) - centerX;
+                double deltaY = (other.positionY + Mine.SIZE / 2.0) - centerY;
+                if (deltaX * deltaX + deltaY * deltaY <= radius * radius) {
+                    detonateMine(innerIndex, ownerIdx, chainDepth + 1);
+                    break;
+                }
+            }
+        }
+    }
+
+    void spawnAsteroid() {
+        int roll = random.nextInt(10);
+        int size = roll < 3 ? 0 : (roll < 7 ? 1 : 2);
+        Asteroid asteroid = new Asteroid(size, 0, 0, (random.nextDouble() - 0.5) * 2.2, rockSpeed * (0.75 + random.nextDouble() * 0.55));
+        asteroid.health = (int) Math.max(8, Math.round(asteroid.health * enemyHpMult * 0.85));
+        asteroid.positionX = random.nextInt(SCREEN_WIDTH - asteroid.sizePixels);
+        asteroid.positionY = -asteroid.sizePixels;
+        asteroids.add(asteroid);
+    }
+
+    void breakAsteroid(int index, int ownerIdx) {
+        if (index < 0 || index >= asteroids.size()) {
+            return;
+        }
+        Asteroid asteroid = asteroids.remove(index);
+        double centerX = asteroid.positionX + asteroid.sizePixels / 2;
+        double centerY = asteroid.positionY + asteroid.sizePixels / 2;
+        explosions.add(new Explosion(centerX, centerY, 10 + asteroid.size * 7, asteroid.getColor()));
+        int points = 12 * (asteroid.size + 1);
+        if (mode == ENDLESS) {
+            bonus += points;
+            if (ownerIdx >= 0 && ownerIdx < players.length) {
+                players[ownerIdx].score += points;
+            }
+        } else {
+            addScore(ownerIdx, points);
+        }
+        spawnXp(centerX, centerY, 2 + asteroid.size * 2);
+        popups.add(new Popup(centerX, centerY, "+" + points, gold));
+        Sound.play("rock");
+        if (!bombing && asteroid.size == 2) {
+            maybeDrop(centerX, centerY, 0.08);
+        } else if (!bombing && asteroid.size == 1) {
+            maybeDrop(centerX, centerY, 0.03);
+        }
+        if (asteroid.size > 0) {
+            for (int keyCode = -1; keyCode <= 1; keyCode += 2) {
+                Asteroid piece = new Asteroid(asteroid.size - 1, 0, 0, keyCode * 1.6, asteroid.velocityY);
+                piece.health = (int) Math.max(6, Math.round(piece.health * enemyHpMult * 0.85));
+                piece.positionX = Math.max(4, Math.min(SCREEN_WIDTH - piece.sizePixels - 4, centerX - piece.sizePixels / 2 + keyCode * piece.sizePixels / 2));
+                piece.positionY = centerY - piece.sizePixels / 2;
                 asteroids.add(piece);
             }
         }
@@ -2012,47 +2020,49 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         Sound.play("wave");
     }
 
-    void playerHit(Player p, int baseRawDmg, boolean isExplosionOrBlast) {
+    // Oyuncu hasar aldiginda calisir.
+    void playerHit(Player player, int baseRawDmg, boolean isExplosionOrBlast) {
         // 1) 3-Hit Zero-Damage Shield takes priority and absorbs hit with 0 damage!
-        if (p.hitShieldCharges > 0) {
-            p.hitShieldCharges--;
-            p.invincible = 45;
-            explosions.add(new Explosion(p.x + Player.WIDTH / 2, p.y + Player.HEIGHT / 2, 14, PowerUp.COLORS[PowerUp.HIT_SHIELD]));
-            String msg = p.hitShieldCharges > 0 ? ("SHIELD (" + p.hitShieldCharges + " LEFT)") : "SHIELD BROKEN!";
-            popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 10, msg, PowerUp.COLORS[PowerUp.HIT_SHIELD]));
+        if (player.hitShieldCharges > 0) {
+            player.hitShieldCharges--;
+            player.invincible = 45;
+            explosions.add(new Explosion(player.positionX + Player.WIDTH / 2, player.positionY + Player.HEIGHT / 2, 14, PowerUp.COLORS[PowerUp.HIT_SHIELD]));
+            String message = player.hitShieldCharges > 0 ? ("SHIELD (" + player.hitShieldCharges + " LEFT)") : "SHIELD BROKEN!";
+            popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 10, message, PowerUp.COLORS[PowerUp.HIT_SHIELD]));
             Sound.play("shieldbreak");
             return;
         }
 
         int scaledRaw = baseRawDmg >= 900 ? 999 : Math.max(2, (int) Math.round(baseRawDmg * enemyDmgMult));
-        int dmg = scaledRaw >= 999 ? 999 : p.computeIncomingDamage(scaledRaw, isExplosionOrBlast);
+        int damage = scaledRaw >= 999 ? 999 : player.computeIncomingDamage(scaledRaw, isExplosionOrBlast);
 
         Sound.play("hurt");
-        p.hp = Math.max(0, p.hp - dmg);
-        String dmgLabel = dmg >= 900 ? "TORPEDO HIT!" : ("-" + dmg + " HP");
-        popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 10, dmgLabel, red));
-        explosions.add(new Explosion(p.x + Player.WIDTH / 2, p.y + Player.HEIGHT / 2, 24, null));
-        p.invincible = 68;
+        player.health = Math.max(0, player.health - damage);
+        String dmgLabel = damage >= 900 ? "TORPEDO HIT!" : ("-" + damage + " HP");
+        popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 10, dmgLabel, red));
+        explosions.add(new Explosion(player.positionX + Player.WIDTH / 2, player.positionY + Player.HEIGHT / 2, 24, null));
+        player.invincible = 68;
         shake = 15;
         flash = 11;
 
-        if (p.hp <= 0) {
-            p.fire = false;
+        if (player.health <= 0) {
+            player.fire = false;
             if (playerCount == 1) {
                 endGame("SUBMARINE CRUSHED BY THE DEEP");
             } else {
-                p.downed = true;
-                p.reviveProgress = 0;
-                Player ally = getPartner(p);
+                player.downed = true;
+                player.reviveProgress = 0;
+                Player ally = getPartner(player);
                 if (ally == null || !ally.isAlive()) {
                     endGame("BOTH SUBMARINES LOST AT SEA");
                 } else {
-                    popups.add(new Popup(p.x + Player.WIDTH / 2, p.y - 18, "P" + (p.index + 1) + " DOWN! ALLY REVIVE!", gold));
+                    popups.add(new Popup(player.positionX + Player.WIDTH / 2, player.positionY - 18, "P" + (player.index + 1) + " DOWN! ALLY REVIVE!", gold));
                 }
             }
         }
     }
 
+    // Oyunu bitirir.
     void endGame(String reason) {
         gameOver = true;
         paused = false;
@@ -2064,8 +2074,8 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         Sound.music("gameover");
         alienShootTimer.stop();
         speedTimer.stop();
-        for (Player p : players) {
-            p.fire = false;
+        for (Player player : players) {
+            player.fire = false;
         }
         if (score > highScore && !KeyCombo.used) {
             highScore = score;
@@ -2075,7 +2085,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         restartButton.setText(mode == CLASSIC ? "RETRY" : "RESTART");
         resumeButton.setVisible(false);
         quitButton.setVisible(false);
-        menuButton.setLocation(W / 2 + 10, 468);
+        menuButton.setLocation(SCREEN_WIDTH / 2 + 10, 468);
         restartButton.setVisible(true);
         menuButton.setVisible(true);
     }
@@ -2101,18 +2111,19 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         repaint();
     }
 
-    public void focusGained(FocusEvent e) {
+    public void focusGained(FocusEvent event) {
     }
 
-    public void focusLost(FocusEvent e) {
+    public void focusLost(FocusEvent event) {
         Arrays.fill(rawKeys, false);
     }
 
-    public void keyPressed(KeyEvent e) {
-        int k = e.getKeyCode();
-        boolean alreadyDown = k >= 0 && k < rawKeys.length && rawKeys[k];
-        if (k >= 0 && k < rawKeys.length) {
-            rawKeys[k] = true;
+    // Bir tusa basildiginda calisir.
+    public void keyPressed(KeyEvent event) {
+        int keyCode = event.getKeyCode();
+        boolean alreadyDown = keyCode >= 0 && keyCode < rawKeys.length && rawKeys[keyCode];
+        if (keyCode >= 0 && keyCode < rawKeys.length) {
+            rawKeys[keyCode] = true;
         }
 
         // Ignore OS key-repeat for one-shot actions so holding Space never causes missed inputs!
@@ -2121,33 +2132,33 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
 
         if (levelUpActive) {
-            handleLevelUpKey(k);
+            handleLevelUpKey(keyCode);
             repaint();
             return;
         }
 
-        if (k == KeyEvent.VK_M) {
+        if (keyCode == KeyEvent.VK_M) {
             Sound.toggleMute();
             return;
         }
-        if (k == KeyEvent.VK_B) {
+        if (keyCode == KeyEvent.VK_B) {
             autoFire = !autoFire;
             KeyCombo.show("AUTO-FIRE: " + (autoFire ? "ON" : "OFF"));
             return;
         }
-        if (k == KeyEvent.VK_ESCAPE && (gameOver || chapterClear)) {
+        if (keyCode == KeyEvent.VK_ESCAPE && (gameOver || chapterClear)) {
             frame.showMenu();
             return;
         }
-        if ((k == KeyEvent.VK_P || k == KeyEvent.VK_ESCAPE) && !gameOver && !chapterClear) {
+        if ((keyCode == KeyEvent.VK_P || keyCode == KeyEvent.VK_ESCAPE) && !gameOver && !chapterClear) {
             togglePause();
             return;
         }
-        if (k == KeyEvent.VK_ENTER && chapterClear && !victory) {
+        if (keyCode == KeyEvent.VK_ENTER && chapterClear && !victory) {
             nextChapter();
             return;
         }
-        if ((k == KeyEvent.VK_R || k == KeyEvent.VK_ENTER) && gameOver) {
+        if ((keyCode == KeyEvent.VK_R || keyCode == KeyEvent.VK_ENTER) && gameOver) {
             start(mode, difficulty, ship1Index, ship2Index, playerCount, mode == CLASSIC ? chapter : 0);
             return;
         }
@@ -2156,103 +2167,104 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
 
         if (playerCount == 1) {
-            Player p1 = players[0];
-            if (k == KeyEvent.VK_E || k == KeyEvent.VK_K) {
-                useESkill(p1);
-            } else if (k == KeyEvent.VK_Q || k == KeyEvent.VK_L) {
-                useQSkill(p1);
+            Player playerOne = players[0];
+            if (keyCode == KeyEvent.VK_E || keyCode == KeyEvent.VK_K) {
+                useESkill(playerOne);
+            } else if (keyCode == KeyEvent.VK_Q || keyCode == KeyEvent.VK_L) {
+                useQSkill(playerOne);
             }
         } else {
-            Player p1 = players[0];
-            Player p2 = players[1];
-            if (k == KeyEvent.VK_E || k == KeyEvent.VK_G) {
-                useESkill(p1);
-            } else if (k == KeyEvent.VK_Q || k == KeyEvent.VK_C) {
-                useQSkill(p1);
-            } else if (k == KeyEvent.VK_K || k == KeyEvent.VK_O || k == KeyEvent.VK_NUMPAD1 || k == KeyEvent.VK_PERIOD) {
-                useESkill(p2);
-            } else if (k == KeyEvent.VK_L || k == KeyEvent.VK_I || k == KeyEvent.VK_NUMPAD2 || k == KeyEvent.VK_SLASH) {
-                useQSkill(p2);
+            Player playerOne = players[0];
+            Player playerTwo = players[1];
+            if (keyCode == KeyEvent.VK_E || keyCode == KeyEvent.VK_G) {
+                useESkill(playerOne);
+            } else if (keyCode == KeyEvent.VK_Q || keyCode == KeyEvent.VK_C) {
+                useQSkill(playerOne);
+            } else if (keyCode == KeyEvent.VK_K || keyCode == KeyEvent.VK_O || keyCode == KeyEvent.VK_NUMPAD1 || keyCode == KeyEvent.VK_PERIOD) {
+                useESkill(playerTwo);
+            } else if (keyCode == KeyEvent.VK_L || keyCode == KeyEvent.VK_I || keyCode == KeyEvent.VK_NUMPAD2 || keyCode == KeyEvent.VK_SLASH) {
+                useQSkill(playerTwo);
             }
         }
     }
 
-    void handleLevelUpKey(int k) {
+    void handleLevelUpKey(int keyCode) {
         if (levelUpLockTimer > 0 || levelUpFinishTimer > 0) {
             return;
         }
         if (playerCount == 1) {
-            if (k == KeyEvent.VK_A || k == KeyEvent.VK_LEFT) {
+            if (keyCode == KeyEvent.VK_A || keyCode == KeyEvent.VK_LEFT) {
                 playerCardCursor[0] = (playerCardCursor[0] + 2) % 3;
                 Sound.play("move");
-            } else if (k == KeyEvent.VK_D || k == KeyEvent.VK_RIGHT) {
+            } else if (keyCode == KeyEvent.VK_D || keyCode == KeyEvent.VK_RIGHT) {
                 playerCardCursor[0] = (playerCardCursor[0] + 1) % 3;
                 Sound.play("move");
-            } else if (k == KeyEvent.VK_1) {
+            } else if (keyCode == KeyEvent.VK_1) {
                 confirmPlayerCard(0, 0);
-            } else if (k == KeyEvent.VK_2) {
+            } else if (keyCode == KeyEvent.VK_2) {
                 confirmPlayerCard(0, 1);
-            } else if (k == KeyEvent.VK_3) {
+            } else if (keyCode == KeyEvent.VK_3) {
                 confirmPlayerCard(0, 2);
-            } else if (k == KeyEvent.VK_SPACE || k == KeyEvent.VK_ENTER || k == KeyEvent.VK_E || k == KeyEvent.VK_F) {
+            } else if (keyCode == KeyEvent.VK_SPACE || keyCode == KeyEvent.VK_ENTER || keyCode == KeyEvent.VK_E || keyCode == KeyEvent.VK_F) {
                 confirmPlayerCard(0, playerCardCursor[0]);
             }
         } else {
             // Simultaneous 2P selection: P1 on top row (A/D + Space/E/F), P2 on bottom row (Left/Right + Enter/Num0/K/O)
             if (!playerCardConfirmed[0]) {
-                if (k == KeyEvent.VK_A) {
+                if (keyCode == KeyEvent.VK_A) {
                     playerCardCursor[0] = (playerCardCursor[0] + 2) % 3;
                     Sound.play("move");
-                } else if (k == KeyEvent.VK_D) {
+                } else if (keyCode == KeyEvent.VK_D) {
                     playerCardCursor[0] = (playerCardCursor[0] + 1) % 3;
                     Sound.play("move");
-                } else if (k == KeyEvent.VK_SPACE || k == KeyEvent.VK_E || k == KeyEvent.VK_F) {
+                } else if (keyCode == KeyEvent.VK_SPACE || keyCode == KeyEvent.VK_E || keyCode == KeyEvent.VK_F) {
                     confirmPlayerCard(0, playerCardCursor[0]);
                 }
-            } else if (k == KeyEvent.VK_Q) {
+            } else if (keyCode == KeyEvent.VK_Q) {
                 playerCardConfirmed[0] = false;
                 Sound.play("move");
             }
 
             if (!playerCardConfirmed[1]) {
-                if (k == KeyEvent.VK_LEFT) {
+                if (keyCode == KeyEvent.VK_LEFT) {
                     playerCardCursor[1] = (playerCardCursor[1] + 2) % 3;
                     Sound.play("move");
-                } else if (k == KeyEvent.VK_RIGHT) {
+                } else if (keyCode == KeyEvent.VK_RIGHT) {
                     playerCardCursor[1] = (playerCardCursor[1] + 1) % 3;
                     Sound.play("move");
-                } else if (k == KeyEvent.VK_ENTER || k == KeyEvent.VK_NUMPAD0 || k == KeyEvent.VK_K || k == KeyEvent.VK_O || k == KeyEvent.VK_J) {
+                } else if (keyCode == KeyEvent.VK_ENTER || keyCode == KeyEvent.VK_NUMPAD0 || keyCode == KeyEvent.VK_K || keyCode == KeyEvent.VK_O || keyCode == KeyEvent.VK_J) {
                     confirmPlayerCard(1, playerCardCursor[1]);
                 }
-            } else if (k == KeyEvent.VK_L || k == KeyEvent.VK_NUMPAD2) {
+            } else if (keyCode == KeyEvent.VK_L || keyCode == KeyEvent.VK_NUMPAD2) {
                 playerCardConfirmed[1] = false;
                 Sound.play("move");
             }
         }
     }
 
-    public void keyReleased(KeyEvent e) {
-        int k = e.getKeyCode();
-        if (k >= 0 && k < rawKeys.length) {
-            rawKeys[k] = false;
+    // Tus birakildiginda calisir.
+    public void keyReleased(KeyEvent event) {
+        int keyCode = event.getKeyCode();
+        if (keyCode >= 0 && keyCode < rawKeys.length) {
+            rawKeys[keyCode] = false;
         }
     }
 
-    public void keyTyped(KeyEvent e) {
+    public void keyTyped(KeyEvent event) {
     }
 
-    public void mousePressed(MouseEvent e) {
+    public void mousePressed(MouseEvent event) {
         if (levelUpActive && levelUpLockTimer == 0 && levelUpFinishTimer == 0) {
             if (playerCount == 1) {
                 for (int i = 0; i < 3; i++) {
-                    if (soloCardRects[i].contains(e.getPoint())) {
+                    if (soloCardRects[i].contains(event.getPoint())) {
                         confirmPlayerCard(0, i);
                     }
                 }
             } else {
                 for (int pIdx = 0; pIdx < 2; pIdx++) {
                     for (int i = 0; i < 3; i++) {
-                        if (coopCardRects[pIdx][i].contains(e.getPoint())) {
+                        if (coopCardRects[pIdx][i].contains(event.getPoint())) {
                             confirmPlayerCard(pIdx, i);
                         }
                     }
@@ -2263,11 +2275,11 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         requestFocusInWindow();
     }
 
-    public void mouseMoved(MouseEvent e) {
+    public void mouseMoved(MouseEvent event) {
         if (levelUpActive && levelUpFinishTimer == 0) {
             if (playerCount == 1) {
                 for (int i = 0; i < 3; i++) {
-                    if (soloCardRects[i].contains(e.getPoint()) && playerCardCursor[0] != i) {
+                    if (soloCardRects[i].contains(event.getPoint()) && playerCardCursor[0] != i) {
                         playerCardCursor[0] = i;
                         repaint();
                     }
@@ -2276,7 +2288,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
                 for (int pIdx = 0; pIdx < 2; pIdx++) {
                     if (!playerCardConfirmed[pIdx]) {
                         for (int i = 0; i < 3; i++) {
-                            if (coopCardRects[pIdx][i].contains(e.getPoint()) && playerCardCursor[pIdx] != i) {
+                            if (coopCardRects[pIdx][i].contains(event.getPoint()) && playerCardCursor[pIdx] != i) {
                                 playerCardCursor[pIdx] = i;
                                 repaint();
                             }
@@ -2287,264 +2299,265 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
     }
 
-    public void mouseClicked(MouseEvent e) {
+    public void mouseClicked(MouseEvent event) {
     }
 
-    public void mouseReleased(MouseEvent e) {
+    public void mouseReleased(MouseEvent event) {
     }
 
-    public void mouseEntered(MouseEvent e) {
+    public void mouseEntered(MouseEvent event) {
     }
 
-    public void mouseExited(MouseEvent e) {
+    public void mouseExited(MouseEvent event) {
     }
 
-    public void mouseDragged(MouseEvent e) {
+    public void mouseDragged(MouseEvent event) {
     }
 
-    void text(Graphics2D g, String s, int x, int y, Color c) {
-        g.setColor(new Color(0, 0, 0, Math.min(180, c.getAlpha())));
-        g.drawString(s, x + 2, y + 2);
-        g.setColor(c);
-        g.drawString(s, x, y);
+    void text(Graphics2D graphics, String message, int drawX, int drawY, Color color) {
+        graphics.setColor(new Color(0, 0, 0, Math.min(180, color.getAlpha())));
+        graphics.drawString(message, drawX + 2, drawY + 2);
+        graphics.setColor(color);
+        graphics.drawString(message, drawX, drawY);
     }
 
-    void center(Graphics2D g, String s, int y, Color c) {
-        FontMetrics fm = g.getFontMetrics();
-        text(g, s, (W - fm.stringWidth(s)) / 2, y, c);
+    void center(Graphics2D graphics, String message, int drawY, Color color) {
+        FontMetrics fontMetrics = graphics.getFontMetrics();
+        text(graphics, message, (SCREEN_WIDTH - fontMetrics.stringWidth(message)) / 2, drawY, color);
     }
 
-    protected void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
+    // Swing tarafindan cagrilir: ekranin tamamini cizer.
+    protected void paintComponent(Graphics baseGraphics) {
+        super.paintComponent(baseGraphics);
+        Graphics2D graphics2D = (Graphics2D) baseGraphics;
 
-        Graphics2D w = (Graphics2D) g2.create();
+        Graphics2D worldGraphics = (Graphics2D) graphics2D.create();
         if (shake > 0) {
-            w.translate(rnd.nextInt(7) - 3, rnd.nextInt(7) - 3);
+            worldGraphics.translate(random.nextInt(7) - 3, random.nextInt(7) - 3);
         }
-        stars.draw(w);
+        stars.draw(worldGraphics);
 
         // Draw Boss Giant Lasers (Warning red lanes & Blazing active beams)
-        drawBossLasers(w);
+        drawBossLasers(worldGraphics);
 
         if (boss != null && hasPlayers() && (bossDying == 0 || (bossDying / 3) % 2 == 0)) {
-            Player look = nearestTargetPlayer(boss.x + boss.w / 2.0, boss.y + boss.h / 2.0);
-            boss.draw(w, look.x + Player.WIDTH / 2.0, look.y + Player.HEIGHT / 2.0);
+            Player look = nearestTargetPlayer(boss.positionX + boss.width / 2.0, boss.positionY + boss.height / 2.0);
+            boss.draw(worldGraphics, look.positionX + Player.WIDTH / 2.0, look.positionY + Player.HEIGHT / 2.0);
         }
-        for (Alien a : aliens) {
-            a.draw(w, frames);
+        for (Alien alien : aliens) {
+            alien.draw(worldGraphics, frames);
         }
-        for (Asteroid a : asteroids) {
-            a.draw(w);
+        for (Asteroid asteroid : asteroids) {
+            asteroid.draw(worldGraphics);
         }
-        for (Mine m : mines) {
-            m.draw(w);
+        for (Mine mine : mines) {
+            mine.draw(worldGraphics);
         }
 
         // Tiny Upward-Arrow XP Pickups (Distinct from round bullets!)
-        for (double[] o : xpOrbs) {
-            drawXpArrow(w, (int) o[0], (int) o[1]);
+        for (double[] orb : xpOrbs) {
+            drawXpArrow(worldGraphics, (int) orb[0], (int) orb[1]);
         }
 
-        for (Bullet b : bullets) {
-            b.draw(w);
+        for (Bullet bullet : bullets) {
+            bullet.draw(worldGraphics);
         }
-        for (Bullet b : enemyBullets) {
-            b.draw(w);
+        for (Bullet bullet : enemyBullets) {
+            bullet.draw(worldGraphics);
         }
-        for (PowerUp p : powerUps) {
-            p.draw(w);
+        for (PowerUp powerUp : powerUps) {
+            powerUp.draw(worldGraphics);
         }
 
         boolean darkAbyss = mode == CLASSIC && chapter == Chapter.ALL.length - 1;
-        for (Player p : players) {
-            if (p == null) {
+        for (Player powerUp : players) {
+            if (powerUp == null) {
                 continue;
             }
-            if (p.downed || (p.hp > 0 && (p.invincible == 0 || (p.invincible / 5) % 2 == 0))) {
-                p.draw(w, frames, playerCount > 1, darkAbyss);
+            if (powerUp.downed || (powerUp.health > 0 && (powerUp.invincible == 0 || (powerUp.invincible / 5) % 2 == 0))) {
+                powerUp.draw(worldGraphics, frames, playerCount > 1, darkAbyss);
             }
-            if (p.isAlive() && KeyCombo.guard) {
-                int ga = 90 + (frames % 30) * 5;
-                w.setStroke(new BasicStroke(2));
-                w.setColor(new Color(255, 210, 70, ga));
-                w.drawRect((int) p.x - 6, (int) p.y - 6, Player.WIDTH + 12, Player.HEIGHT + 14);
-                w.setStroke(new BasicStroke(1));
+            if (powerUp.isAlive() && KeyCombo.guard) {
+                int glowAlpha = 90 + (frames % 30) * 5;
+                worldGraphics.setStroke(new BasicStroke(2));
+                worldGraphics.setColor(new Color(255, 210, 70, glowAlpha));
+                worldGraphics.drawRect((int) powerUp.positionX - 6, (int) powerUp.positionY - 6, Player.WIDTH + 12, Player.HEIGHT + 14);
+                worldGraphics.setStroke(new BasicStroke(1));
             }
         }
 
-        for (double[] sr : shockRings) {
-            int rad = (int) sr[2];
-            int alpha = Math.min(220, (int) (sr[4] * 11));
-            w.setStroke(new BasicStroke(3));
-            w.setColor(new Color(255, 160, 70, alpha));
-            w.drawOval((int) sr[0] - rad, (int) sr[1] - rad, rad * 2, rad * 2);
-            w.setStroke(new BasicStroke(1));
+        for (double[] ring : shockRings) {
+            int radius = (int) ring[2];
+            int alpha = Math.min(220, (int) (ring[4] * 11));
+            worldGraphics.setStroke(new BasicStroke(3));
+            worldGraphics.setColor(new Color(255, 160, 70, alpha));
+            worldGraphics.drawOval((int) ring[0] - radius, (int) ring[1] - radius, radius * 2, radius * 2);
+            worldGraphics.setStroke(new BasicStroke(1));
         }
 
-        for (Explosion ex : explosions) {
-            ex.draw(w);
+        for (Explosion explosion : explosions) {
+            explosion.draw(worldGraphics);
         }
 
         if (novaTime > 0) {
-            int r = (36 - novaTime) * 6 + 20;
-            Color c = novaColor;
-            w.setStroke(new BasicStroke(5));
-            w.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.min(240, novaTime * 6)));
-            w.drawOval((int) novaX - r, (int) novaY - r, r * 2, r * 2);
-            w.setStroke(new BasicStroke(1));
+            int ringRadius = (36 - novaTime) * 6 + 20;
+            Color color = novaColor;
+            worldGraphics.setStroke(new BasicStroke(5));
+            worldGraphics.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.min(240, novaTime * 6)));
+            worldGraphics.drawOval((int) novaX - ringRadius, (int) novaY - ringRadius, ringRadius * 2, ringRadius * 2);
+            worldGraphics.setStroke(new BasicStroke(1));
         }
 
-        for (double[] ink : inkSplats) {
-            int alpha = Math.min(185, (int) (ink[3] * 1.3));
-            int ir = (int) ink[2];
-            w.setColor(new Color(14, 6, 26, alpha));
-            w.fillOval((int) ink[0] - ir, (int) ink[1] - ir, ir * 2, ir * 2);
-            w.fillOval((int) ink[0] - ir / 2 + 24, (int) ink[1] - ir + 12, ir, ir);
+        for (double[] inkSpot : inkSplats) {
+            int alpha = Math.min(185, (int) (inkSpot[3] * 1.3));
+            int inkRadius = (int) inkSpot[2];
+            worldGraphics.setColor(new Color(14, 6, 26, alpha));
+            worldGraphics.fillOval((int) inkSpot[0] - inkRadius, (int) inkSpot[1] - inkRadius, inkRadius * 2, inkRadius * 2);
+            worldGraphics.fillOval((int) inkSpot[0] - inkRadius / 2 + 24, (int) inkSpot[1] - inkRadius + 12, inkRadius, inkRadius);
         }
 
-        w.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-        for (Popup p : popups) {
-            p.draw(w);
+        worldGraphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        for (Popup powerUp : popups) {
+            powerUp.draw(worldGraphics);
         }
-        w.dispose();
+        worldGraphics.dispose();
 
         if (slowTime > 0) {
-            g2.setColor(new Color(60, 100, 255, 28));
-            g2.fillRect(0, 0, W, H);
-            g2.setColor(new Color(90, 140, 255, 120));
-            g2.setStroke(new BasicStroke(4));
-            g2.drawRect(2, 2, W - 5, H - 5);
-            g2.setStroke(new BasicStroke(1));
+            graphics2D.setColor(new Color(60, 100, 255, 28));
+            graphics2D.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+            graphics2D.setColor(new Color(90, 140, 255, 120));
+            graphics2D.setStroke(new BasicStroke(4));
+            graphics2D.drawRect(2, 2, SCREEN_WIDTH - 5, SCREEN_HEIGHT - 5);
+            graphics2D.setStroke(new BasicStroke(1));
         }
         if (flash > 0) {
-            g2.setColor(new Color(255, 40, 40, flash * 6));
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.fillRect(0, 0, W, H);
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+            graphics2D.setColor(new Color(255, 40, 40, flash * 6));
+            graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics2D.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+            graphics2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         }
         if (whiteFlash > 0) {
-            g2.setColor(new Color(255, 255, 255, Math.min(200, whiteFlash * 10)));
-            g2.fillRect(0, 0, W, H);
+            graphics2D.setColor(new Color(255, 255, 255, Math.min(200, whiteFlash * 10)));
+            graphics2D.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
         }
 
-        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        graphics2D.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         if (hasPlayers()) {
-            drawHud(g2);
+            drawHud(graphics2D);
         }
 
         if (controlHintTimer > 0 && !levelUpActive && !gameOver && !chapterClear) {
-            drawControlHintStrip(g2, Math.min(220, controlHintTimer * 4));
+            drawControlHintStrip(graphics2D, Math.min(220, controlHintTimer * 4));
         }
 
         if (bossWarning > 0) {
-            drawWarning(g2);
+            drawWarning(graphics2D);
         }
 
         if (bannerTime > 0 && !gameOver && !chapterClear && !levelUpActive) {
             int alpha = Math.min(255, bannerTime * 6);
-            g2.setFont(bigFont);
-            center(g2, banner, H / 2 - 20, new Color(255, 220, 80, alpha));
+            graphics2D.setFont(bigFont);
+            center(graphics2D, banner, SCREEN_HEIGHT / 2 - 20, new Color(255, 220, 80, alpha));
             if (subBanner.length() > 0) {
-                g2.setFont(smallFont);
-                center(g2, subBanner, H / 2 + 16, new Color(cyan.getRed(), cyan.getGreen(), cyan.getBlue(), alpha));
+                graphics2D.setFont(smallFont);
+                center(graphics2D, subBanner, SCREEN_HEIGHT / 2 + 16, new Color(cyan.getRed(), cyan.getGreen(), cyan.getBlue(), alpha));
             }
         }
 
         if (levelUpActive) {
-            drawLevelUpOverlay(g2);
+            drawLevelUpOverlay(graphics2D);
         }
 
         if (paused) {
-            g2.setColor(new Color(0, 0, 0, 175));
-            g2.fillRect(0, 0, W, H);
-            g2.setFont(bigFont);
-            center(g2, "PAUSED", 290, Color.WHITE);
-            g2.setFont(smallFont);
-            center(g2, "ESC: RESUME   [B]: AUTO-FIRE (" + (autoFire ? "ON" : "OFF") + ")   [M]: MUTE", 328, new Color(170, 185, 225));
-            drawControlHintStrip(g2, 235);
+            graphics2D.setColor(new Color(0, 0, 0, 175));
+            graphics2D.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+            graphics2D.setFont(bigFont);
+            center(graphics2D, "PAUSED", 290, Color.WHITE);
+            graphics2D.setFont(smallFont);
+            center(graphics2D, "ESC: RESUME   [B]: AUTO-FIRE (" + (autoFire ? "ON" : "OFF") + ")   [M]: MUTE", 328, new Color(170, 185, 225));
+            drawControlHintStrip(graphics2D, 235);
         }
 
         if (gameOver) {
-            drawGameOver(g2);
+            drawGameOver(graphics2D);
         }
         if (chapterClear) {
-            drawChapterClear(g2);
+            drawChapterClear(graphics2D);
         }
 
         if (fade > 0) {
-            g2.setColor(new Color(0, 0, 0, fade));
-            g2.fillRect(0, 0, W, H);
+            graphics2D.setColor(new Color(0, 0, 0, fade));
+            graphics2D.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
         }
 
-        KeyCombo.drawToast(g2);
+        KeyCombo.drawToast(graphics2D);
         Toolkit.getDefaultToolkit().sync();
     }
 
     // Tiny upward arrow / double-chevron power-up mote for XP!
-    void drawXpArrow(Graphics2D g, int x, int y) {
-        int bob = (frames / 10 + x) % 2;
-        int cy = y - bob;
+    void drawXpArrow(Graphics2D graphics, int drawX, int drawY) {
+        int bobOffset = (frames / 10 + drawX) % 2;
+        int centerY = drawY - bobOffset;
         // Soft lime-gold glow behind tiny arrow
-        g.setColor(new Color(120, 255, 130, 55));
-        g.fillRect(x - 4, cy - 4, 9, 9);
+        graphics.setColor(new Color(120, 255, 130, 55));
+        graphics.fillRect(drawX - 4, centerY - 4, 9, 9);
         // Upward arrow chevron
         Polygon arrow = new Polygon(
-                new int[]{x, x - 4, x - 2, x - 2, x + 2, x + 2, x + 4},
-                new int[]{cy - 5, cy, cy, cy + 4, cy + 4, cy, cy}, 7);
-        g.setColor(new Color(120, 255, 120));
-        g.fillPolygon(arrow);
+                new int[]{drawX, drawX - 4, drawX - 2, drawX - 2, drawX + 2, drawX + 2, drawX + 4},
+                new int[]{centerY - 5, centerY, centerY, centerY + 4, centerY + 4, centerY, centerY}, 7);
+        graphics.setColor(new Color(120, 255, 120));
+        graphics.fillPolygon(arrow);
         // Bright white arrow tip
-        g.setColor(Color.WHITE);
-        g.fillRect(x - 1, cy - 4, 2, 3);
+        graphics.setColor(Color.WHITE);
+        graphics.fillRect(drawX - 1, centerY - 4, 2, 3);
     }
 
-    void drawBossLasers(Graphics2D g) {
-        for (double[] ls : bossLasers) {
-            boolean vert = ls[0] == 1;
-            int pos = (int) ls[1];
-            int thick = (int) ls[2];
-            int warn = (int) ls[3];
-            int act = (int) ls[4];
+    void drawBossLasers(Graphics2D graphics) {
+        for (double[] laser : bossLasers) {
+            boolean vert = laser[0] == 1;
+            int laserPosition = (int) laser[1];
+            int thick = (int) laser[2];
+            int warn = (int) laser[3];
+            int activeFrames = (int) laser[4];
 
             if (warn > 0) {
                 boolean blink = (warn / 5) % 2 == 0;
                 int fillA = blink ? 85 : 35;
-                g.setColor(new Color(255, 25, 45, fillA));
+                graphics.setColor(new Color(255, 25, 45, fillA));
                 if (vert) {
-                    g.fillRect(pos - thick / 2, 0, thick, H);
-                    g.setStroke(new BasicStroke(2));
-                    g.setColor(new Color(255, 70, 80, blink ? 230 : 120));
-                    g.drawLine(pos - thick / 2, 0, pos - thick / 2, H);
-                    g.drawLine(pos + thick / 2, 0, pos + thick / 2, H);
-                    g.setStroke(new BasicStroke(1));
-                    g.setFont(tinyFont);
-                    text(g, "! SONAR BEAM !", pos - 28, H - 150, new Color(255, 110, 110));
+                    graphics.fillRect(laserPosition - thick / 2, 0, thick, SCREEN_HEIGHT);
+                    graphics.setStroke(new BasicStroke(2));
+                    graphics.setColor(new Color(255, 70, 80, blink ? 230 : 120));
+                    graphics.drawLine(laserPosition - thick / 2, 0, laserPosition - thick / 2, SCREEN_HEIGHT);
+                    graphics.drawLine(laserPosition + thick / 2, 0, laserPosition + thick / 2, SCREEN_HEIGHT);
+                    graphics.setStroke(new BasicStroke(1));
+                    graphics.setFont(tinyFont);
+                    text(graphics, "! SONAR BEAM !", laserPosition - 28, SCREEN_HEIGHT - 150, new Color(255, 110, 110));
                 } else {
-                    g.fillRect(0, pos - thick / 2, W, thick);
-                    g.setStroke(new BasicStroke(2));
-                    g.setColor(new Color(255, 70, 80, blink ? 230 : 120));
-                    g.drawLine(0, pos - thick / 2, W, pos - thick / 2);
-                    g.drawLine(0, pos + thick / 2, W, pos + thick / 2);
-                    g.setStroke(new BasicStroke(1));
-                    g.setFont(tinyFont);
-                    center(g, "!!! DANGER: SONAR BEAM !!!", pos + 4, new Color(255, 120, 120));
+                    graphics.fillRect(0, laserPosition - thick / 2, SCREEN_WIDTH, thick);
+                    graphics.setStroke(new BasicStroke(2));
+                    graphics.setColor(new Color(255, 70, 80, blink ? 230 : 120));
+                    graphics.drawLine(0, laserPosition - thick / 2, SCREEN_WIDTH, laserPosition - thick / 2);
+                    graphics.drawLine(0, laserPosition + thick / 2, SCREEN_WIDTH, laserPosition + thick / 2);
+                    graphics.setStroke(new BasicStroke(1));
+                    graphics.setFont(tinyFont);
+                    center(graphics, "!!! DANGER: SONAR BEAM !!!", laserPosition + 4, new Color(255, 120, 120));
                 }
-            } else if (act > 0) {
+            } else if (activeFrames > 0) {
                 if (vert) {
-                    g.setColor(new Color(255, 30, 70, 130));
-                    g.fillRect(pos - thick / 2 - 10, 0, thick + 20, H);
-                    g.setColor(new Color(255, 85, 110, 225));
-                    g.fillRect(pos - thick / 2, 0, thick, H);
-                    g.setColor(Color.WHITE);
-                    g.fillRect(pos - thick / 4, 0, thick / 2, H);
+                    graphics.setColor(new Color(255, 30, 70, 130));
+                    graphics.fillRect(laserPosition - thick / 2 - 10, 0, thick + 20, SCREEN_HEIGHT);
+                    graphics.setColor(new Color(255, 85, 110, 225));
+                    graphics.fillRect(laserPosition - thick / 2, 0, thick, SCREEN_HEIGHT);
+                    graphics.setColor(Color.WHITE);
+                    graphics.fillRect(laserPosition - thick / 4, 0, thick / 2, SCREEN_HEIGHT);
                 } else {
-                    g.setColor(new Color(255, 30, 70, 130));
-                    g.fillRect(0, pos - thick / 2 - 10, W, thick + 20);
-                    g.setColor(new Color(255, 85, 110, 225));
-                    g.fillRect(0, pos - thick / 2, W, thick);
-                    g.setColor(Color.WHITE);
-                    g.fillRect(0, pos - thick / 4, W, thick / 2);
+                    graphics.setColor(new Color(255, 30, 70, 130));
+                    graphics.fillRect(0, laserPosition - thick / 2 - 10, SCREEN_WIDTH, thick + 20);
+                    graphics.setColor(new Color(255, 85, 110, 225));
+                    graphics.fillRect(0, laserPosition - thick / 2, SCREEN_WIDTH, thick);
+                    graphics.setColor(Color.WHITE);
+                    graphics.fillRect(0, laserPosition - thick / 4, SCREEN_WIDTH, thick / 2);
                 }
             }
         }
@@ -2595,75 +2608,75 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         java.util.Arrays.fill(buffIcons, null);
     }
 
-    void drawControlHintStrip(Graphics2D g, int alpha) {
+    void drawControlHintStrip(Graphics2D graphics, int alpha) {
         checkPanels();
         if (hintPanel == null) {
-            hintPanel = PixelButton.layer(W - 24, 26);
-            Graphics2D h = PixelButton.painter(hintPanel);
-            PixelButton.panel(h, 0, 0, W - 24, 26, PixelButton.highlight(), 0);
-            h.setFont(PixelButton.LABEL);
+            hintPanel = PixelButton.layer(SCREEN_WIDTH - 24, 26);
+            Graphics2D hintGraphics = PixelButton.painter(hintPanel);
+            PixelButton.panel(hintGraphics, 0, 0, SCREEN_WIDTH - 24, 26, PixelButton.highlight(), 0);
+            hintGraphics.setFont(PixelButton.LABEL);
             String hint = playerCount == 2
                     ? "P1  WASD  SPACE/F  E/Q    |    P2  ARROWS  ENTER/J  K/L    |    [B] Auto-fire"
                     : "WASD/Arrows  Move    SPACE/F  Fire    E/Q  Skills    [B] Auto-fire    ESC  Pause";
-            PixelButton.label(h, hint, W / 2 - 12, 17, PixelButton.LIGHT);
-            h.dispose();
+            PixelButton.label(hintGraphics, hint, SCREEN_WIDTH / 2 - 12, 17, PixelButton.LIGHT);
+            hintGraphics.dispose();
         }
-        java.awt.Composite old = g.getComposite();
-        g.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.max(0, Math.min(255, alpha)) / 255f));
-        g.drawImage(hintPanel, 12, H - 88, null);
-        g.setComposite(old);
+        java.awt.Composite previousComposite = graphics.getComposite();
+        graphics.setComposite(java.awt.AlphaComposite.SrcOver.derive(Math.max(0, Math.min(255, alpha)) / 255f));
+        graphics.drawImage(hintPanel, 12, SCREEN_HEIGHT - 88, null);
+        graphics.setComposite(previousComposite);
     }
 
-    void drawWarning(Graphics2D g) {
+    void drawWarning(Graphics2D graphics) {
         checkPanels();
         if (warningPanel == null || warningChapter != chapter) {
             warningChapter = chapter;
-            warningPanel = PixelButton.layer(W - 64, 102);
-            Graphics2D b = PixelButton.painter(warningPanel);
-            PixelButton.panel(b, 0, 0, W - 64, 102, danger, 60);
-            for (int x = 18; x < W - 90; x += 24) {
-                b.setColor(danger);
-                b.fillPolygon(PixelButton.chamfer(x, 93, 16, 5, 4));
+            warningPanel = PixelButton.layer(SCREEN_WIDTH - 64, 102);
+            Graphics2D warningGraphics = PixelButton.painter(warningPanel);
+            PixelButton.panel(warningGraphics, 0, 0, SCREEN_WIDTH - 64, 102, danger, 60);
+            for (int drawX = 18; drawX < SCREEN_WIDTH - 90; drawX += 24) {
+                warningGraphics.setColor(danger);
+                warningGraphics.fillPolygon(PixelButton.chamfer(drawX, 93, 16, 5, 4));
             }
-            b.setFont(PixelButton.BODY);
-            PixelButton.label(b, "3-PHASE LEVIATHAN   " + chap.getBossName(),
-                    W / 2 - 32, 84, Color.WHITE);
-            b.dispose();
+            warningGraphics.setFont(PixelButton.BODY);
+            PixelButton.label(warningGraphics, "3-PHASE LEVIATHAN   " + chap.getBossName(),
+                    SCREEN_WIDTH / 2 - 32, 84, Color.WHITE);
+            warningGraphics.dispose();
         }
-        g.drawImage(warningPanel, 32, H / 2 - 68, null);
-        g.setFont(resultFont);
-        PixelButton.label(g, "WARNING", W / 2, H / 2 - 24, (bossWarning / 8) % 2 == 0 ? danger : Color.WHITE);
+        graphics.drawImage(warningPanel, 32, SCREEN_HEIGHT / 2 - 68, null);
+        graphics.setFont(resultFont);
+        PixelButton.label(graphics, "WARNING", SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2 - 24, (bossWarning / 8) % 2 == 0 ? danger : Color.WHITE);
     }
 
     void buildHudPanel() {
         int height = playerCount == 2 ? 86 : 68;
-        hudPanel = PixelButton.layer(W, height);
-        Graphics2D b = PixelButton.painter(hudPanel);
-        PixelButton.panel(b, 5, 2, W - 10, height - 3, PixelButton.highlight(), 0);
-        b.setColor(PixelButton.band());
-        b.fillRect(214, 11, 2, 48);
-        b.fillRect(W - 216, 11, 2, 48);
+        hudPanel = PixelButton.layer(SCREEN_WIDTH, height);
+        Graphics2D panelGraphics = PixelButton.painter(hudPanel);
+        PixelButton.panel(panelGraphics, 5, 2, SCREEN_WIDTH - 10, height - 3, PixelButton.highlight(), 0);
+        panelGraphics.setColor(PixelButton.band());
+        panelGraphics.fillRect(214, 11, 2, 48);
+        panelGraphics.fillRect(SCREEN_WIDTH - 216, 11, 2, 48);
         if (playerCount == 2) {
-            b.fillRect(20, 64, W - 40, 1);
+            panelGraphics.fillRect(20, 64, SCREEN_WIDTH - 40, 1);
         }
-        b.setColor(PixelButton.INK);
-        b.fillRect(W / 2 - 88, 34, 176, 8);
-        b.fillRect(17, 24, 120, 10);
+        panelGraphics.setColor(PixelButton.INK_COLOR);
+        panelGraphics.fillRect(SCREEN_WIDTH / 2 - 88, 34, 176, 8);
+        panelGraphics.fillRect(17, 24, 120, 10);
         if (playerCount == 2) {
-            b.fillRect(W - 207, 24, 120, 10);
+            panelGraphics.fillRect(SCREEN_WIDTH - 207, 24, 120, 10);
         }
-        b.drawImage(Sprites.getCurrency(), W / 2 - 67, 9, null);
-        b.dispose();
+        panelGraphics.drawImage(Sprites.getCurrency(), SCREEN_WIDTH / 2 - 67, 9, null);
+        panelGraphics.dispose();
         for (int i = 0; i < hpBars.length; i++) {
             hpBars[i] = PixelButton.layer(120, 10);
-            b = PixelButton.painter(hpBars[i]);
-            for (int x = 0; x < 120; x += 12) {
-                b.setColor(hpColors[i]);
-                b.fillRect(x, 0, 10, 10);
-                b.setColor(uiShine);
-                b.fillRect(x, 0, 10, 2);
+            panelGraphics = PixelButton.painter(hpBars[i]);
+            for (int drawX = 0; drawX < 120; drawX += 12) {
+                panelGraphics.setColor(hpColors[i]);
+                panelGraphics.fillRect(drawX, 0, 10, 10);
+                panelGraphics.setColor(uiShine);
+                panelGraphics.fillRect(drawX, 0, 10, 2);
             }
-            b.dispose();
+            panelGraphics.dispose();
         }
     }
 
@@ -2672,16 +2685,16 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         return digits.length() >= 6 ? digits : "000000".substring(digits.length()) + digits;
     }
 
-    void drawHud(Graphics2D g) {
+    void drawHud(Graphics2D graphics) {
         checkPanels();
         if (hudPanel == null) {
             buildHudPanel();
         }
-        g.drawImage(hudPanel, 0, 0, null);
-        drawPlayerHpAndCards(g, players[0], 17, 5);
+        graphics.drawImage(hudPanel, 0, 0, null);
+        drawPlayerHpAndCards(graphics, players[0], 17, 5);
         boolean coop = playerCount == 2;
         if (coop) {
-            drawPlayerHpAndCards(g, players[1], W - 207, 5);
+            drawPlayerHpAndCards(graphics, players[1], SCREEN_WIDTH - 207, 5);
         }
         if (shownScore != score || lastScore == null) {
             shownScore = score;
@@ -2692,28 +2705,28 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             shownBest = best;
             lastBest = "BEST  " + scoreDigits(best);
         }
-        g.setFont(scoreFont);
-        PixelButton.label(g, lastScore, W / 2 + 10, 29, Color.WHITE);
-        PixelButton.bar(g, W / 2 - 88, 34, 176, 8, (double) teamXp / Math.max(1, xpToNext), PixelButton.highlight());
-        g.setFont(PixelButton.LABEL);
-        PixelButton.label(g, "LV " + teamLevel + "   XP " + teamXp + "/" + xpToNext, W / 2, 57, PixelButton.LIGHT);
-        int right = W - 112;
-        g.setFont(coop ? PixelButton.LABEL : PixelButton.BODY);
-        PixelButton.label(g, lastBest, coop ? 106 : right, coop ? 79 : 22, healthy);
-        g.setFont(stageFont);
-        PixelButton.label(g, hudStage(), right, coop ? 79 : 42, gold);
+        graphics.setFont(scoreFont);
+        PixelButton.label(graphics, lastScore, SCREEN_WIDTH / 2 + 10, 29, Color.WHITE);
+        PixelButton.bar(graphics, SCREEN_WIDTH / 2 - 88, 34, 176, 8, (double) teamXp / Math.max(1, xpToNext), PixelButton.highlight());
+        graphics.setFont(PixelButton.LABEL);
+        PixelButton.label(graphics, "LV " + teamLevel + "   XP " + teamXp + "/" + xpToNext, SCREEN_WIDTH / 2, 57, PixelButton.LIGHT);
+        int right = SCREEN_WIDTH - 112;
+        graphics.setFont(coop ? PixelButton.LABEL : PixelButton.BODY);
+        PixelButton.label(graphics, lastBest, coop ? 106 : right, coop ? 79 : 22, healthy);
+        graphics.setFont(stageFont);
+        PixelButton.label(graphics, hudStage(), right, coop ? 79 : 42, gold);
         if (autoFire) {
-            g.setFont(PixelButton.LABEL);
-            PixelButton.label(g, "[B] AUTO-FIRE ON", coop ? W / 2 : right, coop ? 79 : 59, PixelButton.highlight());
+            graphics.setFont(PixelButton.LABEL);
+            PixelButton.label(graphics, "[B] AUTO-FIRE ON", coop ? SCREEN_WIDTH / 2 : right, coop ? 79 : 59, PixelButton.highlight());
         }
         if (inMinefieldTransition) {
-            PixelButton.bar(g, W / 2 - 120, coop ? 88 : 70, 240, 5,
+            PixelButton.bar(graphics, SCREEN_WIDTH / 2 - 120, coop ? 88 : 70, 240, 5,
                     minefieldTimer / (MINEFIELD_SECONDS * 60.0), amber);
         }
         if (boss != null && bossDying == 0) {
-            drawBossBar(g);
+            drawBossBar(graphics);
         }
-        drawBottomSkillBars(g);
+        drawBottomSkillBars(graphics);
     }
 
     String hudStage() {
@@ -2745,120 +2758,120 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         return "DEPTH -" + (int) distance + "m";
     }
 
-    void drawHpFill(Graphics2D g, int x, int y, double ratio, int color) {
-        int w = Math.min(120, (int) Math.ceil(120 * ratio));
-        if (w > 0) {
-            g.drawImage(hpBars[color], x, y, x + w, y + 10, 0, 0, w, 10, null);
+    void drawHpFill(Graphics2D graphics, int drawX, int drawY, double ratio, int color) {
+        int fillWidth = Math.min(120, (int) Math.ceil(120 * ratio));
+        if (fillWidth > 0) {
+            graphics.drawImage(hpBars[color], drawX, drawY, drawX + fillWidth, drawY + 10, 0, 0, fillWidth, 10, null);
         }
     }
 
-    void drawPlayerHpAndCards(Graphics2D g, Player p, int x, int y) {
-        int armor = p.getArmorPct();
-        String tag = playerCount == 2 ? "P" + (p.index + 1) + " " : "";
-        String name = tag + p.type.getName();
+    void drawPlayerHpAndCards(Graphics2D graphics, Player player, int drawX, int drawY) {
+        int armor = player.getArmorPct();
+        String playerLabel = playerCount == 2 ? "P" + (player.index + 1) + " " : "";
+        String name = playerLabel + player.type.getName();
         if (armor > 0) {
             name += " " + armor + "% ARM";
         }
-        if (p.hitShieldCharges > 0) {
-            name += " [+" + p.hitShieldCharges + "]";
+        if (player.hitShieldCharges > 0) {
+            name += " [+" + player.hitShieldCharges + "]";
         }
-        g.setFont(PixelButton.LABEL);
-        if (g.getFontMetrics().stringWidth(name) > 190) {
-            g.setFont(tinyFont);
+        graphics.setFont(PixelButton.LABEL);
+        if (graphics.getFontMetrics().stringWidth(name) > 190) {
+            graphics.setFont(tinyFont);
         }
-        text(g, name, x, y + 14, p.index == 0 ? PixelButton.highlight() : gold);
-        int by = y + 19;
-        if (p.displayHp > p.hp) {
-            drawHpFill(g, x, by, (double) p.displayHp / p.maxHp, 4);
+        text(graphics, name, drawX, drawY + 14, player.index == 0 ? PixelButton.highlight() : gold);
+        int barY = drawY + 19;
+        if (player.displayHp > player.health) {
+            drawHpFill(graphics, drawX, barY, (double) player.displayHp / player.maxHp, 4);
         }
-        double hp = (double) p.hp / p.maxHp;
-        int color = hp > 0.5 ? 0 : hp > 0.25 ? 1 : (frames / 14) % 2 == 0 ? 2 : 3;
-        drawHpFill(g, x, by, hp, color);
-        if (p.hitShieldCharges > 0) {
-            g.setColor(PixelButton.highlight());
-            g.drawRect(x - 1, by - 1, 120, 11);
+        double healthRatio = (double) player.health / player.maxHp;
+        int color = healthRatio > 0.5 ? 0 : healthRatio > 0.25 ? 1 : (frames / 14) % 2 == 0 ? 2 : 3;
+        drawHpFill(graphics, drawX, barY, healthRatio, color);
+        if (player.hitShieldCharges > 0) {
+            graphics.setColor(PixelButton.highlight());
+            graphics.drawRect(drawX - 1, barY - 1, 120, 11);
         }
-        g.setFont(PixelButton.LABEL);
-        text(g, p.downed ? "REVIVE!" : p.hp + "/" + p.maxHp, x + 125, by + 9, p.downed ? danger : Color.WHITE);
-        drawOwnedCardsStrip(g, p, x, by + 14);
+        graphics.setFont(PixelButton.LABEL);
+        text(graphics, player.downed ? "REVIVE!" : player.health + "/" + player.maxHp, drawX + 125, barY + 9, player.downed ? danger : Color.WHITE);
+        drawOwnedCardsStrip(graphics, player, drawX, barY + 14);
     }
 
-    void drawOwnedCardsStrip(Graphics2D g, Player p, int x, int y) {
-        int id = p.index;
-        if (owned[id] == null || !java.util.Arrays.equals(ownedLevels[id], p.upg)) {
-            ownedLevels[id] = p.upg.clone();
-            owned[id] = PixelButton.layer(190, 23);
-            Graphics2D b = PixelButton.painter(owned[id]);
-            b.setFont(tinyFont);
-            int ox = 0;
-            for (int i = 0; i < Upgrade.COUNT && ox < 190; i++) {
-                if (p.upg[i] <= 0) {
+    void drawOwnedCardsStrip(Graphics2D graphics, Player player, int drawX, int drawY) {
+        int upgradeId = player.index;
+        if (owned[upgradeId] == null || !java.util.Arrays.equals(ownedLevels[upgradeId], player.upgradeLevels)) {
+            ownedLevels[upgradeId] = player.upgradeLevels.clone();
+            owned[upgradeId] = PixelButton.layer(190, 23);
+            Graphics2D stripGraphics = PixelButton.painter(owned[upgradeId]);
+            stripGraphics.setFont(tinyFont);
+            int offsetX = 0;
+            for (int i = 0; i < Upgrade.COUNT && offsetX < 190; i++) {
+                if (player.upgradeLevels[i] <= 0) {
                     continue;
                 }
-                Upgrade u = Upgrade.ALL[i];
-                b.setColor(PixelButton.INK);
-                b.fillRect(ox, 0, 22, 22);
-                b.setColor(u.color);
-                b.drawRect(ox, 0, 21, 22);
-                b.drawImage(u.hudIcon, ox + 2, 2, null);
-                b.setColor(PixelButton.INK);
-                b.fillRect(ox + 13, 12, 8, 10);
-                b.setColor(gold);
-                b.drawString(String.valueOf(p.upg[i]), ox + 14, 21);
-                ox += 24;
+                Upgrade upgrade = Upgrade.ALL[i];
+                stripGraphics.setColor(PixelButton.INK_COLOR);
+                stripGraphics.fillRect(offsetX, 0, 22, 22);
+                stripGraphics.setColor(upgrade.color);
+                stripGraphics.drawRect(offsetX, 0, 21, 22);
+                stripGraphics.drawImage(upgrade.hudIcon, offsetX + 2, 2, null);
+                stripGraphics.setColor(PixelButton.INK_COLOR);
+                stripGraphics.fillRect(offsetX + 13, 12, 8, 10);
+                stripGraphics.setColor(gold);
+                stripGraphics.drawString(String.valueOf(player.upgradeLevels[i]), offsetX + 14, 21);
+                offsetX += 24;
             }
-            b.dispose();
+            stripGraphics.dispose();
         }
-        g.drawImage(owned[id], x, y, null);
+        graphics.drawImage(owned[upgradeId], drawX, drawY, null);
     }
 
-    void centerInBox(Graphics2D g, String s, int bx, int bw, int y, Color c) {
-        FontMetrics fm = g.getFontMetrics();
-        text(g, s, bx + (bw - fm.stringWidth(s)) / 2, y, c);
+    void centerInBox(Graphics2D graphics, String message, int boxX, int boxWidth, int drawY, Color color) {
+        FontMetrics fontMetrics = graphics.getFontMetrics();
+        text(graphics, message, boxX + (boxWidth - fontMetrics.stringWidth(message)) / 2, drawY, color);
     }
 
-    void drawBossBar(Graphics2D g) {
-        int x = W / 2 - 220;
-        int y = playerCount == 2 ? 88 : 72;
+    void drawBossBar(Graphics2D graphics) {
+        int drawX = SCREEN_WIDTH / 2 - 220;
+        int drawY = playerCount == 2 ? 88 : 72;
         if (bossPanel == null) {
             bossPanel = PixelButton.layer(440, 42);
-            Graphics2D b = PixelButton.painter(bossPanel);
-            PixelButton.panel(b, 0, 0, 440, 42, danger, 17);
-            b.setColor(PixelButton.INK);
-            b.fillRect(10, 24, 420, 11);
-            b.setColor(PixelButton.MUTED);
-            b.drawRect(9, 23, 421, 12);
-            b.dispose();
+            Graphics2D barGraphics = PixelButton.painter(bossPanel);
+            PixelButton.panel(barGraphics, 0, 0, 440, 42, danger, 17);
+            barGraphics.setColor(PixelButton.INK_COLOR);
+            barGraphics.fillRect(10, 24, 420, 11);
+            barGraphics.setColor(PixelButton.MUTED);
+            barGraphics.drawRect(9, 23, 421, 12);
+            barGraphics.dispose();
         }
-        g.drawImage(bossPanel, x, y, null);
-        Color c = boss.phase == 1 ? amber : boss.phase == 2 ? danger : rage;
+        graphics.drawImage(bossPanel, drawX, drawY, null);
+        Color color = boss.phase == 1 ? amber : boss.phase == 2 ? danger : rage;
         String phase = boss.phase == 1 ? "PHASE 1/3" : boss.phase == 2 ? "PHASE 2/3  ENRAGED" : "PHASE 3/3  BERSERK";
-        g.setFont(stageFont);
-        text(g, boss.name, x + 14, y + 16, Color.WHITE);
-        text(g, phase, x + 426 - g.getFontMetrics().stringWidth(phase), y + 16, c);
-        PixelButton.bar(g, x + 10, y + 24, 420, 11, (double) boss.hp / boss.maxHp, c);
+        graphics.setFont(stageFont);
+        text(graphics, boss.name, drawX + 14, drawY + 16, Color.WHITE);
+        text(graphics, phase, drawX + 426 - graphics.getFontMetrics().stringWidth(phase), drawY + 16, color);
+        PixelButton.bar(graphics, drawX + 10, drawY + 24, 420, 11, (double) boss.health / boss.maxHp, color);
         for (int i = 1; i <= 2; i++) {
-            int tx = x + 10 + i * 140;
-            g.setColor(PixelButton.INK);
-            g.fillRect(tx - 2, y + 23, 5, 13);
-            g.setColor(Color.WHITE);
-            g.fillRect(tx - 1, y + 21, 3, 8);
+            int textX = drawX + 10 + i * 140;
+            graphics.setColor(PixelButton.INK_COLOR);
+            graphics.fillRect(textX - 2, drawY + 23, 5, 13);
+            graphics.setColor(Color.WHITE);
+            graphics.fillRect(textX - 1, drawY + 21, 3, 8);
         }
     }
 
-    void drawBottomSkillBars(Graphics2D g) {
-        int y = H - 40;
+    void drawBottomSkillBars(Graphics2D graphics) {
+        int drawY = SCREEN_HEIGHT - 40;
         if (playerCount == 1) {
-            drawSkillBox(g, players[0], true, 12, y, 155, "E");
-            drawSkillBox(g, players[0], false, 173, y, 155, "Q");
-            drawTempBuffIcons(g, players[0], 336, y + 4);
+            drawSkillBox(graphics, players[0], true, 12, drawY, 155, "E");
+            drawSkillBox(graphics, players[0], false, 173, drawY, 155, "Q");
+            drawTempBuffIcons(graphics, players[0], 336, drawY + 4);
         } else {
-            drawSkillBox(g, players[0], true, 10, y, 108, "E");
-            drawSkillBox(g, players[0], false, 122, y, 108, "Q");
-            drawTempBuffIcons(g, players[0], 236, H - 56);
-            drawSkillBox(g, players[1], true, W - 230, y, 108, "K");
-            drawSkillBox(g, players[1], false, W - 118, y, 108, "L");
-            drawTempBuffIcons(g, players[1], W - 312, H - 56);
+            drawSkillBox(graphics, players[0], true, 10, drawY, 108, "E");
+            drawSkillBox(graphics, players[0], false, 122, drawY, 108, "Q");
+            drawTempBuffIcons(graphics, players[0], 236, SCREEN_HEIGHT - 56);
+            drawSkillBox(graphics, players[1], true, SCREEN_WIDTH - 230, drawY, 108, "K");
+            drawSkillBox(graphics, players[1], false, SCREEN_WIDTH - 118, drawY, 108, "L");
+            drawTempBuffIcons(graphics, players[1], SCREEN_WIDTH - 312, SCREEN_HEIGHT - 56);
         }
     }
 
@@ -2874,81 +2887,81 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
 
     final SkillFace[] skills = {new SkillFace(), new SkillFace(), new SkillFace(), new SkillFace()};
 
-    void buildSkill(SkillFace face, Player pl, boolean isE, int w, String key, Color color) {
-        face.owner = pl;
-        face.ship = pl.type;
+    void buildSkill(SkillFace face, Player player, boolean isESkill, int boxWidth, String keyLabel, Color color) {
+        face.owner = player;
+        face.ship = player.type;
         face.waiting = false;
         face.shine = -1;
         face.tint = new Color(color.getRed(), color.getGreen(), color.getBlue(), 80);
-        face.base = PixelButton.layer(w, 32);
-        Graphics2D b = PixelButton.painter(face.base);
-        PixelButton.panel(b, 0, 0, w, 32, color, 0);
-        b.setColor(color.darker());
-        b.fillRect(7, 7, 21, 20);
-        b.setColor(color);
-        b.fillRect(7, 5, 21, 19);
-        b.setFont(PixelButton.BODY);
-        b.setColor(PixelButton.INK);
-        b.drawString(key, 17 - b.getFontMetrics().stringWidth(key) / 2, 20);
-        b.dispose();
-        face.ready = PixelButton.layer(w, 32);
-        b = PixelButton.painter(face.ready);
-        b.drawImage(face.base, 0, 0, null);
-        b.setColor(face.tint);
-        b.fillRect(32, 4, w - 42, 24);
-        String name = isE ? pl.type.getEName() : pl.type.getQName();
-        b.setFont(PixelButton.LABEL);
-        int mid = w / 2 + 11;
-        if (b.getFontMetrics().stringWidth(name) <= w - 42) {
-            PixelButton.label(b, name, mid, 20, Color.WHITE);
+        face.base = PixelButton.layer(boxWidth, 32);
+        Graphics2D boxGraphics = PixelButton.painter(face.base);
+        PixelButton.panel(boxGraphics, 0, 0, boxWidth, 32, color, 0);
+        boxGraphics.setColor(color.darker());
+        boxGraphics.fillRect(7, 7, 21, 20);
+        boxGraphics.setColor(color);
+        boxGraphics.fillRect(7, 5, 21, 19);
+        boxGraphics.setFont(PixelButton.BODY);
+        boxGraphics.setColor(PixelButton.INK_COLOR);
+        boxGraphics.drawString(keyLabel, 17 - boxGraphics.getFontMetrics().stringWidth(keyLabel) / 2, 20);
+        boxGraphics.dispose();
+        face.ready = PixelButton.layer(boxWidth, 32);
+        boxGraphics = PixelButton.painter(face.ready);
+        boxGraphics.drawImage(face.base, 0, 0, null);
+        boxGraphics.setColor(face.tint);
+        boxGraphics.fillRect(32, 4, boxWidth - 42, 24);
+        String name = isESkill ? player.type.getEName() : player.type.getQName();
+        boxGraphics.setFont(PixelButton.LABEL);
+        int middleX = boxWidth / 2 + 11;
+        if (boxGraphics.getFontMetrics().stringWidth(name) <= boxWidth - 42) {
+            PixelButton.label(boxGraphics, name, middleX, 20, Color.WHITE);
         } else {
             int split = name.indexOf(' ');
-            b.setFont(tinyFont);
-            if (split < 0 && b.getFontMetrics().stringWidth(name) > w - 42) {
+            boxGraphics.setFont(tinyFont);
+            if (split < 0 && boxGraphics.getFontMetrics().stringWidth(name) > boxWidth - 42) {
                 split = name.length() / 2;
             }
             if (split > 0) {
-                PixelButton.label(b, name.substring(0, split), mid, 13, Color.WHITE);
-                PixelButton.label(b, name.substring(split).trim(), mid, 25, Color.WHITE);
+                PixelButton.label(boxGraphics, name.substring(0, split), middleX, 13, Color.WHITE);
+                PixelButton.label(boxGraphics, name.substring(split).trim(), middleX, 25, Color.WHITE);
             } else {
-                PixelButton.label(b, name, mid, 20, Color.WHITE);
+                PixelButton.label(boxGraphics, name, middleX, 20, Color.WHITE);
             }
         }
-        b.dispose();
+        boxGraphics.dispose();
     }
 
-    void drawSkillBox(Graphics2D g, Player pl, boolean isE, int x, int y, int w, String keyLabel) {
-        SkillFace face = skills[pl.index * 2 + (isE ? 0 : 1)];
-        ShipType ship = pl.type;
-        Color c = isE ? ship.color : PixelButton.highlight();
-        if (face.base == null || face.owner != pl || face.ship != ship) {
-            buildSkill(face, pl, isE, w, keyLabel, c);
+    void drawSkillBox(Graphics2D graphics, Player player, boolean isESkill, int drawX, int drawY, int boxWidth, String keyLabel) {
+        SkillFace face = skills[player.index * 2 + (isESkill ? 0 : 1)];
+        ShipType ship = player.type;
+        Color color = isESkill ? ship.color : PixelButton.highlight();
+        if (face.base == null || face.owner != player || face.ship != ship) {
+            buildSkill(face, player, isESkill, boxWidth, keyLabel, color);
         }
-        int active = isE ? pl.eTimer : pl.qTimer;
-        int cd = isE ? pl.eCooldown : pl.qCooldown;
+        int active = isESkill ? player.eTimer : player.qTimer;
+        int cooldown = isESkill ? player.eCooldown : player.qCooldown;
         if (active > 1) {
             face.waiting = true;
-            g.drawImage(face.ready, x, y, null);
-            int duration = Math.max(1, isE ? ship.eDuration : ship.qDuration);
-            PixelButton.bar(g, x + 32, y + 27, w - 42, 2, (double) active / duration, c);
-        } else if (cd > 0) {
+            graphics.drawImage(face.ready, drawX, drawY, null);
+            int duration = Math.max(1, isESkill ? ship.eDuration : ship.qDuration);
+            PixelButton.bar(graphics, drawX + 32, drawY + 27, boxWidth - 42, 2, (double) active / duration, color);
+        } else if (cooldown > 0) {
             face.waiting = true;
-            g.drawImage(face.base, x, y, null);
-            int height = Math.max(0, 24 - 24 * cd / Math.max(1, pl.getSkillMaxCooldown()));
-            g.setColor(face.tint);
-            g.fillRect(x + 32, y + 28 - height, w - 42, height);
-            g.setFont(PixelButton.LABEL);
-            PixelButton.label(g, (cd + 59) / 60 + "s", x + w / 2 + 11, y + 20, Color.WHITE);
+            graphics.drawImage(face.base, drawX, drawY, null);
+            int height = Math.max(0, 24 - 24 * cooldown / Math.max(1, player.getSkillMaxCooldown()));
+            graphics.setColor(face.tint);
+            graphics.fillRect(drawX + 32, drawY + 28 - height, boxWidth - 42, height);
+            graphics.setFont(PixelButton.LABEL);
+            PixelButton.label(graphics, (cooldown + 59) / 60 + "s", drawX + boxWidth / 2 + 11, drawY + 20, Color.WHITE);
         } else {
-            g.drawImage(face.ready, x, y, null);
+            graphics.drawImage(face.ready, drawX, drawY, null);
             if (face.waiting) {
                 face.waiting = false;
                 face.shine = frames;
             }
             int age = frames - face.shine;
             if (face.shine >= 0 && age >= 0 && age < 16) {
-                g.setColor(uiShine);
-                g.fillRect(x + 32 + age * (w - 54) / 15, y + 4, 12, 24);
+                graphics.setColor(uiShine);
+                graphics.fillRect(drawX + 32 + age * (boxWidth - 54) / 15, drawY + 4, 12, 24);
             }
         }
     }
@@ -2957,34 +2970,34 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     final int[] buffLengths = {540, 540, 600, 600, 540, 1, 600};
     final BufferedImage[] buffIcons = new BufferedImage[7];
 
-    void drawTempBuffIcons(Graphics2D g, Player pl, int x, int y) {
-        buffTimes[0] = pl.multiShotTime;
-        buffTimes[1] = pl.speedBootTime;
-        buffTimes[2] = pl.halfShieldTime;
-        buffTimes[3] = pl.hitShieldCharges * 200;
-        buffTimes[4] = pl.fastBulletTime;
-        buffTimes[6] = pl.magnetTime;
+    void drawTempBuffIcons(Graphics2D graphics, Player player, int drawX, int drawY) {
+        buffTimes[0] = player.multiShotTime;
+        buffTimes[1] = player.speedBootTime;
+        buffTimes[2] = player.halfShieldTime;
+        buffTimes[3] = player.hitShieldCharges * 200;
+        buffTimes[4] = player.fastBulletTime;
+        buffTimes[6] = player.magnetTime;
         int count = 0;
-        for (int t = 0; t < PowerUp.COUNT; t++) {
-            if (buffTimes[t] <= 0) {
+        for (int buffType = 0; buffType < PowerUp.COUNT; buffType++) {
+            if (buffTimes[buffType] <= 0) {
                 continue;
             }
-            Color c = PowerUp.COLORS[t];
-            if (buffIcons[t] == null) {
-                buffIcons[t] = PixelButton.layer(25, 25);
-                Graphics2D b = PixelButton.painter(buffIcons[t]);
-                b.setColor(PixelButton.INK);
-                b.fillRect(0, 0, 25, 25);
-                b.setColor(c);
-                b.drawRect(0, 0, 24, 24);
-                b.drawImage(PowerUp.MINI_ICONS[t], 3, 2, null);
-                b.dispose();
+            Color color = PowerUp.COLORS[buffType];
+            if (buffIcons[buffType] == null) {
+                buffIcons[buffType] = PixelButton.layer(25, 25);
+                Graphics2D iconGraphics = PixelButton.painter(buffIcons[buffType]);
+                iconGraphics.setColor(PixelButton.INK_COLOR);
+                iconGraphics.fillRect(0, 0, 25, 25);
+                iconGraphics.setColor(color);
+                iconGraphics.drawRect(0, 0, 24, 24);
+                iconGraphics.drawImage(PowerUp.MINI_ICONS[buffType], 3, 2, null);
+                iconGraphics.dispose();
             }
             int cols = playerCount == 2 ? 3 : 6;
-            int bx = x + count % cols * 26;
-            int by = y + count / cols * 26;
-            g.drawImage(buffIcons[t], bx, by, null);
-            PixelButton.bar(g, bx + 2, by + 20, 20, 3, (double) buffTimes[t] / buffLengths[t], c);
+            int iconX = drawX + count % cols * 26;
+            int iconY = drawY + count / cols * 26;
+            graphics.drawImage(buffIcons[buffType], iconX, iconY, null);
+            PixelButton.bar(graphics, iconX + 2, iconY + 20, 20, 3, (double) buffTimes[buffType] / buffLengths[buffType], color);
             count++;
         }
     }
@@ -2993,79 +3006,79 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     BufferedImage coopHeading;
 
     void buildLevelPanel() {
-        int width = W - 42;
+        int width = SCREEN_WIDTH - 42;
         boolean solo = playerCount == 1;
-        levelPanel = PixelButton.layer(solo ? width : W - 10, solo ? 116 : 106);
-        Graphics2D b = PixelButton.painter(levelPanel);
+        levelPanel = PixelButton.layer(solo ? width : SCREEN_WIDTH - 10, solo ? 116 : 106);
+        Graphics2D panelGraphics = PixelButton.painter(levelPanel);
         if (solo) {
-            PixelButton.panel(b, 0, 0, width, 116, PixelButton.highlight(), 52);
-            b.setFont(PixelButton.BODY);
-            PixelButton.label(b, "CHOOSE A PERMANENT UPGRADE   /   MAX LV 3", width / 2, 76, PixelButton.LIGHT);
+            PixelButton.panel(panelGraphics, 0, 0, width, 116, PixelButton.highlight(), 52);
+            panelGraphics.setFont(PixelButton.BODY);
+            PixelButton.label(panelGraphics, "CHOOSE A PERMANENT UPGRADE   /   MAX LV 3", width / 2, 76, PixelButton.LIGHT);
             levelFooter = PixelButton.layer(width, 36);
-            Graphics2D f = PixelButton.painter(levelFooter);
-            PixelButton.panel(f, 0, 0, width, 36, PixelButton.highlight(), 0);
-            f.setFont(PixelButton.LABEL);
-            PixelButton.label(f, "A/D or LEFT/RIGHT   Select      SPACE / ENTER / CLICK / 1-3   Confirm",
+            Graphics2D faceGraphics = PixelButton.painter(levelFooter);
+            PixelButton.panel(faceGraphics, 0, 0, width, 36, PixelButton.highlight(), 0);
+            faceGraphics.setFont(PixelButton.LABEL);
+            PixelButton.label(faceGraphics, "A/D or LEFT/RIGHT   Select      SPACE / ENTER / CLICK / 1-3   Confirm",
                     width / 2, 22, Color.WHITE);
-            f.dispose();
+            faceGraphics.dispose();
         } else {
-            b.setColor(PixelButton.INK);
-            b.fillPolygon(PixelButton.chamfer(0, 0, W - 11, 105, 9));
-            PixelButton.panel(b, 0, 0, W - 10, 106, PixelButton.highlight(), 34);
-            b.setFont(PixelButton.LABEL);
-            PixelButton.label(b, "BOTH PLAYERS CONFIRM", W / 2 - 5, 50, PixelButton.MUTED);
+            panelGraphics.setColor(PixelButton.INK_COLOR);
+            panelGraphics.fillPolygon(PixelButton.chamfer(0, 0, SCREEN_WIDTH - 11, 105, 9));
+            PixelButton.panel(panelGraphics, 0, 0, SCREEN_WIDTH - 10, 106, PixelButton.highlight(), 34);
+            panelGraphics.setFont(PixelButton.LABEL);
+            PixelButton.label(panelGraphics, "BOTH PLAYERS CONFIRM", SCREEN_WIDTH / 2 - 5, 50, PixelButton.MUTED);
             coopHeading = PixelButton.layer(width, 52);
-            Graphics2D h = PixelButton.painter(coopHeading);
-            PixelButton.panel(h, 0, 0, width, 52, PixelButton.highlight(), 19);
-            h.dispose();
+            Graphics2D headerGraphics = PixelButton.painter(coopHeading);
+            PixelButton.panel(headerGraphics, 0, 0, width, 52, PixelButton.highlight(), 19);
+            headerGraphics.dispose();
         }
-        b.dispose();
+        panelGraphics.dispose();
     }
 
-    void drawLevelUpOverlay(Graphics2D g) {
+    void drawLevelUpOverlay(Graphics2D graphics) {
         checkPanels();
         if (levelPanel == null) {
             buildLevelPanel();
         }
         Color accent = PixelButton.highlight();
         if (playerCount == 1) {
-            g.drawImage(levelPanel, 21, 76, null);
-            g.setFont(resultFont);
-            PixelButton.label(g, "LEVEL UP!   LV " + teamLevel, W / 2, 116, gold);
+            graphics.drawImage(levelPanel, 21, 76, null);
+            graphics.setFont(resultFont);
+            PixelButton.label(graphics, "LEVEL UP!   LV " + teamLevel, SCREEN_WIDTH / 2, 116, gold);
             int count = 0;
-            for (int level : players[0].upg) {
+            for (int level : players[0].upgradeLevels) {
                 if (level > 0) {
                     count++;
                 }
             }
-            drawOwnedCardsStrip(g, players[0], W / 2 - Math.min(count, 8) * 12, 161);
+            drawOwnedCardsStrip(graphics, players[0], SCREEN_WIDTH / 2 - Math.min(count, 8) * 12, 161);
             for (int i = 0; i < 3; i++) {
                 boolean selected = i == playerCardCursor[0];
-                drawUpgradeCard(g, soloCardRects[i], players[0], playerCardChoices[0][i], selected,
+                drawUpgradeCard(graphics, soloCardRects[i], players[0], playerCardChoices[0][i], selected,
                         selected && playerCardConfirmed[0], accent);
             }
-            g.drawImage(levelFooter, 21, 485, null);
+            graphics.drawImage(levelFooter, 21, 485, null);
         } else {
-            g.drawImage(levelPanel, 5, 2, null);
-            g.setFont(hudFont);
-            PixelButton.label(g, "TEAM LEVEL UP!   LV " + teamLevel, W / 2, 29, gold);
-            g.drawImage(coopHeading, 21, 56, null);
-            g.drawImage(coopHeading, 21, 362, null);
-            drawCoopUpgradeSection(g, 0, 56, "P1 " + players[0].type.getName() + "   A/D Select   SPACE Confirm   Q Undo", accent);
-            drawCoopUpgradeSection(g, 1, 362, "P2 " + players[1].type.getName() + "   ARROWS Select   ENTER/K Confirm   L Undo", gold);
+            graphics.drawImage(levelPanel, 5, 2, null);
+            graphics.setFont(hudFont);
+            PixelButton.label(graphics, "TEAM LEVEL UP!   LV " + teamLevel, SCREEN_WIDTH / 2, 29, gold);
+            graphics.drawImage(coopHeading, 21, 56, null);
+            graphics.drawImage(coopHeading, 21, 362, null);
+            drawCoopUpgradeSection(graphics, 0, 56, "P1 " + players[0].type.getName() + "   A/D Select   SPACE Confirm   Q Undo", accent);
+            drawCoopUpgradeSection(graphics, 1, 362, "P2 " + players[1].type.getName() + "   ARROWS Select   ENTER/K Confirm   L Undo", gold);
         }
     }
 
-    void drawCoopUpgradeSection(Graphics2D g, int pIdx, int topY, String header, Color accent) {
-        Player p = players[pIdx];
-        g.setFont(tinyFont);
-        text(g, header, 32, topY + 18, accent);
-        drawOwnedCardsStrip(g, p, 32, topY + 24);
+    void drawCoopUpgradeSection(Graphics2D graphics, int pIdx, int topY, String header, Color accent) {
+        Player player = players[pIdx];
+        graphics.setFont(tinyFont);
+        text(graphics, header, 32, topY + 18, accent);
+        drawOwnedCardsStrip(graphics, player, 32, topY + 24);
 
         for (int i = 0; i < 3; i++) {
-            boolean sel = i == playerCardCursor[pIdx];
-            boolean conf = playerCardConfirmed[pIdx] && sel;
-            drawUpgradeCard(g, coopCardRects[pIdx][i], p, playerCardChoices[pIdx][i], sel, conf, accent);
+            boolean isSelected = i == playerCardCursor[pIdx];
+            boolean conf = playerCardConfirmed[pIdx] && isSelected;
+            drawUpgradeCard(graphics, coopCardRects[pIdx][i], player, playerCardChoices[pIdx][i], isSelected, conf, accent);
         }
     }
 
@@ -3080,13 +3093,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     final UpgradeFace[] upgradeCards = {new UpgradeFace(), new UpgradeFace(), new UpgradeFace(),
             new UpgradeFace(), new UpgradeFace(), new UpgradeFace()};
 
-    void drawUpgradeCard(Graphics2D g, Rectangle r, Player p, int upgId, boolean selected, boolean confirmed, Color playerAccent) {
-        Rectangle[] row = playerCount == 1 ? soloCardRects : coopCardRects[p.index];
-        int slot = r == row[0] ? 0 : r == row[1] ? 1 : 2;
-        UpgradeFace face = upgradeCards[p.index * 3 + slot];
-        int level = p.upg[upgId];
-        if (face.image == null || face.image.getWidth() != r.width || face.image.getHeight() != r.height) {
-            face.image = PixelButton.layer(r.width, r.height);
+    void drawUpgradeCard(Graphics2D graphics, Rectangle bounds, Player player, int upgId, boolean selected, boolean confirmed, Color playerAccent) {
+        Rectangle[] row = playerCount == 1 ? soloCardRects : coopCardRects[player.index];
+        int slot = bounds == row[0] ? 0 : bounds == row[1] ? 1 : 2;
+        UpgradeFace face = upgradeCards[player.index * 3 + slot];
+        int level = player.upgradeLevels[upgId];
+        if (face.image == null || face.image.getWidth() != bounds.width || face.image.getHeight() != bounds.height) {
+            face.image = PixelButton.layer(bounds.width, bounds.height);
             face.id = -1;
         }
         if (face.id != upgId || face.level != level || face.selected != selected || face.confirmed != confirmed) {
@@ -3096,146 +3109,146 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             face.confirmed = confirmed;
             drawUpgradeFace(face, playerAccent);
         }
-        g.drawImage(face.image, r.x, r.y, null);
+        graphics.drawImage(face.image, bounds.x, bounds.y, null);
     }
 
-    void drawCardText(Graphics2D g, String value, int w, int y, Font font, Color color) {
-        g.setFont(font);
-        if (g.getFontMetrics().stringWidth(value) > w - 12) {
-            g.setFont(PixelButton.LABEL);
+    void drawCardText(Graphics2D graphics, String value, int cardWidth, int drawY, Font font, Color color) {
+        graphics.setFont(font);
+        if (graphics.getFontMetrics().stringWidth(value) > cardWidth - 12) {
+            graphics.setFont(PixelButton.LABEL);
         }
-        if (g.getFontMetrics().stringWidth(value) > w - 12) {
-            g.setFont(tinyFont);
+        if (graphics.getFontMetrics().stringWidth(value) > cardWidth - 12) {
+            graphics.setFont(tinyFont);
         }
-        PixelButton.label(g, value, w / 2, y, color);
+        PixelButton.label(graphics, value, cardWidth / 2, drawY, color);
     }
 
     void drawUpgradeFace(UpgradeFace face, Color accent) {
-        Upgrade u = Upgrade.ALL[face.id];
-        int next = Math.min(u.maxLevel, face.level + 1);
-        int w = face.image.getWidth();
-        int h = face.image.getHeight();
-        Graphics2D b = PixelButton.painter(face.image);
-        b.setBackground(new Color(0, true));
-        b.clearRect(0, 0, w, h);
-        Color edge = face.confirmed ? healthy : face.selected ? accent : u.rare ? gold : PixelButton.MUTED;
-        PixelButton.panel(b, 0, 0, w, h, edge, 24);
+        Upgrade upgrade = Upgrade.ALL[face.id];
+        int next = Math.min(upgrade.maxLevel, face.level + 1);
+        int cardWidth = face.image.getWidth();
+        int cardHeight = face.image.getHeight();
+        Graphics2D faceGraphics = PixelButton.painter(face.image);
+        faceGraphics.setBackground(new Color(0, true));
+        faceGraphics.clearRect(0, 0, cardWidth, cardHeight);
+        Color edge = face.confirmed ? healthy : face.selected ? accent : upgrade.rare ? gold : PixelButton.MUTED;
+        PixelButton.panel(faceGraphics, 0, 0, cardWidth, cardHeight, edge, 24);
         if (face.selected) {
-            b.setColor(edge);
-            b.drawPolygon(PixelButton.chamfer(2, 2, w - 5, h - 5, 8));
-            b.fillRect(6, h - 28, w - 16, 22);
+            faceGraphics.setColor(edge);
+            faceGraphics.drawPolygon(PixelButton.chamfer(2, 2, cardWidth - 5, cardHeight - 5, 8));
+            faceGraphics.fillRect(6, cardHeight - 28, cardWidth - 16, 22);
         }
-        drawCardText(b, u.getTitle(), w, 20, PixelButton.BODY, Color.WHITE);
-        int cx = w / 2;
-        int cy = h > 250 ? 76 : 60;
-        b.setColor(PixelButton.INK);
-        b.fillOval(cx - 26, cy - 26, 52, 52);
-        b.setColor(u.color);
-        b.drawOval(cx - 26, cy - 26, 52, 52);
-        b.drawImage(u.cardIcon, cx - u.cardIcon.getWidth() / 2, cy - u.cardIcon.getHeight() / 2, null);
-        String level = face.level >= u.maxLevel ? "MAX LV " + u.maxLevel : "LV " + face.level + " > " + next;
-        drawCardText(b, (u.rare ? "RARE   " : "") + level, w, cy + 42, PixelButton.LABEL, gold);
-        for (int i = 0; i < u.maxLevel; i++) {
-            b.setColor(i < next ? gold : PixelButton.band());
-            b.fillRect(cx - u.maxLevel * 13 + i * 26, cy + 50, 22, 5);
+        drawCardText(faceGraphics, upgrade.getTitle(), cardWidth, 20, PixelButton.BODY, Color.WHITE);
+        int centerX = cardWidth / 2;
+        int centerY = cardHeight > 250 ? 76 : 60;
+        faceGraphics.setColor(PixelButton.INK_COLOR);
+        faceGraphics.fillOval(centerX - 26, centerY - 26, 52, 52);
+        faceGraphics.setColor(upgrade.color);
+        faceGraphics.drawOval(centerX - 26, centerY - 26, 52, 52);
+        faceGraphics.drawImage(upgrade.cardIcon, centerX - upgrade.cardIcon.getWidth() / 2, centerY - upgrade.cardIcon.getHeight() / 2, null);
+        String level = face.level >= upgrade.maxLevel ? "MAX LV " + upgrade.maxLevel : "LV " + face.level + " > " + next;
+        drawCardText(faceGraphics, (upgrade.rare ? "RARE   " : "") + level, cardWidth, centerY + 42, PixelButton.LABEL, gold);
+        for (int i = 0; i < upgrade.maxLevel; i++) {
+            faceGraphics.setColor(i < next ? gold : PixelButton.band());
+            faceGraphics.fillRect(centerX - upgrade.maxLevel * 13 + i * 26, centerY + 50, 22, 5);
         }
-        int desc = cy + (h > 250 ? 88 : 76);
-        drawCardText(b, u.getDesc1(next), w, desc, PixelButton.BODY, Color.WHITE);
-        drawCardText(b, u.getDesc2(next), w, desc + 19, PixelButton.LABEL, PixelButton.LIGHT);
+        int desc = centerY + (cardHeight > 250 ? 88 : 76);
+        drawCardText(faceGraphics, upgrade.getDesc1(next), cardWidth, desc, PixelButton.BODY, Color.WHITE);
+        drawCardText(faceGraphics, upgrade.getDesc2(next), cardWidth, desc + 19, PixelButton.LABEL, PixelButton.LIGHT);
         if (face.selected) {
             String action = face.confirmed ? "READY [OK]" : "> CONFIRM <";
-            b.setFont(PixelButton.LABEL);
-            b.setColor(PixelButton.INK);
-            b.drawString(action, (w - b.getFontMetrics().stringWidth(action)) / 2, h - 13);
+            faceGraphics.setFont(PixelButton.LABEL);
+            faceGraphics.setColor(PixelButton.INK_COLOR);
+            faceGraphics.drawString(action, (cardWidth - faceGraphics.getFontMetrics().stringWidth(action)) / 2, cardHeight - 13);
         }
-        b.dispose();
+        faceGraphics.dispose();
     }
 
-    void drawCard(Graphics2D g, Color border) {
+    void drawCard(Graphics2D graphics, Color border) {
         checkPanels();
         if (resultPanel == null || !border.equals(resultEdge)) {
             resultEdge = border;
             resultPanel = PixelButton.layer(478, 390);
-            Graphics2D b = PixelButton.painter(resultPanel);
-            PixelButton.panel(b, 0, 0, 478, 390, PixelButton.highlight(), 72);
-            b.setColor(border);
-            b.fillRect(143, 74, 192, 3);
-            b.setColor(PixelButton.band());
-            b.fillRect(24, 342, 430, 2);
-            b.dispose();
+            Graphics2D cardGraphics = PixelButton.painter(resultPanel);
+            PixelButton.panel(cardGraphics, 0, 0, 478, 390, PixelButton.highlight(), 72);
+            cardGraphics.setColor(border);
+            cardGraphics.fillRect(143, 74, 192, 3);
+            cardGraphics.setColor(PixelButton.band());
+            cardGraphics.fillRect(24, 342, 430, 2);
+            cardGraphics.dispose();
         }
-        g.drawImage(resultPanel, W / 2 - 239, 165, null);
+        graphics.drawImage(resultPanel, SCREEN_WIDTH / 2 - 239, 165, null);
     }
 
-    void drawCoopMvp(Graphics2D g, int y) {
+    void drawCoopMvp(Graphics2D graphics, int drawY) {
         if (playerCount < 2) {
             return;
         }
-        g.setFont(smallFont);
-        int s1 = players[0].score;
-        int s2 = players[1].score;
-        center(g, "P1: " + s1 + " PTS   |   P2: " + s2 + " PTS", y, cyan);
-        String mvp = s1 > s2 ? "MVP: PLAYER 1 (" + players[0].type.getName() + ")"
-                : (s2 > s1 ? "MVP: PLAYER 2 (" + players[1].type.getName() + ")" : "MVP: TIED TEAMWORK!");
-        center(g, mvp, y + 22, gold);
+        graphics.setFont(smallFont);
+        int scoreOne = players[0].score;
+        int scoreTwo = players[1].score;
+        center(graphics, "P1: " + scoreOne + " PTS   |   P2: " + scoreTwo + " PTS", drawY, cyan);
+        String mvpName = scoreOne > scoreTwo ? "MVP: PLAYER 1 (" + players[0].type.getName() + ")"
+                : (scoreTwo > scoreOne ? "MVP: PLAYER 2 (" + players[1].type.getName() + ")" : "MVP: TIED TEAMWORK!");
+        center(graphics, mvpName, drawY + 22, gold);
     }
 
-    void drawGameOver(Graphics2D g) {
-        drawCard(g, danger);
-        g.setFont(resultFont);
-        PixelButton.label(g, "SUB LOST", W / 2, 215, danger);
-        drawCardText(g, overReason, W, 262, PixelButton.BODY, PixelButton.LIGHT);
-        g.setFont(scoreFont);
-        PixelButton.label(g, "FINAL SCORE  " + scoreDigits(score), W / 2, 310, Color.WHITE);
-        g.setFont(hudFont);
-        PixelButton.label(g, "PERSONAL BEST  " + scoreDigits(highScore), W / 2, 342, healthy);
+    void drawGameOver(Graphics2D graphics) {
+        drawCard(graphics, danger);
+        graphics.setFont(resultFont);
+        PixelButton.label(graphics, "SUB LOST", SCREEN_WIDTH / 2, 215, danger);
+        drawCardText(graphics, overReason, SCREEN_WIDTH, 262, PixelButton.BODY, PixelButton.LIGHT);
+        graphics.setFont(scoreFont);
+        PixelButton.label(graphics, "FINAL SCORE  " + scoreDigits(score), SCREEN_WIDTH / 2, 310, Color.WHITE);
+        graphics.setFont(hudFont);
+        PixelButton.label(graphics, "PERSONAL BEST  " + scoreDigits(highScore), SCREEN_WIDTH / 2, 342, healthy);
         if (playerCount == 2) {
-            drawCoopMvp(g, 382);
+            drawCoopMvp(graphics, 382);
         } else if (newRecord) {
-            g.setFont(PixelButton.BODY);
-            PixelButton.label(g, "NEW RECORD!", W / 2, 388, (stars.tick / 20) % 2 == 0 ? gold : Color.WHITE);
+            graphics.setFont(PixelButton.BODY);
+            PixelButton.label(graphics, "NEW RECORD!", SCREEN_WIDTH / 2, 388, (stars.tick / 20) % 2 == 0 ? gold : Color.WHITE);
         }
         if (mode == CLASSIC) {
-            g.setFont(stageFont);
-            PixelButton.label(g, "ZONE " + (chapter + 1) + " · " + chap.getTitle()
-                    + "   LV " + teamLevel, W / 2, 453, PixelButton.highlight());
+            graphics.setFont(stageFont);
+            PixelButton.label(graphics, "ZONE " + (chapter + 1) + " · " + chap.getTitle()
+                    + "   LV " + teamLevel, SCREEN_WIDTH / 2, 453, PixelButton.highlight());
         }
-        g.setFont(PixelButton.BODY);
-        PixelButton.label(g, "R / ENTER   Retry      ESC   Menu", W / 2, 537, PixelButton.LIGHT);
+        graphics.setFont(PixelButton.BODY);
+        PixelButton.label(graphics, "R / ENTER   Retry      ESC   Menu", SCREEN_WIDTH / 2, 537, PixelButton.LIGHT);
     }
 
-    void drawChapterClear(Graphics2D g) {
+    void drawChapterClear(Graphics2D graphics) {
         if (victory) {
-            drawCard(g, gold);
-            g.setFont(resultFont);
-            PixelButton.label(g, "ABYSS SECURED!", W / 2, 215, gold);
-            g.setFont(PixelButton.BODY);
-            PixelButton.label(g, "OCEAN SAFE! LEVIATHAN UNLOCKED!", W / 2, 259, Color.WHITE);
+            drawCard(graphics, gold);
+            graphics.setFont(resultFont);
+            PixelButton.label(graphics, "ABYSS SECURED!", SCREEN_WIDTH / 2, 215, gold);
+            graphics.setFont(PixelButton.BODY);
+            PixelButton.label(graphics, "OCEAN SAFE! LEVIATHAN UNLOCKED!", SCREEN_WIDTH / 2, 259, Color.WHITE);
         } else {
-            drawCard(g, chap.getColor());
-            g.setFont(resultFont);
-            PixelButton.label(g, "ZONE " + (chapter + 1) + " CLEAR", W / 2, 215, PixelButton.highlight());
-            g.setFont(PixelButton.BODY);
-            center(g, chap.getBossName() + " DEFEATED", 256, Color.WHITE);
+            drawCard(graphics, chap.getColor());
+            graphics.setFont(resultFont);
+            PixelButton.label(graphics, "ZONE " + (chapter + 1) + " CLEAR", SCREEN_WIDTH / 2, 215, PixelButton.highlight());
+            graphics.setFont(PixelButton.BODY);
+            center(graphics, chap.getBossName() + " DEFEATED", 256, Color.WHITE);
         }
-        g.setFont(hudFont);
-        center(g, "TEAM SCORE: " + score, 300, Color.WHITE);
-        g.setFont(smallFont);
-        center(g, "TEAM LEVEL: LV " + teamLevel + "  (CARDS KEPT)", 330, green);
+        graphics.setFont(hudFont);
+        center(graphics, "TEAM SCORE: " + score, 300, Color.WHITE);
+        graphics.setFont(smallFont);
+        center(graphics, "TEAM LEVEL: LV " + teamLevel + "  (CARDS KEPT)", 330, green);
         if (playerCount == 2) {
-            drawCoopMvp(g, 364);
+            drawCoopMvp(graphics, 364);
         } else if (newRecord && (stars.tick / 20) % 2 == 0) {
-            g.setFont(smallFont);
-            center(g, "NEW RECORD!", 374, gold);
+            graphics.setFont(smallFont);
+            center(graphics, "NEW RECORD!", 374, gold);
         }
-        g.setFont(tinyFont);
+        graphics.setFont(tinyFont);
         if (!victory) {
             Chapter next = Chapter.ALL[chapter + 1];
-            center(g, "NEXT: ZONE " + (chapter + 2) + " - " + next.getTitle(), 436, next.getColor());
-            center(g, "ENTER: NEXT CHAPTER   ESC: MENU", 538, new Color(150, 150, 190));
+            center(graphics, "NEXT: ZONE " + (chapter + 2) + " - " + next.getTitle(), 436, next.getColor());
+            center(graphics, "ENTER: NEXT CHAPTER   ESC: MENU", 538, new Color(150, 150, 190));
         } else {
-            center(g, "ALL CHAPTERS COMPLETE", 436, gold);
-            center(g, "ESC: MENU", 538, new Color(150, 150, 190));
+            center(graphics, "ALL CHAPTERS COMPLETE", 436, gold);
+            center(graphics, "ESC: MENU", 538, new Color(150, 150, 190));
         }
     }
 }
