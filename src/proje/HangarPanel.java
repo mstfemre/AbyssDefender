@@ -112,7 +112,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
 
     void selectP1(int i) {
         if (!Progress.isShipUnlocked(i)) {
-            KeyCombo.show("BEAT CHAPTER 4 OR KONAMI CODE TO UNLOCK!");
+            KeyCombo.show("FINISH THE CAMPAIGN TO UNLOCK!");
             return;
         }
         if (i != selected1) {
@@ -124,7 +124,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
 
     void selectP2(int i) {
         if (!Progress.isShipUnlocked(i)) {
-            KeyCombo.show("BEAT CHAPTER 4 OR KONAMI CODE TO UNLOCK!");
+            KeyCombo.show("FINISH THE CAMPAIGN TO UNLOCK!");
             return;
         }
         if (i != selected2) {
@@ -345,7 +345,7 @@ public class HangarPanel extends JPanel implements ActionListener, KeyListener, 
 
             graphics2D.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 10));
             graphics2D.setColor(gray);
-            String subtitle = unlocked ? (ship.maxHp + " HP") : "Beat Ch.4";
+            String subtitle = unlocked ? (ship.maxHp + " HP") : "Beat Ch.5";
             center(graphics2D, subtitle, bounds.x + bounds.width / 2, bounds.y + 110);
         }
         graphics2D.setStroke(new BasicStroke(1));

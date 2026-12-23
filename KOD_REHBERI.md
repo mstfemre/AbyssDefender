@@ -28,7 +28,6 @@
 | Music.java | Arka plan muziklerini kodla uretir ve onbellege kaydeder. |
 | HighScore.java | En yuksek skorlari dosyaya kaydeder ve okur. |
 | Progress.java | Acilan bolumleri dosyaya kaydeder. |
-| KeyCombo.java | Gizli tus kombinasyonu (hile) ve ekrandaki kisa bildirim. |
 
 ## Oyun nasil calisir
 

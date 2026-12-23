@@ -10,7 +10,6 @@ import java.awt.KeyboardFocusManager;
 import java.awt.Polygon;
 import java.awt.event.KeyEvent;
 
-/** Gizli tus kombinasyonu (hile) ve ekrandaki kisa bildirim. */
 public class KeyCombo implements KeyEventDispatcher {
 
     static boolean guard = false;
