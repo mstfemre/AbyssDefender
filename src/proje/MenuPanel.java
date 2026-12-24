@@ -38,6 +38,7 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
     PixelButton hardButton;
     PixelButton insaneButton;
     PixelButton exitButton;
+    ButtonCursor cursor;
     static boolean readySent = false;
     static int readyPaints = 0;
 
@@ -77,6 +78,10 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
 
         exitButton = makeButton("EXIT", 15, centerX - 66, 586, 132, 38, new Color(150, 170, 200));
         exitButton.setVisible(!AbyssDefender.WEB);
+        cursor = new ButtonCursor(new PixelButton[][] {
+            {classicButton}, {endlessButton}, {duelButton}, {playersButton, autoFireButton},
+            {easyButton, normalButton, hardButton, insaneButton}, {exitButton}
+        });
 
         updateDifficultyButtons();
         updateToggleLabels();
@@ -170,6 +175,8 @@ public class MenuPanel extends JPanel implements ActionListener, KeyListener {
             toggleAutoFire();
         } else if (keyCode == KeyEvent.VK_M) {
             Sound.toggleMute();
+        } else if (event.getSource() == this || (keyCode != KeyEvent.VK_SPACE && keyCode != KeyEvent.VK_ENTER)) {
+            cursor.key(keyCode);
         }
     }
 

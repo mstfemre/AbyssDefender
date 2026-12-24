@@ -53,6 +53,9 @@ public class AbyssDefender extends JFrame {
         menu.timer.start();
         menu.requestFocusInWindow();
         Sound.music("menu");
+        if (!WEB) {
+            Gamepad.init(this);
+        }
     }
 
     HangarPanel hangar() {

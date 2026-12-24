@@ -46,6 +46,18 @@ Pilot a submarine through five depth zones, fight sea-monster bosses and survive
 | 1 / 2 / 3 | Pick an upgrade on level-up (1P) |
 | A / D + Space, Left / Right + Enter | Pick an upgrade on level-up (2P) |
 
+### Controller (desktop, Linux)
+
+Connect a controller over USB or Bluetooth. The first one is Player 1, the second is Player 2.
+
+| Button | Action |
+|---|---|
+| Left stick / D-pad | Move, menu navigation |
+| A / RT | Fire, select |
+| X / Y / LB | Skill E |
+| B / RB | Skill Q, back in menus |
+| Start | Pause |
+
 ## Running
 
 Open the project in NetBeans and run it, or from the terminal:

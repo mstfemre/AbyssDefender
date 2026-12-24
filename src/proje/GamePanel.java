@@ -130,6 +130,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
     PixelButton menuButton;
     PixelButton resumeButton;
     PixelButton quitButton;
+    ButtonCursor cursor;
 
     Font tinyFont = new Font(Font.MONOSPACED, Font.BOLD, 11);
     Font smallFont = new Font(Font.MONOSPACED, Font.BOLD, 14);
@@ -164,6 +165,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         menuButton = addButton("MENU", SCREEN_WIDTH / 2 + 10, 468);
         resumeButton = addButton("RESUME", SCREEN_WIDTH / 2 - 170, 380);
         quitButton = addButton("MENU", SCREEN_WIDTH / 2 + 10, 380);
+        cursor = new ButtonCursor(new PixelButton[][] {{resumeButton, quitButton, restartButton, nextButton, menuButton}});
     }
 
     PixelButton addButton(String text, int drawX, int drawY) {
@@ -1706,6 +1708,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             nextButton.setVisible(true);
         }
         menuButton.setVisible(true);
+        cursor.open(700);
         powerUps.clear();
         Sound.music(victory ? "victory" : "clear");
     }
@@ -2088,6 +2091,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         menuButton.setLocation(SCREEN_WIDTH / 2 + 10, 468);
         restartButton.setVisible(true);
         menuButton.setVisible(true);
+        cursor.open(700);
     }
 
     void togglePause() {
@@ -2101,6 +2105,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         resumeButton.setVisible(paused);
         quitButton.setVisible(paused);
         if (paused) {
+            cursor.open(0);
             alienShootTimer.stop();
             speedTimer.stop();
         } else if (mode == CLASSIC && !inMinefieldTransition && boss == null) {
@@ -2154,11 +2159,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             togglePause();
             return;
         }
-        if (keyCode == KeyEvent.VK_ENTER && chapterClear && !victory) {
-            nextChapter();
+        if ((paused || gameOver || chapterClear) && cursor.key(keyCode)) {
             return;
         }
-        if ((keyCode == KeyEvent.VK_R || keyCode == KeyEvent.VK_ENTER) && gameOver) {
+        if (keyCode == KeyEvent.VK_R && gameOver) {
             start(mode, difficulty, ship1Index, ship2Index, playerCount, mode == CLASSIC ? chapter : 0);
             return;
         }

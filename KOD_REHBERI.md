@@ -23,6 +23,8 @@
 | Ocean.java | Hareketli deniz arka plani. |
 | Sprites.java | Piksel cizimlerini resme donusturur. |
 | PixelButton.java | Oyuna ozel piksel tarzi dugme. |
+| Gamepad.java | Linux'ta oyun kolunu okuyup klavye tuslarina cevirir. |
+| ButtonCursor.java | Dugmeler arasinda yon tuslari ve oyun koluyla gezinme. |
 | Sound.java | Ses efektlerini ve muzigi calar (karistirici). |
 | Synth.java | Ses efektlerini kodla uretir (ses dosyasi kullanilmaz). |
 | Music.java | Arka plan muziklerini kodla uretir ve onbellege kaydeder. |

@@ -10,6 +10,7 @@ import java.awt.Graphics2D;
 import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.awt.event.ActionEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import javax.swing.JButton;
@@ -20,6 +21,7 @@ public class PixelButton extends JButton implements MouseListener {
     Color accent;
     boolean hover = false;
     boolean chosen = false;
+    boolean cursorOn = false;
 
     public PixelButton(String text, int size, Color accent) {
         super(text);
@@ -38,6 +40,17 @@ public class PixelButton extends JButton implements MouseListener {
     public void setChosen(boolean shouldBeChosen) {
         chosen = shouldBeChosen;
         repaint();
+    }
+
+    // Yon tuslari ya da oyun kolu bu dugmenin uzerindeyken true olur.
+    public void setCursorOn(boolean on) {
+        cursorOn = on;
+        repaint();
+    }
+
+    public void press() {
+        Sound.play("click");
+        fireActionPerformed(new ActionEvent(this, ActionEvent.ACTION_PERFORMED, getActionCommand()));
     }
 
     public static Polygon chamfer(int drawX, int drawY, int width, int height, int cornerSize) {
@@ -118,7 +131,7 @@ public class PixelButton extends JButton implements MouseListener {
         if (width < 1 || height < 1) {
             return;
         }
-        boolean isHovered = isEnabled() && (hover || hasFocus());
+        boolean isHovered = isEnabled() && (hover || cursorOn || hasFocus());
         boolean down = getModel().isArmed() && getModel().isPressed();
         int state = (isHovered ? 1 : 0) + (down ? 2 : 0) + (chosen ? 4 : 0) + (isEnabled() ? 8 : 0);
         Color color = primary ? highlight() : accent;
