@@ -936,6 +936,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             }
         }
         for (int innerIndex = mines.size() - 1; innerIndex >= 0; innerIndex--) {
+            // Zincirleme patlama listeden birden fazla mayin silmis olabilir.
+            if (innerIndex >= mines.size()) {
+                continue;
+            }
             Mine mine = mines.get(innerIndex);
             double deltaX = (mine.positionX + Mine.SIZE / 2.0) - centerX;
             double deltaY = (mine.positionY + Mine.SIZE / 2.0) - centerY;
@@ -1299,6 +1303,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
             }
         }
         for (int innerIndex = mines.size() - 1; innerIndex >= 0; innerIndex--) {
+            // Zincirleme patlama listeden birden fazla mayin silmis olabilir.
+            if (innerIndex >= mines.size()) {
+                continue;
+            }
             Mine mine = mines.get(innerIndex);
             for (Player player : players) {
                 if (player.isAlive() && mine.getBounds().intersects(player.hitBox()) && player.canBeHit()) {
@@ -1869,6 +1877,10 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         }
 
         for (int innerIndex = mines.size() - 1; innerIndex >= 0; innerIndex--) {
+            // Zincirleme patlama listeden birden fazla mayin silmis olabilir.
+            if (innerIndex >= mines.size()) {
+                continue;
+            }
             Mine mine = mines.get(innerIndex);
             for (Player player : players) {
                 if (player.isAlive() && mine.getBounds().intersects(player.hitBox()) && player.canBeHit()) {
