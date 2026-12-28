@@ -1719,6 +1719,7 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         cursor.open(700);
         powerUps.clear();
         Sound.music(victory ? "victory" : "clear");
+        printWebScore();
     }
 
     // Dusmani oldurur; puan ve odul verir.
@@ -2111,6 +2112,13 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         restartButton.setVisible(true);
         menuButton.setVisible(true);
         cursor.open(700);
+        printWebScore();
+    }
+
+    private void printWebScore() {
+        if (AbyssDefender.WEB && !KeyCombo.used && score > 0) {
+            System.out.println("ABYSS_SCORE " + mode + " " + playerCount + " " + score);
+        }
     }
 
     void togglePause() {

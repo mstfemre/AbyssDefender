@@ -199,6 +199,65 @@
         #player:fullscreen .tools { min-height: 0; flex-direction: row-reverse; gap: 16px; flex-wrap: wrap; }
         #player:fullscreen #viewport { flex: 1; }
 
+        .score-panel {
+            box-sizing: border-box;
+            padding: 16px;
+            color: var(--ice);
+            background: #06172b;
+            border: 1px solid #337489;
+            border-radius: 8px;
+            box-shadow: 0 12px 32px #01091699;
+        }
+        .score-panel p { margin: 8px 0; }
+        .score-panel [hidden] { display: none !important; }
+        .score-panel .buttons { flex-wrap: wrap; margin-top: 12px; }
+        .score-panel button { min-height: 44px; }
+        .score-panel button[aria-selected="true"] { color: var(--aqua); border-color: var(--aqua); }
+        .score-panel button:disabled { opacity: .55; cursor: default; }
+        .score-panel :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+        #leaderboard {
+            width: min(520px, calc(100% - 20px));
+            max-height: calc(100% - 20px);
+            padding: 0;
+        }
+        #leaderboard::backdrop { background: #020b18cf; }
+        #leaderboard > div { padding: 12px; }
+        #leaderboard table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+        #leaderboard :is(th, td) { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+        #leaderboard th { color: var(--aqua); }
+        #leaderboard td:nth-child(2) { overflow-wrap: anywhere; }
+        #leaderboard td:nth-child(n + 3) { white-space: nowrap; }
+        #score-card {
+            position: fixed;
+            z-index: 110;
+            inset: auto max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) auto;
+            width: min(304px, calc(100% - 20px));
+            max-height: calc(100dvh - 20px);
+            overflow: auto;
+        }
+        #score-card label { display: block; }
+        #score-name {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 44px;
+            padding: 6px 8px;
+            color: var(--ice);
+            background: #07253b;
+            border: 1px solid #337489;
+            border-radius: 5px;
+            font: inherit;
+            font-size: 16px;
+        }
+        #nickname-hint { color: var(--muted); font-size: 12px; }
+        #save-status { color: var(--gold); }
+        #save-status:empty { margin: 0; }
+        @media (pointer: coarse), (max-width: 690px) {
+            #score-card {
+                inset-block: max(56px, calc(env(safe-area-inset-top) + 54px)) auto;
+                max-height: calc(100dvh - 64px - env(safe-area-inset-top));
+            }
+        }
+
         /* The card only covers the 640 × 720 game surface. */
         .dive {
             --travel: -750px;
@@ -515,10 +574,51 @@
                             </svg>
                             <span>Fullscreen</span>
                         </button>
+                        <button type="button" id="show-leaderboard" aria-haspopup="dialog">Leaderboard</button>
                     </div>
                     <p id="hint" role="status" hidden>Click the game to start</p>
                 </div>
             </header>
+
+            <dialog id="leaderboard" class="score-panel" aria-labelledby="leaderboard-title">
+                <div>
+                    <h2 id="leaderboard-title">Leaderboard</h2>
+                    <div class="buttons" role="tablist" aria-label="Game mode">
+                        <button type="button" id="classic-tab" role="tab" aria-selected="true" aria-controls="score-list" data-mode="classic">Classic</button>
+                        <button type="button" id="endless-tab" role="tab" aria-selected="false" aria-controls="score-list" data-mode="endless" tabindex="-1">Endless</button>
+                    </div>
+                    <div id="score-list" role="tabpanel" aria-labelledby="classic-tab">
+                        <p id="leaderboard-status" role="status"></p>
+                        <table id="leaderboard-table" hidden>
+                            <thead>
+                                <tr><th scope="col">Rank</th><th scope="col">Name</th><th scope="col">Score</th><th scope="col">Players</th><th scope="col">Date</th></tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <form class="buttons" method="dialog">
+                        <button type="submit" autofocus>Close</button>
+                    </form>
+                </div>
+            </dialog>
+
+            <section id="score-card" class="score-panel" aria-labelledby="save-score-title" hidden>
+                <h2 id="save-score-title">Save your score</h2>
+                <p id="score-summary"></p>
+                <form id="save-score">
+                    <div id="nickname-field">
+                        <label for="score-name">Nickname</label>
+                        <input id="score-name" name="nickname" maxlength="12" aria-describedby="nickname-hint" autocomplete="off">
+                        <p id="nickname-hint">Use a nickname, not your real name</p>
+                    </div>
+                    <p id="save-status" role="status"></p>
+                    <div class="buttons">
+                        <button type="submit" id="submit-score">Save</button>
+                        <button type="button" id="view-leaderboard" aria-haspopup="dialog" hidden>View leaderboard</button>
+                        <button type="button" id="skip-score">Skip</button>
+                    </div>
+                </form>
+            </section>
 
             <div id="viewport">
                 <div class="frame">
@@ -876,6 +976,168 @@
         const retry = document.getElementById("retry");
         const touch = matchMedia("(pointer: coarse)");
 
+        const leaderboard = document.getElementById("leaderboard");
+        const tabs = [...leaderboard.querySelectorAll("[role=tab]")];
+        const scoreList = document.getElementById("score-list");
+        const table = document.getElementById("leaderboard-table");
+        const listStatus = document.getElementById("leaderboard-status");
+        const card = document.getElementById("score-card");
+        const form = document.getElementById("save-score");
+        const nickname = document.getElementById("score-name");
+        const nicknameField = document.getElementById("nickname-field");
+        const summary = document.getElementById("score-summary");
+        const saveStatus = document.getElementById("save-status");
+        const save = document.getElementById("submit-score");
+        const skip = document.getElementById("skip-score");
+        const view = document.getElementById("view-leaderboard");
+        const nicknameKey = "abyss-defender-nickname";
+        const scoreFormat = new Intl.NumberFormat("en");
+        let selectedMode = "classic";
+        let scores = null;
+        let listMessage = "";
+        let offeredScore = null;
+        let saving = false;
+
+        try {
+            nickname.value = localStorage.getItem(nicknameKey) || "";
+        } catch {}
+
+        function renderScores() {
+            const rows = scores?.[selectedMode] || [];
+            listStatus.textContent = listMessage || (rows.length ? "" : "No scores yet.");
+            table.hidden = !rows.length;
+            const body = table.tBodies[0];
+            body.replaceChildren();
+            let rank = 0;
+            rows.forEach((entry, index) => {
+                if (index === 0 || rows[index - 1].score !== entry.score) rank = index + 1;
+                const row = body.insertRow();
+                for (const value of [rank, entry.name, scoreFormat.format(entry.score), entry.players + "P", entry.date.slice(0, 10)]) {
+                    row.insertCell().textContent = value;
+                }
+            });
+        }
+
+        function selectMode(mode) {
+            selectedMode = mode;
+            for (const tab of tabs) {
+                const selected = tab.dataset.mode === mode;
+                tab.setAttribute("aria-selected", selected);
+                tab.tabIndex = selected ? 0 : -1;
+                if (selected) scoreList.setAttribute("aria-labelledby", tab.id);
+            }
+            renderScores();
+        }
+
+        let listRequest;
+        async function openLeaderboard(mode) {
+            leaderboard.showModal();
+            const request = new AbortController();
+            listRequest = request;
+            scores = null;
+            listMessage = "Loading scores…";
+            selectMode(mode);
+            try {
+                const response = await fetch("/api/scores", { signal: request.signal });
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                if (!Array.isArray(data.classic) || !Array.isArray(data.endless)) throw new Error();
+                if (listRequest !== request) return;
+                scores = data;
+                listMessage = "";
+            } catch {
+                if (listRequest !== request) return;
+                scores = null;
+                listMessage = "Could not load scores. Try again.";
+            }
+            renderScores();
+        }
+
+        for (const [index, tab] of tabs.entries()) {
+            tab.addEventListener("click", () => selectMode(tab.dataset.mode));
+            tab.addEventListener("keydown", event => {
+                const directions = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 };
+                if (!Object.hasOwn(directions, event.key)) return;
+                event.preventDefault();
+                const next = tabs[directions[event.key]];
+                selectMode(next.dataset.mode);
+                next.focus();
+            });
+        }
+        document.getElementById("show-leaderboard").addEventListener("click", () => openLeaderboard(selectedMode));
+        view.addEventListener("click", () => openLeaderboard(offeredScore.mode));
+        leaderboard.addEventListener("click", event => {
+            if (event.target === leaderboard) leaderboard.close();
+        });
+        leaderboard.addEventListener("close", () => {
+            if (leaderboard.open) return;
+            listRequest?.abort();
+            listRequest = null;
+        });
+        for (const panel of [card, leaderboard]) {
+            for (const type of ["keydown", "keypress", "keyup"]) {
+                panel.addEventListener(type, event => event.stopPropagation());
+            }
+        }
+
+        function offerScore(mode, players, score) {
+            offeredScore = { mode, players, score };
+            summary.textContent = (mode === "classic" ? "Classic" : "Endless") + " · " + scoreFormat.format(score);
+            nicknameField.hidden = false;
+            save.hidden = false;
+            view.hidden = true;
+            skip.textContent = "Skip";
+            saveStatus.textContent = "";
+            card.hidden = false;
+        }
+
+        skip.addEventListener("click", () => {
+            offeredScore = null;
+            card.hidden = true;
+        });
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (!offeredScore || saving || save.hidden) return;
+            const entry = offeredScore;
+            const name = nickname.value.trim().replace(/\s+/g, " ").normalize("NFC");
+            if (!name) {
+                saveStatus.textContent = "Enter a nickname.";
+                return;
+            }
+            saving = true;
+            save.disabled = true;
+            nickname.readOnly = true;
+            saveStatus.textContent = "Saving…";
+            try {
+                const response = await fetch("/api/scores", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name, ...entry })
+                });
+                const result = await response.json();
+                if (offeredScore !== entry) return;
+                if (!response.ok || !result.ok) {
+                    saveStatus.textContent = result.error || "Could not save your score. Try again.";
+                    return;
+                }
+                try {
+                    localStorage.setItem(nicknameKey, name);
+                } catch {}
+                nickname.value = name;
+                saveStatus.textContent = "Saved. Your rank is " + result.rank + ".";
+                nicknameField.hidden = true;
+                save.hidden = true;
+                view.hidden = false;
+                skip.textContent = "Close";
+            } catch {
+                if (offeredScore === entry) saveStatus.textContent = "Could not save your score. Try again.";
+            } finally {
+                saving = false;
+                save.disabled = false;
+                nickname.readOnly = false;
+            }
+        });
+
         function showGame() {
             if (loading.classList.contains("failed")) return;
             document.body.classList.add("playing");
@@ -895,6 +1157,8 @@
                     gameReady = true;
                     setTimeout(showGame, 250);
                 }
+                const score = /ABYSS_SCORE ([12]) ([12]) (\d+)/.exec(line);
+                if (score) offerScore(score[1] === "1" ? "classic" : "endless", Number(score[2]), Number(score[3]));
                 return baseLog.apply(this, args);
             };
             document.getElementById("status").textContent = "Loading the Java engine… (1/3) · first launch ~10 s";
