@@ -1807,8 +1807,12 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         distance += rockSpeed * 0.25;
         updateRocksAndMines();
         if (!gameOver) {
-            score = (int) distance + (frames / 60) * 5 + bonus;
+            updateEndlessScore();
         }
+    }
+
+    void updateEndlessScore() {
+        score = (int) distance + (frames / 60) * 5 + bonus;
     }
 
     void updateRocksAndMines() {
@@ -2091,6 +2095,9 @@ public class GamePanel extends JPanel implements ActionListener, KeyListener, Mo
         speedTimer.stop();
         for (Player player : players) {
             player.fire = false;
+        }
+        if (mode == ENDLESS) {
+            updateEndlessScore();
         }
         if (score > highScore && !KeyCombo.used) {
             highScore = score;

@@ -178,12 +178,12 @@ public class Music {
                 }
             }
             java.io.File tempFile = new java.io.File(cacheFile(key) + ".tmp");
-            java.io.FileOutputStream output = new java.io.FileOutputStream(tempFile);
-            for (int position = 0; position < bytes.length; position += 32768) {
-                output.write(bytes, position, Math.min(32768, bytes.length - position));
-                breathe();
+            try (java.io.FileOutputStream output = new java.io.FileOutputStream(tempFile)) {
+                for (int position = 0; position < bytes.length; position += 32768) {
+                    output.write(bytes, position, Math.min(32768, bytes.length - position));
+                    breathe();
+                }
             }
-            output.close();
             if (!tempFile.renameTo(new java.io.File(cacheFile(key)))) {
                 tempFile.delete();
             }
