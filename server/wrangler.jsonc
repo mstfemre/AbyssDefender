@@ -1,0 +1,29 @@
+{
+  "name": "galaxy-defender-game",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  // The page and the jar come from the docs folder.
+  "assets": {
+    "directory": "../docs",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "abyss-scores",
+      "database_id": "da43eb54-6fa6-4ad3-98f8-5753610f712b"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "SCORE_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
+  "routes": [
+    { "pattern": "game.mustafaemrecelebi.com", "custom_domain": true }
+  ]
+}

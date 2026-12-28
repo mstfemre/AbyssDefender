@@ -4,3 +4,4 @@ nbproject/private/
 *.class
 highscore.txt
 progress.txt
+.wrangler/
